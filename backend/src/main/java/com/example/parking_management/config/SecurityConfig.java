@@ -90,7 +90,7 @@ public class SecurityConfig {
                 "http://localhost:5173",
                 "http://localhost:4200",
                 "http://localhost:3000",
-                "https://your-parking-cra-14-buenos-aires-yumbo-fs6ifveph.vercel.app"
+                "https://your-parking-cra-14-buenos-aires-yu.vercel.app"
         ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(Arrays.asList("*"));
