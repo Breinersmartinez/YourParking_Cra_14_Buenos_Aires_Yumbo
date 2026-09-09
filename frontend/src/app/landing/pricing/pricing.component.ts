@@ -7,38 +7,43 @@ import { CheckIconComponent } from '../../shared/icons/icons';
   selector: 'app-pricing',
   standalone: true,
   template: `
-    <div class="mt-20" id="Precios">
-      <h2 class="my-8 text-center text-3xl tracking-wide sm:text-5xl lg:text-6xl">
-        Tarifas Del Parqueadero
+    <div class="mt-24" id="Precios">
+      <span class="inline-block rounded-md border border-primary-500/30 bg-primary-500/10 px-3 py-1 text-sm font-medium text-primary-300">
+        Tarifas
+      </span>
+      <h2 class="display-md mt-8 max-w-2xl tracking-tightest">
+        Tarifas del parqueadero
       </h2>
-      <div class="flex flex-wrap">
-        @for (option of pricingOptions; track option.title; let i = $index) {
-          <div class="w-full p-2 sm:w-1/2 lg:w-1/3">
-            <div
-              class="relative flex h-full flex-col rounded-xl border p-8"
-              [class]="i === 2 ? 'border-primary-500 bg-primary-500/5' : 'border-neutral-700 bg-ink-900'"
-            >
-              @if (i === 2) {
-                <span class="absolute -top-3 right-6 rounded-full bg-accent-400 px-3 py-1 text-xs font-semibold text-ink-950">
-                  Más popular
+      <div class="mt-14 grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+        @for (option of pricingOptions; track option.title) {
+          <div
+            class="relative flex flex-col rounded-2xl border p-7 transition-all duration-200 hover:-translate-y-1"
+            [class]="option.popular
+              ? 'border-primary-500 bg-gradient-to-b from-primary-500/15 to-ink-900 shadow-cardHover'
+              : 'border-neutral-700 bg-ink-900 hover:border-neutral-500'"
+          >
+            <div class="flex items-baseline justify-between">
+              <p class="text-lg font-semibold text-white">{{ option.title }}</p>
+              @if (option.popular) {
+                <span class="rounded-md bg-primary-600 px-2.5 py-1 text-xs font-semibold text-[#fff]">
+                  Popular
                 </span>
               }
-              <p class="mb-6 text-2xl font-semibold text-white">{{ option.title }}</p>
-              <p class="mb-6">
-                <span class="mr-2 text-4xl font-bold text-primary-500">{{ option.price }}</span>
-              </p>
-              <ul class="mb-8 flex-1">
-                @for (item of option.features; track item) {
-                  <li class="mt-4 flex items-center text-neutral-300">
-                    <app-icon-check [size]="'h-5 w-5'"></app-icon-check>
-                    <span class="ml-2">{{ item }}</span>
-                  </li>
-                }
-              </ul>
-              <button (click)="goLogin()" class="w-full py-2.5" [class]="i === 2 ? 'btn-primary' : 'btn-outline'">
-                Reservar
-              </button>
             </div>
+            <p class="mt-5">
+              <span class="nums text-4xl font-bold text-primary-400">{{ option.price }}</span>
+            </p>
+            <ul class="mb-8 mt-6 flex-1">
+              @for (item of option.features; track item) {
+                <li class="mt-3 flex items-start text-neutral-300">
+                  <app-icon-check [size]="'h-5 w-5'"></app-icon-check>
+                  <span class="ml-2">{{ item }}</span>
+                </li>
+              }
+            </ul>
+            <button (click)="goLogin()" class="mt-auto w-full py-2.5" [class]="option.popular ? 'btn-primary' : 'btn-outline'">
+              Reservar
+            </button>
           </div>
         }
       </div>

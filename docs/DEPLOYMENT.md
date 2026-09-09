@@ -171,6 +171,76 @@ El `buildCommand` de `vercel.json` inyecta `VITE_API_URL` en `src/environments/e
 
 ---
 
+## Despliegue del backend en Heroku
+
+La app de Heroku **`yourparking-cra14-buenos-aires`** usa el **Java buildpack** (no container stack): espera el `pom.xml` del backend en la raíz. Por eso se despliega empujando un **subtree** `backend/` al remote de Heroku.
+
+> ⚠️ Aunque existe `heroku.yml` en el repo, la app NO lo usa. No cambies el stack a container ni intentes `git push` de la rama completa a Heroku: falla porque la raíz no tiene `pom.xml`.
+
+### Requisitos
+
+- CLI de Heroku instalado y autenticado:
+  ```bash
+  heroku login
+  heroku auth:whoami     # debe mostrar breiner.martinez@campusucc.edu.co
+  ```
+- Remote `heroku` configurado (un solo `main` local apuntando al backend):
+  ```bash
+  git remote add heroku https://git.heroku.com/yourparking-cra14-buenos-aires.git
+  ```
+
+### Comandos de despliegue
+
+```bash
+# 1. Estar en main con lo último
+git checkout main
+git pull origin main
+
+# 2. Desplegar el backend (subtree) a Heroku
+git subtree push --prefix backend heroku main
+
+# 3. Verificar
+heroku releases --app yourparking-cra14-buenos-aires   # aparece una nueva release
+heroku ps --app yourparking-cra14-buenos-aires         # web.1 debe estar "up"
+curl -s https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/actuator/health
+```
+
+### Variables de entorno en Heroku
+
+Configuradas una sola vez (no se borran al re-desplegar):
+
+```bash
+heroku config:set \
+  URL_DB='jdbc:postgresql://<host>:5432/<db>?sslmode=require' \
+  USER_NAME='<usuario_db>' \
+  PASSWORD_DB='<password_db>' \
+  TOKEN_JWT='<clave_256_bits> ' \
+  USER_NAME_MAIL='<correo_remitente>' \
+  APP_PASSWORD='<clave_app_gmail>' \
+  ACCESS_TOKEN='<token_mercado_pago>' \
+  --app yourparking-cra14-buenos-aires
+```
+
+Ver en caliente: `heroku config --app yourparking-cra14-buenos-aires`.
+
+### CORS para el frontend de Vercel
+
+El origen permitido del backend está en `backend/src/main/java/com/example/parking_management/config/SecurityConfig.java` (`corsConfigurationSource`). Al cambiar el dominio de Vercel hay que:
+
+1. Actualizar la lista `setAllowedOrigins(...)` con el dominio nuevo.
+2. Commit + merge, y re-desplegar con `git subtree push --prefix backend heroku main`.
+3. Probar el preflight desde la consola del navegador o con curl:
+   ```bash
+   curl -si -X OPTIONS https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/api/auth/login \
+     -H "Origin: https://<dominio-vercel>" -H "Access-Control-Request-Method: POST" \
+     -H "Access-Control-Request-Headers: content-type,authorization" | grep -i access-control
+   ```
+   Debe responder `Access-Control-Allow-Origin: https://<dominio-vercel>`.
+
+> El origen actual configurado es `https://your-parking-cra-14-buenos-aires-yu.vercel.app`. Verifícalo antes de desplegar si el dominio cambió.
+
+---
+
 ## Buenas prácticas de seguridad
 
 - **Nunca** commitear credenciales reales (`.env`, `parking-management-api.env`, tokens). Están ignorados por `.gitignore`.

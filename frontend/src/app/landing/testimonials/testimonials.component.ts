@@ -5,28 +5,27 @@ import { testimonials } from '../../shared/constants/landing-data';
   selector: 'app-testimonials',
   standalone: true,
   template: `
-    <div class="mt-20 tracking-wide" id="Opiniones">
-      <h2 class="my-10 text-center text-3xl sm:text-5xl lg:my-20 lg:text-6xl">
+    <div class="mt-24" id="Opiniones">
+      <span class="inline-block rounded-md border border-primary-500/30 bg-primary-500/10 px-3 py-1 text-sm font-medium text-primary-300">
         Opiniones
+      </span>
+      <h2 class="display-md mt-8 max-w-2xl tracking-tightest">
+        Tres palabras que se repiten: rápido, seguro, confiable
       </h2>
-      <div class="flex flex-wrap justify-center">
+      <div class="mt-14 space-y-5 md:columns-2 xl:columns-3 [&>*]:break-inside-avoid">
         @for (testimonial of testimonials; track testimonial.user) {
-          <div class="w-full px-4 py-2 sm:w-1/2 lg:w-1/3">
-            <div class="rounded-xl border border-neutral-800 bg-ink-900 p-6">
-              <div class="mb-4 text-accent-400">
-                ★★★★★
+          <div class="rounded-2xl border border-neutral-800 bg-ink-900 p-6">
+            <div class="mb-4 text-primary-400">
+              ★★★★★
+            </div>
+            <p class="text-neutral-300">{{ testimonial.text }}</p>
+            <div class="mt-8 flex items-start">
+              <div class="mr-4 flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-primary-500/30 bg-primary-500/10 text-sm font-semibold text-primary-300">
+                {{ initials(testimonial.user) }}
               </div>
-              <p class="text-neutral-300">{{ testimonial.text }}</p>
-              <div class="mt-8 flex items-start">
-                <img
-                  class="mr-4 h-12 w-12 rounded-full border-2 border-primary-500"
-                  [src]="testimonial.image"
-                  [alt]="testimonial.user"
-                />
-                <div>
-                  <h6 class="text-white">{{ testimonial.user }}</h6>
-                  <span class="text-sm italic text-primary-400">{{ testimonial.company }}</span>
-                </div>
+              <div>
+                <h6 class="text-white">{{ testimonial.user }}</h6>
+                <span class="text-sm italic text-primary-400">{{ testimonial.company }}</span>
               </div>
             </div>
           </div>
@@ -37,4 +36,13 @@ import { testimonials } from '../../shared/constants/landing-data';
 })
 export class TestimonialsComponent {
   testimonials = testimonials;
+
+  initials(name: string): string {
+    return name
+      .split(' ')
+      .map((part) => part[0])
+      .slice(0, 2)
+      .join('')
+      .toUpperCase();
+  }
 }

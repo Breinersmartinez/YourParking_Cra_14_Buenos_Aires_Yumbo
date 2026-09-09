@@ -27,7 +27,7 @@ interface Message {
         @for (m of messages; track $index) {
           <div [class]="m.role === 'user' ? 'flex justify-end' : 'flex justify-start'">
             <div [class]="m.role === 'user'
-              ? 'max-w-[75%] rounded-2xl rounded-tr-sm bg-primary-600 px-4 py-2 text-sm text-white'
+              ? 'max-w-[75%] rounded-2xl rounded-tr-sm bg-primary-600 px-4 py-2 text-sm text-[#fff]'
               : 'max-w-[75%] rounded-2xl rounded-tl-sm bg-neutral-800 px-4 py-2 text-sm text-neutral-100'">
               <p class="whitespace-pre-wrap">{{ m.content }}</p>
             </div>
