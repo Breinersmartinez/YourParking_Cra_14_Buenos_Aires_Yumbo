@@ -6,29 +6,30 @@ import { CheckIconComponent } from '../../shared/icons/icons';
   selector: 'app-features',
   standalone: true,
   template: `
-    <div class="mt-20 min-h-[800px] border-b border-neutral-800" id="Servicios">
-      <div class="text-center">
-        <span class="inline-block rounded-full bg-primary-500/10 px-3 py-1 text-sm font-medium uppercase tracking-wide text-primary-400">
-          Servicios
-        </span>
-        <h2 class="mt-10 text-3xl tracking-wide sm:text-5xl lg:mt-16 lg:text-6xl">
+    <div class="mt-24 border-b border-neutral-800 pb-8" id="Servicios">
+      <span class="inline-block rounded-md border border-primary-500/30 bg-primary-500/10 px-3 py-1 text-sm font-medium text-primary-300">
+        Servicios
+      </span>
+      <div class="mt-8 max-w-2xl">
+        <h2 class="display-md tracking-tightest">
           Controlamos cada ingreso y
-          <span class="bg-gradient-to-r from-primary-500 to-accent-400 bg-clip-text text-transparent">
+          <span class="bg-gradient-to-r from-primary-400 to-primary-600 bg-clip-text text-transparent">
             salida para garantizar la seguridad de tu vehículo.
           </span>
         </h2>
       </div>
-      <div class="mt-12 flex flex-wrap lg:mt-20">
-        @for (feature of features; track feature.text) {
-          <div class="w-full sm:w-1/2 lg:w-1/3">
-            <div class="flex">
-              <div class="mx-6 flex h-10 w-10 items-center justify-center rounded-full bg-primary-500/10 p-2 text-primary-500">
-                <app-icon-check [size]="'h-5 w-5'"></app-icon-check>
-              </div>
-              <div>
-                <h5 class="mt-1 mb-6 text-xl text-white">{{ feature.text }}</h5>
-                <p class="mb-20 p-2 text-neutral-400">{{ feature.description }}</p>
-              </div>
+      <div class="mt-14 grid grid-cols-1 gap-x-10 gap-y-12 sm:grid-cols-2 lg:grid-cols-12">
+        @for (feature of features; track feature.text; let i = $index) {
+          <div
+            class="flex"
+            [class]="i % 3 === 0 ? 'lg:col-span-4' : i % 3 === 1 ? 'lg:col-span-5 lg:mt-12' : 'lg:col-span-3 lg:mt-4'"
+          >
+            <div class="mr-5 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-500/10 text-primary-400">
+              <app-icon-check [size]="'h-5 w-5'"></app-icon-check>
+            </div>
+            <div>
+              <h5 class="mb-3 text-xl font-semibold text-white">{{ feature.text }}</h5>
+              <p class="text-neutral-400">{{ feature.description }}</p>
             </div>
           </div>
         }

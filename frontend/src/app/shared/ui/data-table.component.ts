@@ -2,7 +2,6 @@ import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { Component, Input, OnChanges, OnInit, SimpleChanges, TemplateRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { EmptyStateComponent } from './empty-state.component';
-import { SpinnerComponent } from './spinner.component';
 
 export interface TableColumn {
   key: string;
@@ -23,7 +22,16 @@ export interface TableColumn {
         </div>
       }
       @if (loading) {
-        <div class="flex justify-center py-12"><app-spinner></app-spinner></div>
+        <div class="p-5" aria-label="Cargando">
+          <div class="mb-4 h-5 w-1/3 animate-pulse rounded bg-neutral-800"></div>
+          @for (row of skeletonRows; track row) {
+            <div class="flex items-center gap-4 border-t border-neutral-800 py-3">
+              <div class="h-3 w-16 animate-pulse rounded bg-neutral-800"></div>
+              <div class="h-3 w-24 animate-pulse rounded bg-neutral-800"></div>
+              <div class="ml-auto h-6 w-20 animate-pulse rounded-full bg-neutral-800"></div>
+            </div>
+          }
+        </div>
       } @else if (filtered.length === 0) {
         <app-empty-state [message]="emptyMessage"></app-empty-state>
       } @else {
@@ -56,7 +64,7 @@ export interface TableColumn {
       }
     </div>
   `,
-  imports: [CommonModule, FormsModule, NgTemplateOutlet, EmptyStateComponent, SpinnerComponent],
+  imports: [CommonModule, FormsModule, NgTemplateOutlet, EmptyStateComponent,],
 })
 export class DataTableComponent implements OnInit, OnChanges {
   @Input() columns: TableColumn[] = [];
@@ -68,6 +76,7 @@ export class DataTableComponent implements OnInit, OnChanges {
 
   query = '';
   filtered: any[] = [];
+  skeletonRows = [0, 1, 2, 3];
 
   ngOnInit(): void {
     this.applyFilter();

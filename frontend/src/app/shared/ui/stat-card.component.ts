@@ -14,7 +14,7 @@ import { SpinnerComponent } from './spinner.component';
         @if (loading) {
           <div class="mt-1"><app-spinner size="sm"></app-spinner></div>
         } @else {
-          <p class="text-2xl font-bold text-white">{{ value ?? '—' }}</p>
+          <p class="nums text-2xl font-bold text-white">{{ value ?? '—' }}</p>
         }
       </div>
     </div>
