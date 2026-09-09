@@ -39,12 +39,12 @@ export const checklistItems: ChecklistItem[] = [
 ];
 
 export const pricingOptions = [
-  { title: 'Carro', price: '$4.000/Hora', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
-  { title: 'Carro', price: '$24.000/Dia', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
-  { title: 'Carro', price: '$294.000/mes', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
-  { title: 'Motocicleta', price: '$1.000/Hora', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
-  { title: 'Motocicleta', price: '$3.400/Dia', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
-  { title: 'Motocicleta', price: '$62.000/mes', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
+  { title: 'Carro por hora', price: '$4.000/Hora', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
+  { title: 'Carro por día', price: '$24.000/Dia', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
+  { title: 'Carro mensual', price: '$294.000/mes', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'], popular: true },
+  { title: 'Moto por hora', price: '$1.000/Hora', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
+  { title: 'Moto por día', price: '$3.400/Dia', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
+  { title: 'Moto mensual', price: '$62.000/mes', features: ['Gestión de 1 vehículo', 'Reservas en línea', 'Control de acceso básico', 'Soporte por correo electrónico'] },
 ];
 
 export const resourcesLinks: FooterLink[] = [

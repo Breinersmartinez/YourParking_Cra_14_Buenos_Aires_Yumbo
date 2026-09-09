@@ -1,11 +1,23 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
 <head>
   <meta charset="utf-8">
-  <title>ParkingFrontend</title>
-  <base href="/">
+  <title>YourParking · Parqueadero inteligente en Yumbo</title>
+  <meta name="description" content="Reserva, paga y monitorea tu espacio de estacionamiento con YourParking, el parqueadero inteligente de la Cra 14, Buenos Aires, Yumbo.">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="YourParking · Parqueadero inteligente en Yumbo">
+  <meta property="og:description" content="Reserva, paga y monitorea tu espacio de estacionamiento de forma rápida y segura.">
   <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <script>
+    (function () {
+      var saved = localStorage.getItem('yourparking-theme');
+      var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
+      if (saved === 'light' || (saved !== 'dark' && prefersLight)) {
+        document.documentElement.setAttribute('data-theme', 'light');
+      }
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

@@ -5,17 +5,24 @@ import { Router, RouterModule } from '@angular/router';
   selector: 'app-hero',
   standalone: true,
   template: `
-    <div class="relative flex flex-col items-center py-16 lg:py-20">
+    <div class="relative flex flex-col items-center pb-20 pt-16 lg:pb-28 lg:pt-24">
       <div class="pointer-events-none absolute -top-20 left-1/2 h-72 w-72 -translate-x-1/2 rounded-full bg-primary-600/20 blur-3xl"></div>
+      <div class="pointer-events-none absolute right-[8%] top-40 h-56 w-56 rounded-full bg-primary-500/10 blur-3xl"></div>
 
       <div class="relative">
-        <h1 class="text-4xl text-center tracking-wide sm:text-6xl lg:text-7xl">
+        <div class="mb-8 flex justify-center">
+          <span class="inline-flex items-center gap-2 rounded-full border border-primary-500/30 bg-primary-500/10 px-4 py-1.5 text-xs font-medium tracking-wide text-primary-300">
+            <span class="h-1.5 w-1.5 animate-pulse rounded-full bg-primary-400"></span>
+            Cra 14 · Buenos Aires, Yumbo
+          </span>
+        </div>
+        <h1 class="display-lg text-center tracking-tightest">
           Bienvenido a
-          <span class="bg-gradient-to-r from-primary-500 to-accent-400 bg-clip-text text-transparent">
+          <span class="bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600 bg-clip-text text-transparent">
             YourParking
           </span>
         </h1>
-        <p class="mx-auto mt-8 max-w-4xl text-center text-lg text-neutral-400">
+        <p class="mx-auto mt-8 max-w-3xl text-center text-lg text-neutral-400">
           El parqueadero inteligente que te permite reservar, pagar y monitorear
           tu espacio de estacionamiento de forma rápida y segura. Olvídate de
           dar vueltas buscando dónde estacionar.
@@ -30,17 +37,6 @@ import { Router, RouterModule } from '@angular/router';
         >
           Contactarse
         </a>
-      </div>
-
-      <div class="relative mt-12 flex flex-col justify-center gap-4 md:flex-row">
-        <video autoplay loop muted class="w-full rounded-xl border border-primary-600/40 shadow-lg shadow-primary-900/20 md:w-1/2">
-          <source src="assets/Parqueadero1.2.mp4" type="video/mp4" />
-          Your browser does not support the video tag.
-        </video>
-        <video autoplay loop muted class="w-full rounded-xl border border-primary-600/40 shadow-lg shadow-primary-900/20 md:w-1/2">
-          <source src="assets/Parqueadero1.3.mp4" type="video/mp4" />
-          Your browser does not support the video tag.
-        </video>
       </div>
     </div>
   `,

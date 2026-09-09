@@ -2,20 +2,23 @@ import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
 
 @Component({
   selector: 'app-signup',
   standalone: true,
+  imports: [FormsModule, ThemeToggleComponent],
   template: `
     <div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink-950 px-4 py-12">
       <div class="pointer-events-none absolute -top-40 -right-40 h-96 w-96 rounded-full bg-primary-600/20 blur-3xl"></div>
-      <div class="pointer-events-none absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-accent-400/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-primary-500/10 blur-3xl"></div>
+      <div class="absolute right-4 top-4"><app-theme-toggle></app-theme-toggle></div>
 
       <div class="relative w-full max-w-lg">
-        <div class="card p-8 shadow-cardHover">
+        <div class="rounded-2xl border border-neutral-800 bg-ink-900 p-8 shadow-cardHover">
           <div class="mb-6 flex flex-col items-center">
-            <img class="mb-4 h-14 w-14 rounded-2xl bg-primary-600 p-2" src="assets/YourParking.png" alt="Logo" />
-            <h2 class="text-center text-2xl font-bold text-white">Crear Cuenta</h2>
+            <img class="mb-4 h-14 w-14 rounded-2xl bg-primary-600 p-2" src="assets/YourParking.png" alt="Logo YourParking" />
+            <h2 class="text-center text-2xl font-bold tracking-tight text-white">Crear Cuenta</h2>
             <p class="mt-1 text-center text-sm text-neutral-400">
               Regístrate para acceder a nuestros servicios
             </p>
@@ -175,7 +178,6 @@ import { ApiService } from '../../core/services/api.service';
       </div>
     </div>
   `,
-  imports: [FormsModule],
 })
 export class SignupComponent {
   identificationOptions = [

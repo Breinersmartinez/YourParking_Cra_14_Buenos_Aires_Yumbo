@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { navItems } from '../../shared/constants/landing-data';
 import { MenuIconComponent, XIconComponent } from '../../shared/icons/icons';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
 
 @Component({
   selector: 'app-navbar',
@@ -11,14 +12,14 @@ import { MenuIconComponent, XIconComponent } from '../../shared/icons/icons';
       <div class="relative mx-auto max-w-7xl px-4 lg:text-sm">
         <div class="flex items-center justify-between">
           <div class="flex items-center flex-shrink-0">
-            <div class="mr-2 flex h-10 w-10 items-center justify-center rounded-lg bg-primary-600">
-              <img class="h-7 w-7" src="assets/YourParking.png" alt="Logo" />
+            <div class="mr-2 flex h-10 w-10 items-center justify-center rounded-xl bg-primary-600">
+              <img class="h-7 w-7" src="assets/YourParking.png" alt="Logo YourParking" />
             </div>
-            <span class="text-xl tracking-tight text-white">
-              Your<em class="text-primary-500 not-italic">Parking</em>
+            <span class="text-xl font-semibold tracking-tight text-white">
+              Your<em class="text-primary-400 not-italic">Parking</em>
             </span>
           </div>
-          <ul class="ml-14 hidden space-x-12 lg:flex">
+          <ul class="ml-14 hidden space-x-10 lg:flex">
             @for (item of navItems; track item.label) {
               <li>
                 <a [href]="item.href" class="text-neutral-300 transition-colors hover:text-primary-400">{{ item.label }}</a>
@@ -26,10 +27,12 @@ import { MenuIconComponent, XIconComponent } from '../../shared/icons/icons';
             }
           </ul>
           <div class="ml-8 hidden items-center space-x-4 lg:flex">
+            <app-theme-toggle></app-theme-toggle>
             <button class="btn-primary" (click)="goLogin()">Ingresar</button>
           </div>
-          <div class="flex flex-col justify-end lg:hidden">
-            <button (click)="toggle()" class="btn-ghost p-2 text-white">
+          <div class="flex items-center gap-1 lg:hidden">
+            <app-theme-toggle></app-theme-toggle>
+            <button (click)="toggle()" class="btn-ghost p-2 text-white" aria-label="Abrir menú">
               @if (mobileOpen) { <app-icon-x></app-icon-x> } @else { <app-icon-menu></app-icon-menu> }
             </button>
           </div>
@@ -49,7 +52,7 @@ import { MenuIconComponent, XIconComponent } from '../../shared/icons/icons';
       </div>
     </nav>
   `,
-  imports: [MenuIconComponent, XIconComponent],
+  imports: [MenuIconComponent, XIconComponent, ThemeToggleComponent],
 })
 export class NavbarComponent {
   mobileOpen = false;
