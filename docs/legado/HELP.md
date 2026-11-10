@@ -1,4 +1,7 @@
-# Getting Started
+# Getting Started (legado)
+
+> Documento histórico generado por Spring Initializr para Spring Boot 3.4.3. No refleja la versión
+> actual (3.5.15) ni la arquitectura del proyecto; se conserva solo como referencia.
 
 ### Reference Documentation
 For further reference, please consider the following sections:

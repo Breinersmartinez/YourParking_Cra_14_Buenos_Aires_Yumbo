@@ -1,5 +1,11 @@
+# Modelo de dominio — YourParking
 
-## Entidades Principales
+Documento conceptual de entidades, relaciones y decisiones de modelado. El esquema físico está en
+[DICCIONARIO_DATOS.md](./DICCIONARIO_DATOS.md) y los scripts en [`db/`](../db/).
+
+> **Estado:** vigente · **Audiencia:** backend y datos.
+
+## Entidades principales
 
 ### 1. **USUARIO**
 - id_usuario (PK)
@@ -110,7 +116,7 @@
 - descripción
 - estado (reportado, en_proceso, resuelto)
 
-## Relaciones Principales
+## Relaciones principales
 
 - **USUARIO** → **VEHÍCULO** (1:N) - Un usuario puede tener varios vehículos
 - **VEHÍCULO** → **REGISTRO_ENTRADA_SALIDA** (1:N) - Un vehículo tiene múltiples registros
@@ -129,9 +135,11 @@
 
 
 
-## 1. Uso de Enums y Composición en la Clase `User`
+## Decisiones de modelado
 
-### Por qué se usan enums en los usuarios
+### Enums y composición en `User`
+
+#### Por qué se usan enums en los usuarios
 
 En el modelo `User`, se utilizan **enums** para definir valores como el **rol** (`ADMIN`, `USER`) y el **tipo de identificación** (`CC`, `TI`, `CE`, etc.).
 Esto se hace porque:
@@ -157,7 +165,7 @@ Esto se alinea con el principio de **KISS (Keep It Simple, Stupid)**:
 
 ---
 
-### Por qué se usa composición
+#### Por qué se usa composición
 
 El usuario tiene relaciones con otras entidades como **Vehicle**, **Payment** o **Reservation**.
 Esto se maneja con **composición**, porque:
@@ -181,7 +189,7 @@ En resumen:
 
 ---
 
-## 2. Uso de Herencia en `Vehicle`
+### Herencia en `Vehicle`
 
 En el caso de los vehículos, sí tiene sentido usar herencia, porque existen tipos de vehículos con atributos o comportamientos diferentes.
 
@@ -207,7 +215,7 @@ public class Motorcycle extends Vehicle {
 }
 ```
 
-### Ventajas de usar herencia aquí:
+#### Ventajas
 
 * Permite reutilizar atributos comunes (placa, marca, color).
 * Facilita el polimorfismo, es decir, manejar todos los tipos de vehículos con una misma interfaz (`List<Vehicle>`).
@@ -217,7 +225,7 @@ En resumen, se aplica herencia cuando una clase base comparte estructura y compo
 
 ---
 
-## 3. Uso de Herencia en `Payment`
+### Herencia en `Payment`
 
 El caso de los pagos también es ideal para herencia, porque hay distintos métodos de pago con atributos específicos.
 
@@ -229,7 +237,7 @@ El caso de los pagos también es ideal para herencia, porque hay distintos méto
 public abstract class Payment {
     @Id
     private Long id;
-    private Double amount;
+    private BigDecimal amount;
     private LocalDateTime date;
 }
 
@@ -245,7 +253,7 @@ public class CardPayment extends Payment {
 }
 ```
 
-### Ventajas:
+#### Ventajas
 
 * Facilita agregar nuevos tipos de pago sin modificar la clase base.
 * Mejora la extensibilidad del sistema (por ejemplo, se puede agregar `QrPayment` sin afectar las demás clases).
@@ -255,7 +263,7 @@ En este caso, la herencia aporta valor porque existen variaciones reales en la e
 
 ---
 
-## 4. Conclusión General
+## Conclusión
 
 | Concepto                           | Aplicación                         | Justificación                                                          | Tipo de relación                 |
 | ---------------------------------- | ---------------------------------- | ---------------------------------------------------------------------- | -------------------------------- |
@@ -265,7 +273,7 @@ En este caso, la herencia aporta valor porque existen variaciones reales en la e
 
 ---
 
-## 5.  concepto
+### Regla práctica
 
 * Usar **enums** cuando las diferencias son lógicas o categóricas.
 * Usar **composición** cuando una clase usa o contiene otra.
