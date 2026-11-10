@@ -49,6 +49,18 @@ Usa Conventional Commits: `tipo(alcance): resumen`.
 - Alcances habituales: `backend`, `frontend`, `db`, `docs`, `ci`, `docker`, `metrics`, `release`.
 - Un commit debe explicar el qué y el porqué; evita mensajes genéricos.
 
+## Estilo y formato
+
+El repositorio usa [`.editorconfig`](./.editorconfig) como fuente única de verdad para codificación,
+saltos de línea, indentación y espacios finales. Configura tu editor para respetarlo y evita
+reformatear archivos fuera del alcance de tu cambio.
+
+- Java: 4 espacios y 120 columnas.
+- TypeScript, HTML, CSS, JSON y YAML: 2 espacios.
+- SQL: 4 espacios.
+- Makefile: tabulaciones.
+- Markdown: se conservan los espacios finales significativos.
+
 ## Verificación
 
 Antes de abrir un PR, ejecuta y deja en verde:
