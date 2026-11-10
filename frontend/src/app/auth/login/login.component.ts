@@ -3,24 +3,27 @@ import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ThemeToggleComponent } from '../../shared/ui/theme-toggle.component';
 import type { AuthResponse } from '../../core/models';
 
 @Component({
   selector: 'app-login',
   standalone: true,
+  imports: [FormsModule, ThemeToggleComponent],
   template: `
     <div class="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink-950 px-4 py-12">
       <div class="pointer-events-none absolute -top-40 -right-40 h-96 w-96 rounded-full bg-primary-600/20 blur-3xl"></div>
-      <div class="pointer-events-none absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-accent-400/10 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-primary-500/10 blur-3xl"></div>
+      <div class="absolute right-4 top-4"><app-theme-toggle></app-theme-toggle></div>
 
       <div class="relative w-full max-w-md">
-        <div class="card p-8 shadow-cardHover">
+        <div class="rounded-2xl border border-neutral-800 bg-ink-900 p-8 shadow-cardHover">
           <div class="mb-8 flex flex-col items-center">
             <div class="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl bg-primary-600">
-              <img class="h-10 w-10" src="assets/YourParking.png" alt="Logo" />
+              <img class="h-10 w-10" src="assets/YourParking.png" alt="Logo YourParking" />
             </div>
-            <h2 class="text-center text-2xl font-bold text-white">
-              Bienvenido a <span class="text-primary-500">YourParking</span>
+            <h2 class="text-center text-2xl font-bold tracking-tight text-white">
+              Bienvenido a <span class="text-primary-400">YourParking</span>
             </h2>
             <p class="mt-1 text-center text-sm text-neutral-400">
               Ingresa con tu correo electrónico
@@ -86,7 +89,6 @@ import type { AuthResponse } from '../../core/models';
       </div>
     </div>
   `,
-  imports: [FormsModule],
 })
 export class LoginComponent {
   email = '';

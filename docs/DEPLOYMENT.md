@@ -169,6 +169,24 @@ El `buildCommand` de `vercel.json` inyecta `VITE_API_URL` en `src/environments/e
 
 > `VITE_API_URL` debe estar definida **siempre** en Vercel: no hay fallback a localhost. Si falta, el build queda con `apiUrl` vacío y las llamadas a la API fallan de forma visible.
 
+### Script opcional (`scripts/deploy-frontend-vercel.sh`)
+
+Vercel despliega solo al hacer push a la rama conectada, así que el script no
+es necesario en el flujo normal. Sirve para disparar un **Deploy Hook**
+(recomendado, sin instalar nada) o usar la CLI de Vercel:
+
+```bash
+# Con un Deploy Hook de Vercel
+VERCEL_DEPLOY_HOOK_URL='https://api.vercel.com/v1/integrations/deploy/...' \
+  scripts/deploy-frontend-vercel.sh
+
+# Con la CLI de Vercel (si está instalada y autenticada)
+scripts/deploy-frontend-vercel.sh --cli
+
+# Verificar la URL pública tras desplegar
+scripts/deploy-frontend-vercel.sh --hook "$VERCEL_DEPLOY_HOOK_URL" --url https://tu-app.vercel.app
+```
+
 ---
 
 ## Despliegue del backend en Heroku
@@ -204,6 +222,27 @@ heroku releases --app yourparking-cra14-buenos-aires   # aparece una nueva relea
 heroku ps --app yourparking-cra14-buenos-aires         # web.1 debe estar "up"
 curl -s https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/actuator/health
 ```
+
+### Script automatizado (`scripts/deploy-backend-heroku.sh`)
+
+Automatiza el flujo anterior: valida el entorno, corre las pruebas, hace el
+`git subtree push` y verifica el health check.
+
+```bash
+# Despliegue normal (pide confirmación y corre ./mvnw -B verify)
+scripts/deploy-backend-heroku.sh
+
+# Sin confirmación ni pruebas (para CI o prisa consciente)
+scripts/deploy-backend-heroku.sh --yes --skip-tests
+
+# Ver qué haría, sin desplegar
+scripts/deploy-backend-heroku.sh --dry-run
+```
+
+Opciones útiles: `--app`, `--branch`, `--remote`, `--prefix`,
+`--health-url`, `--wait`, `--allow-dirty`, `--force-subtree`, `--add-remote`.
+No gestiona secretos: las variables de configuración siguen administrándose
+con `heroku config:set`.
 
 ### Variables de entorno en Heroku
 
