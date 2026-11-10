@@ -4,6 +4,38 @@ Guía de contenedorización, CI/CD y variables de entorno de **YourParking**.
 
 ---
 
+## Ramas y release
+
+El harness de IA (`AGENTS.md`, `CLAUDE.md`, `skills/`, `docs/ANALISIS_REQUISITOS.md` y
+`docs/PLAN_DESARROLLO.md`) vive solo en las ramas de desarrollo. `main` debe contener únicamente el
+core de la aplicación.
+
+Para publicar cambios a `main`, con el árbol de trabajo limpio:
+
+```bash
+# Crea/actualiza la rama release desde main con el core de develop_BSMartinez
+scripts/prepare-release.sh
+
+# Parte de origin/main actualizado y/o publica la rama release
+scripts/prepare-release.sh --fetch
+scripts/prepare-release.sh --push
+```
+
+La rama `release` es desechable: se recrea desde `main` en cada ejecución y `--push` la actualiza en
+`origin` con `--force-with-lease`. El script parte de `main`, copia el árbol de la rama de
+desarrollo, elimina el harness y deja un commit con solo el core. Después se abre el PR `release` → `main`:
+
+```bash
+gh pr create --base main --head release \
+  --title "chore(release): core de la aplicación"
+```
+
+El check `Guard — Harness fuera de main` falla si un PR a `main` toca las rutas del harness; márcalo
+como requerido en la protección de `main`. No hagas `git merge develop_BSMartinez` directo a `main`:
+metería el harness.
+
+---
+
 ## Backend
 
 ### Dockerfile (multi-stage)

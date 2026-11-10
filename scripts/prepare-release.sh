@@ -16,6 +16,9 @@
 #   -r, --release RAMA     Rama de release a crear (default: release)
 #       --fetch            Usar origin/<base> como base y actualizarlo antes
 #       --push             Publicar la rama de release en origin al terminar
+#
+# La rama de release es desechable: se recrea desde --base en cada ejecución.
+# Si ya existe en origin, --push la actualiza con --force-with-lease.
 #   -n, --dry-run          Mostrar lo que haría sin cambiar de rama
 #   -h, --help             Mostrar esta ayuda
 #
@@ -148,12 +151,12 @@ info "Creando '$RELEASE' desde '$BASE_REF'..."
 git switch -C "$RELEASE" "$BASE_REF"
 
 info "Reconstruyendo el árbol desde '$SOURCE'..."
-git rm -r -q --ignore-unmatch -- .
+git rm -r -q -f --ignore-unmatch -- .
 git checkout "$SOURCE" -- .
 
 info "Eliminando el harness de IA..."
 for path in "${HARNESS_PATHS[@]}"; do
-  git rm -r -q --ignore-unmatch -- "$path" 2>/dev/null || true
+  git rm -r -q -f --ignore-unmatch -- "$path" 2>/dev/null || true
 done
 
 REMAINING="$(git ls-files -- "${HARNESS_PATHS[@]}")"
@@ -171,7 +174,7 @@ fi
 
 if (( PUSH )); then
   info "Publicando '$RELEASE' en '$REMOTE'..."
-  git push -u "$REMOTE" "$RELEASE"
+  git push --force-with-lease -u "$REMOTE" "$RELEASE"
   ok "Rama '$RELEASE' publicada."
 fi
 
@@ -180,7 +183,7 @@ fi
 cat <<EOF
 
 Siguiente paso:
-  git push -u $REMOTE $RELEASE
+  scripts/prepare-release.sh --push   # o: git push --force-with-lease -u $REMOTE $RELEASE
   gh pr create --base $BASE --head $RELEASE \\
     --title "chore(release): core de la aplicación" \\
     --body "Release generado con scripts/prepare-release.sh; sin harness de IA."

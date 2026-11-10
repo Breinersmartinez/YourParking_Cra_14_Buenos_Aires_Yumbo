@@ -36,6 +36,13 @@ Partió de un sistema genérico de parqueaderos; se está adaptando por incremen
 - Placa y cédula son opcionales. Un cliente puede tener varias motos.
 - Una regla de cobro nueva o cambiada empieza como caso en el Anexo A de `docs/ANALISIS_REQUISITOS.md` y como prueba; después se programa.
 
+## Ramas y harness de IA
+
+- El harness de IA (`AGENTS.md`, `CLAUDE.md`, `skills/`, `docs/ANALISIS_REQUISITOS.md` y `docs/PLAN_DESARROLLO.md`) vive solo en las ramas de desarrollo. No se mergea `develop` directo a `main`.
+- `main` recibe únicamente el core de la aplicación. El release se arma con `scripts/prepare-release.sh`: parte de `main`, copia el core de la rama de desarrollo y elimina el harness.
+- El check `Guard — Harness fuera de main` bloquea PRs a `main` que toquen esas rutas; debe estar marcado como requerido en la protección de `main`.
+- `run.sh`, `scripts/` y `docs/DEPLOYMENT.md` son core/ops: sí van a `main`.
+
 ## Convenciones
 
 - Interfaz y mensajes al usuario en español.
