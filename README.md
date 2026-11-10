@@ -8,6 +8,7 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
   <img alt="Angular" src="https://img.shields.io/badge/Angular-19-DD0031?logo=angular&logoColor=white" />
   <img alt="Tailwind" src="https://img.shields.io/badge/Tailwind%20CSS-3-06B6D4?logo=tailwindcss&logoColor=white" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white" />
+  <img alt="License" src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" />
 </a>
 
 ---
@@ -147,4 +148,4 @@ El CI [`.github/workflows/docker-image.yml`](./.github/workflows/docker-image.ym
 
 ##  Licencia
 
-MIT License.
+El proyecto se distribuye bajo la [Apache License 2.0](./LICENSE).

@@ -93,3 +93,7 @@ Si tu cambio toca el esquema, la API o la operación, actualiza la documentació
   nombre histórico porque lo referencian los scripts de despliegue.
 - Usa enlaces relativos y no enlaces a archivos que no existan en `main`.
 - Los documentos obsoletos se mueven a `docs/legado/`.
+
+## Licencia
+
+Al contribuir, aceptas que tu aporte se distribuya bajo la [Apache License 2.0](./LICENSE).
