@@ -39,3 +39,9 @@ Thumbs.db
 
 # Archivos subidos
 uploads/
+
+# Datos reales del negocio (nombres y placas de clientes): nunca versionar
+data/
+
+# Estado local del arranque en frío (logs, PIDs, secreto JWT de desarrollo)
+.run/
