@@ -137,3 +137,22 @@ Se vuelve a **especificar**. No se parcha el resultado.
 
 Un resultado que responde otra cosa casi siempre viene de un encargo que pedía otra cosa. Arreglar
 la salida esconde el problema y lo devuelve la próxima vez, cuando ya nadie se acuerde.
+
+---
+
+## Skills de terceros incorporadas
+
+Además de las cuatro skills del bucle, el catálogo incluye skills de terceros con licencia MIT,
+aplanadas al mismo patrón `<nombre>/SKILL.md` y sus archivos de apoyo:
+
+- `security-audit` — auditoría de seguridad y revisión de vulnerabilidades sobre el código.
+- `design-taste-frontend` — construcción de sitios de producto con criterio de diseño y verificación
+  en navegador real.
+- 18 skills de Emil Kowalski para interfaces, animación, gestos, rendimiento, diseño móvil y Swift:
+  `animate`, `animate-expo`, `animation-performance`, `animation-vocabulary`, `apple-design`,
+  `ask-sonner`, `break-ui`, `choreograph`, `emil-design-eng`, `find-animation-opportunities`,
+  `gestures`, `improve-animations`, `mobile-native`, `pick-ui-library`, `prototype`,
+  `remove-animations`, `review-animations` y `write-swift`.
+
+El origen, autor y licencia de cada una está en `THIRD-PARTY.md`; los textos legales, en `licenses/`.
+
