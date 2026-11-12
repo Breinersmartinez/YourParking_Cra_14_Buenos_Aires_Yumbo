@@ -1,7 +1,8 @@
 name: Guard — Harness fuera de main
 
-# El harness de IA (AGENTS.md, CLAUDE.md, skills/ y los docs de spec) vive solo
-# en las ramas de desarrollo. Este check falla si un PR a main intenta incluir
+# El harness de IA (AGENTS.md, CLAUDE.md, skills/ y .claude/) vive solo en las
+# ramas de desarrollo. Los documentos de las fases del ciclo de vida (planificación,
+# análisis de requisitos, plan, specs y decisiones) sí pasan a main. Este check falla si un PR a main intenta incluir
 # o modificar el harness. Para bloquear el merge de verdad, marca este check
 # como requerido en la protección de la rama main.
 
@@ -39,8 +40,7 @@ jobs:
             AGENTS.md \
             CLAUDE.md \
             skills \
-            docs/ANALISIS_REQUISITOS.md \
-            docs/PLAN_DESARROLLO.md)"
+            .claude)"
           if [[ -n "$changed" ]]; then
             echo "::error::El harness de IA no puede entrar a main."
             echo "Archivos detectados:"

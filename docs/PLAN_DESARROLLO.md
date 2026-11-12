@@ -1,6 +1,6 @@
 # Plan de desarrollo: ciclo de vida y harness
 
-**Estado:** borrador v0.7 · 2026-11-06
+**Estado:** borrador v0.15 · 2026-11-12
 **Depende de:** [`ANALISIS_REQUISITOS.md`](./ANALISIS_REQUISITOS.md) (requisitos RF/RNF, reglas RN, casos dorados CD)
 
 Este plan responde dos preguntas: **en qué orden se construye** y **cómo se trabaja con la IA sin perder el control**. Del curso ([Ingeniería de Aplicaciones con IA](https://ingenieria-aplicaciones-ia.netlify.app/)) se usa solo el harness y la forma de trabajar con la IA; no se construyen agentes.
@@ -18,7 +18,7 @@ Las seis fases no se recorren una sola vez en cascada. La fase 1 se hace ahora p
 | 3. Implementación | Una tarea del plan a la vez, pruebas primero para las reglas | Código en una rama por incremento | La IA escribe; el dueño revisa | Pruebas, lint y build en verde |
 | 4. Pruebas | Pruebas unitarias de las reglas, de integración de la API y una prueba de recorrido de la pantalla principal | Suite con los casos dorados | La IA escribe; revisión en sesión nueva | Casos CD-xx en verde; CI en verde |
 | 5. Despliegue | Piloto en paralelo con el cuaderno, luego uso real | Aplicación en producción y respaldo | Dueño | Criterio de salida del incremento I6 |
-| 6. Mantenimiento | Correcciones y mejoras según lo que se aprenda | Incremento I7 en adelante | Dueño y la IA | Mismo mini-ciclo |
+| 6. Mantenimiento | Correcciones y mejoras según lo que se aprenda | Incremento I10 en adelante | Dueño y la IA | Mismo mini-ciclo |
 
 **Mini-ciclo de cada incremento** (el bucle del curso, con los skills que ya están en `skills/`):
 
@@ -34,55 +34,50 @@ El harness es lo que rodea al modelo: qué contexto recibe, qué herramientas ti
 
 | Componente | Decisión | Estado |
 |------------|----------|--------|
-| **Contexto** | `AGENTS.md` (convenio portable) con el contexto del proyecto y `CLAUDE.md` que solo lo importa (`@AGENTS.md`). Máximo unas 60 líneas; cada línea debe cambiar lo que hace la IA | Hecho |
+| **Contexto** | `AGENTS.md` (convenio portable) con el contexto del proyecto y `CLAUDE.md` que solo lo importa (`@AGENTS.md`). Máximo unas 60 líneas (hoy 57); cada línea debe cambiar lo que hace la IA. Las reglas de un solo incremento (seguridad, landing y diseño) quedan como una línea que remite a los requisitos | Hecho |
 | **Prueba de carga del contexto** | Si el nombre del archivo no coincide, la herramienta lo ignora sin avisar. En una sesión nueva pedir "¿qué reglas del proyecto ves?" y comprobar que cita `America/Bogota` y los fuera de alcance | Pendiente |
-| **Permisos** | Se configuran en la herramienta, no en el prompt (ver 2.1) | Pendiente |
-| **Skills** | Instalar los 4 de `skills/` en `.claude/skills/` y pasar las 4 pruebas del curso: se activa cuando debe, no se activa cuando no debe, resultado estable, le sirve a otra persona. Un skill nuevo solo a la tercera repetición de un procedimiento | Pendiente |
+| **Permisos** | Se configuran en la herramienta, no en el prompt: `.claude/settings.json` (ver 2.1) | Archivo creado; falta comprobarlo con `/permissions` |
+| **Skills** | Los 4 de `skills/` se ven desde Claude Code por el enlace `.claude/skills` → `skills/`. Falta pasar las 4 pruebas del curso: se activa cuando debe, no se activa cuando no debe, resultado estable, le sirve a otra persona. Un skill nuevo solo a la tercera repetición de un procedimiento. Las skills de terceros (diseño, animación y auditoría) siguen la sección 2.2 | Enlace hecho; pruebas pendientes |
 | **Specs** | Una por incremento en `docs/specs/`, con resumen, objetivos, fuera de alcance, diseño, casos borde, criterios de aceptación y decisiones. Spec, plan y tareas son documentos distintos | Plantilla lista en el curso |
 | **Verificación** | Los casos dorados del Anexo A son pruebas automáticas. Puerta antes de cualquier commit: `./mvnw -B verify`, `npm run lint` y `npm run build` | Pendiente: hoy hay una sola prueba |
 | **Revisión** | La sesión que revisa no es la que escribió | Práctica |
 | **Entorno seguro** | La IA trabaja contra la base local de `docker-compose` (`make up SVC=db`), nunca contra la base de producción; no lee `.env` ni `data/`. | Pendiente |
 | **Medición** | `docs/decisiones.md` por incremento: decisiones que la IA tomó sola ("¿qué decidiste que yo no te dije?"), incoherencias encontradas, pasos manuales y pruebas añadidas | Pendiente |
 
-### 2.1 Permisos propuestos (`.claude/settings.json`)
+### 2.1 Permisos (`.claude/settings.json`)
 
-Sigue la política del curso: leer, escribir y correr pruebas sin preguntar; borrar, instalar dependencias, commit y push con aprobación; los secretos fuera de alcance. Es una **propuesta**: aplícala tú y compruébala con `/permissions` en Claude Code.
+El archivo ya existe en el repositorio y sigue la política del curso: leer y escribir en el proyecto y correr pruebas sin preguntar; borrar, instalar dependencias, commit, push y tocar `.github/workflows/` con aprobación; los secretos fuera de alcance.
 
-```json
-{
-  "permissions": {
-    "allow": [
-      "Read",
-      "Edit",
-      "Bash(./mvnw:*)",
-      "Bash(npm run lint:*)",
-      "Bash(npm run build:*)",
-      "Bash(npm test:*)",
-      "Bash(git status:*)",
-      "Bash(git diff:*)",
-      "Bash(git log:*)",
-      "Bash(git branch:*)"
-    ],
-    "ask": [
-      "Bash(git commit:*)",
-      "Bash(git push:*)",
-      "Bash(rm:*)",
-      "Bash(npm install:*)",
-      "Bash(npm ci:*)",
-      "Bash(docker:*)",
-      "Bash(make:*)"
-    ],
-    "deny": [
-      "Read(./.env)",
-      "Read(./backend/.env)",
-      "Read(./backend/parking-management-api.env)",
-      "Read(./data/**)"
-    ]
-  }
-}
-```
+- **Sin preguntar:** `./mvnw -B verify`, `./mvnw -B test`, `./mvnw spring-boot:run`, `npm run lint`, `npm run build`, `npm test` y los comandos de solo lectura de git (`status`, `diff`, `log`), más `git add` y crear una rama.
+- **Con aprobación:** `git commit`, `git push`, `merge`, `rebase`, `reset`, `clean`, `rm`, `npm install`, `npm ci`, `npx`, `pip install`, cambios en `pom.xml`, `package.json`, `db/` y `.github/workflows/`.
+- **Bloqueado:** leer o editar `.env`, cualquier `*.env` y `data/`, y `git push --force` o `rm -rf`.
 
-Dos advertencias: una regla `deny` de lectura no cubre todo lo que una herramienta pueda hacer con `cat` desde la terminal, así que lo que de verdad protege es que el `.env` de producción no esté al alcance; y bloquear `data/` impide que la IA lea el Excel real. Para la carga inicial (I6) se relaja a propósito y por una sesión.
+Cuatro advertencias:
+
+1. Una regla de lectura no cubre todo lo que se pueda hacer con `cat` desde la terminal. Por eso hay dos reglas de `Bash` para `.env` y `data/`, pero lo que de verdad protege es que el `.env` de producción no esté al alcance de la IA.
+2. Bloquear `data/` impide que la IA lea el Excel real. Para la carga inicial (I6) se relaja a propósito y por una sesión.
+3. El commit pide aprobación a propósito: es la puerta de "sin verificar no se hace commit".
+4. Antes de usarlo, comprobar las reglas con `/permissions` en Claude Code y hacer la prueba de carga del contexto.
+
+### 2.2 Skills de terceros (diseño, animación y auditoría)
+
+Las tres que pediste son de GitHub con licencia MIT y ya están en `skills/` (lista en `skills/THIRD-PARTY.md`). El 2026-11-12 se quitaron las que este proyecto no usa (Swift, Expo, Apple, toasts de React y otras 9 de animación o interfaz sin uso previsto); siguen en el historial de git. Quedan 7: `security-audit`, `design-taste-frontend` y 5 de animación. Una skill no es solo texto: trae instrucciones, a veces scripts y ganchos que se ejecutan en tu computador.
+
+| Skill | Para qué sirve | Cuándo se usa | Cuidado |
+|-------|----------------|---------------|---------|
+| [emilkowalski/skills](https://github.com/emilkowalski/skills) | Animaciones: curvas, duraciones, coreografía, rendimiento y revisión de animaciones existentes. | En I2 y al revisar cada pantalla. Quedan `emil-design-eng`, `animate`, `review-animations`, `choreograph` y `animation-performance` | Parte de los ejemplos son de React; al usarlas se comprueba que sirvan con CSS en Angular. Mencionan en el texto skills que ya no están (`improve-animations`, `pick-ui-library`): se ignoran |
+| [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) (`design-taste-frontend`) | Diseño de sitios de empresa que no parezcan hechos con plantilla de IA: paleta, tipografías, estructura y revisión en el navegador | Solo para la landing (I2) | Está pensada para sitios de empresa, no para pantallas de gestión. Limita los efectos de scroll a sitios de software, tecnología y juegos, así que no encaja con un parqueadero. Revisada el 2026-11-12: trae un gancho `Stop` que ejecuta `scripts/gate.mjs` (Node) mientras la skill está activa, solo abre páginas locales, crea `.taste-skill/` (ya en `.gitignore`) y descarga fotos de Wikimedia y fuentes de Google Fonts. Pesa unos 38 MB |
+| [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) | Auditoría de seguridad del código en fases, con subagentes en paralelo que buscan fallos y otros que intentan refutarlos. No usa servicios de Cloudflare ni es un firewall | Una sola vez, antes de abrir el piloto (I6), con los hallazgos revisados a mano | Usa subagentes y consume muchos tokens: es la única excepción puntual a "sin agentes". Lee todo el repositorio, así que las reglas `deny` de `.env` y `data/` deben estar activas. Escribe sus resultados en `~/security-audit-skill/<repo>/run-N`, fuera del repositorio. El código del proyecto solo se ejecuta en un entorno aislado y sin red |
+
+Reglas comunes: una skill nueva se lee antes de agregarla, va solo a nivel de proyecto (sin `--global`), con la versión o el commit anotados en `skills/THIRD-PARTY.md`, y con aprobación. Una skill se activa solo en el incremento que la necesita: diseño y animación en I2, auditoría en I6.
+
+### 2.3 Qué pasa a `main` y qué no
+
+| Pasa a `main` | No pasa a `main` |
+|---------------|------------------|
+| El código del producto y los documentos de las fases del ciclo de vida: `docs/PLANIFICACION.md`, `docs/ANALISIS_REQUISITOS.md`, `docs/PLAN_DESARROLLO.md`, `docs/specs/` y `docs/decisiones.md` | El harness: `AGENTS.md`, `CLAUDE.md`, `skills/` y `.claude/` |
+
+Así `main` muestra las fases del ciclo de vida y el harness se queda en el ambiente de desarrollo. Lo hacen cumplir `scripts/prepare-release.sh` (arma la rama `release` sin el harness) y `.github/workflows/harness-guard.yml` (falla un PR a `main` que lo incluya).
 
 ## 3. ¿Dónde va un LLM dentro del producto?
 
@@ -103,23 +98,26 @@ Usar IA para **construir**: sí. Poner un LLM **dentro del producto**: se pregun
 2. **Sin plan no se ejecuta; sin verificar no se hace commit.**
 3. **Una tarea por sesión.** Sesiones cortas; revisión en sesión nueva.
 4. **Las reglas de cobro nacen en el Anexo A y en una prueba** antes de existir en el código.
-5. **La IA no decide el negocio.** Si una duda no se responde leyendo el material (por ejemplo P1), se pregunta; si la IA la decidió sola, se anota en `docs/decisiones.md`.
+5. **La IA no decide el negocio.** Si una duda no se responde leyendo el material (por ejemplo P25), se pregunta; si la IA la decidió sola, se anota en `docs/decisiones.md`.
 6. **Datos reales fuera del repositorio y fuera del alcance de la IA.** Fixtures con nombres ficticios.
 
 ## 5. Incrementos
 
-Cada uno termina con algo que se puede usar o comprobar. Las reglas de cobro (I3) van antes que los visitantes (I4) porque es donde duele el cuaderno.
+Cada uno termina con algo que se puede usar o comprobar. El orden busca que el piloto en paralelo con el cuaderno empiece pronto (I6): primero lo mínimo de seguridad, la base visual y la landing honesta, los clientes, el libro de cuenta mensual y los deudores con su recibo; los clientes por días, los visitantes, los informes completos y la matriz de permisos editable llegan durante o después del piloto.
 
 | # | Incremento | Requisitos | Terminado cuando |
 |---|------------|------------|------------------|
-| **I0** | **Cimientos y poda:** `.gitignore` con `data/`, contexto, permisos, skills instalados, comandos verificados, etiqueta `legacy-generic`, quitar módulos fuera de alcance (con aprobación), decidir migraciones, alinear la licencia (el README dice MIT y el archivo `LICENSE` es Apache-2.0) | RNF-06, RNF-09 | `./mvnw -B verify`, `npm run lint` y `npm run build` pasan tras la poda; no quedan referencias a módulos eliminados (búsqueda en el código); la prueba de carga del contexto pasa |
-| **I1** | **Usuarios, roles y permisos:** inicio de sesión propio con JWT, roles configurables y matriz de permisos por rol, módulo y acción administrada por el `ADMIN` | RF-24, RF-32 a RF-34 | Sin token válido la API responde 401; un rol sin un permiso recibe 403 aunque el botón esté oculto (una prueba por módulo y acción); el `ADMIN` conserva todos los permisos y no se puede editar; un cambio en la matriz rige en la siguiente petición. |
-| **I2** | Clientes, motos, planes y precios (con vigencia y precio propio por plan) | RF-01 a RF-04, RF-16, RF-17 | Un administrador crea un cliente con 2 motos (una sin placa), cambia un precio con vigencia y crea un plan por días con precio propio de $3.000 que convive con la tarifa estándar de $6.000 (CD-15, CD-16 y CD-20); un rol sin permiso sobre precios recibe 403 (prueba) |
-| **I3** | **Libro de cuenta:** cargos automáticos, pagos, anulaciones, estado de cuenta y "cuaderno digital"; incluye el pago inicial en el alta | RF-05 a RF-10, RF-25, RF-27, RF-28 | CD-04 a CD-09, CD-11, CD-12, CD-14, CD-17 a CD-19, CD-22 y CD-23 en verde como pruebas; la pantalla principal coincide con la calculadora sobre datos de prueba |
-| **I4** | Días de cliente y visitantes | RF-11 a RF-13, RF-15 | CD-01 a CD-03, CD-10 y CD-13 en verde; cobro de visitante en 3 toques o menos (recorrido medido a mano) |
-| **I5** | **Informes e impresión** (JasperReports) | RF-18, RF-19, RF-21, RF-29 a RF-31 (RF-30 si alcanza el tiempo) | El resumen del mes coincide con la suma de pagos y cobros; la lista de deudores coincide con CD-05 y CD-13; los PDF se generan dentro del contenedor de Heroku (fuentes y memoria probadas) y sus saldos coinciden con los de la pantalla |
-| **I6** | Carga inicial, respaldo, despliegue (Heroku y Vercel ya están configurados en el repo: `heroku.yml`, `frontend/vercel.json` y `docs/DEPLOYMENT.md`) y **piloto en paralelo** con el cuaderno | RF-23, RF-26 | Umbral propuesto: 2 cortes de mes sin diferencias entre app y cuaderno, o con diferencias explicadas; la persona que cobra registra los pagos en la app |
-| **I7** | Mejoras según lo aprendido | RF-14, RF-20, RF-22, RF-34 | Se define con los datos del piloto |
+| **I0** | **Cimientos y poda:** `.gitignore` con `data/`, contexto, permisos y skills comprobados (el archivo de permisos, el enlace de skills y la revisión de las skills de terceros ya están hechos; falta la prueba de carga y las 4 pruebas de skills), comandos verificados, etiqueta `legacy-generic`, quitar módulos fuera de alcance y la carpeta vacía `keycloak/` (con aprobación), retirar de la landing pública los datos inventados (tarifas de carro, testimonios, reservas y carga eléctrica) y dejar un aviso mínimo hasta I2, decidir migraciones, alinear la licencia (el README dice MIT y el archivo `LICENSE` es Apache-2.0) | RNF-06, RNF-09 | `./mvnw -B verify`, `npm run lint` y `npm run build` pasan tras la poda; no quedan referencias a módulos eliminados (búsqueda en el código); la prueba de carga del contexto pasa; la landing publicada ya no muestra datos inventados |
+| **I1** | **Acceso y seguridad mínima:** inicio de sesión con JWT y dos roles fijos (`ADMIN` y `OPERATOR`). Los permisos salen de un solo punto de verificación (módulo + acción) que hoy lee una tabla fija en el código y en I9 leerá la matriz. Además, límite de intentos en el inicio de sesión, CORS por variable de entorno, HSTS y cabeceras, validación de entrada y superficie de producción apagada (Swagger, `actuator`, `show-sql`) | RF-24, RF-32, RNF-13 a RNF-19 | Sin token válido la API responde 401; un `OPERATOR` recibe 403 en una acción reservada al `ADMIN` (prueba); CS-01 a CS-08 en verde como pruebas; en el despliegue de prueba las cabeceras de la API y del frontend salen como en RNF-17 |
+| **I2** | **Base visual y landing honesta:** sistema de diseño propio (variables de Tailwind y componentes de `shared/ui`) sin los elementos genéricos de plantilla de IA, reglas de animación y landing mínima con datos reales, inicio de sesión con animación y pantalla de Configuración del negocio (nombre, WhatsApp, Nequi y dirección). Las tarifas se conectan en I3 | RF-36, RF-37, RNF-21, RNF-22 | La landing no tiene enlaces `#`, testimonios ni funciones inventadas (búsqueda en el código); contraste AA y 360 px comprobados; las animaciones A1 a A5 del Anexo C funcionan y se apagan con `prefers-reduced-motion`; el nombre, el WhatsApp, el Nequi y la dirección salen de la configuración y no están escritos en el código (CS-11); el dueño aprobó el boceto antes de programar |
+| **I3** | Clientes, motos, planes y precios (con vigencia y precio propio por plan) | RF-01 a RF-04, RF-16, RF-17, RF-35 | Un administrador crea un cliente con 2 motos (una sin placa), cambia un precio con vigencia y crea un plan por días con precio propio de $3.000 que convive con la tarifa estándar de $6.000 (CD-15, CD-16 y CD-20); un `OPERATOR` recibe 403 al editar un precio (prueba); al cambiar un precio en el dashboard, la landing muestra el valor nuevo en menos de 1 minuto (CS-09 y CS-10) |
+| **I4** | **Libro de cuenta mensual:** cargos automáticos, pagos, anulaciones, estado de cuenta y "cuaderno digital"; incluye el pago inicial en el alta | RF-05 a RF-10, RF-25, RF-27, RF-28, RF-38 | Antes de programar la pantalla, un boceto del cuaderno digital revisado por quien cobra. CD-04 a CD-09, CD-11, CD-12, CD-14, CD-17 a CD-19, CD-22, CD-23 y CD-24 en verde como pruebas; la pantalla principal coincide con la calculadora sobre datos de prueba; registrar un pago mensual toma 3 toques o menos (recorrido medido a mano); el resaltado, la ventana y el aviso del pago usan las animaciones A6 a A8 del Anexo C |
+| **I5** | **Deudores y recibo imprimibles** (primer uso de JasperReports): lista de deudores con sus meses pendientes y comprobante de pago | RF-19, RF-29 (deudores y comprobante), RF-31 | La lista de deudores coincide con CD-05 y CD-13 y su PDF trae los mismos saldos; los PDF se generan dentro de la imagen del contenedor (`docker build`, con fuentes y memoria probadas); un pago anulado deja su comprobante marcado como anulado |
+| **I6** | Carga inicial, respaldo, despliegue (Heroku y Vercel ya están configurados en el repo: `heroku.yml`, `frontend/vercel.json` y `docs/DEPLOYMENT.md`) y **piloto en paralelo** con el cuaderno. Antes de la carga inicial se confirma con la familia el detalle de octubre del cliente por días | RF-23, RF-26 | Umbral propuesto: 2 cortes de mes sin diferencias entre app y cuaderno en las mensualidades, o con diferencias explicadas; la persona que cobra registra los pagos mensuales en la app. Los clientes por días y los visitantes siguen en el cuaderno hasta I7. Antes de abrir el piloto se hace la auditoría de seguridad de una sola vez con la skill de Cloudflare y se revisan los hallazgos a mano |
+| **I7** | Días de cliente y visitantes (durante el piloto) | RF-11 a RF-13, RF-15 | CD-01 a CD-03, CD-10 y CD-13 en verde; cobro de visitante en 3 toques o menos (recorrido medido a mano); el cliente por días sale del cuaderno |
+| **I8** | **Informes completos:** resumen del mes, estado de cuenta, pagos del período y exportación | RF-18, RF-21, RF-22, RF-29 (los demás informes), RF-30 si alcanza el tiempo | El resumen del mes coincide con la suma de pagos y cobros por concepto y por método; los saldos de cada PDF coinciden con los de la pantalla (CD-05, CD-06 y CD-13) |
+| **I9** | **Matriz de permisos y roles editables** | RF-33, RF-34 | Una prueba de autorización por módulo y acción (403 sin permiso, aunque el botón esté oculto); el `ADMIN` conserva todos los permisos y no se puede editar; un cambio en la matriz rige en la siguiente petición |
+| **I10** | Mejoras según lo aprendido | RF-14, RF-20 | Se define con los datos del piloto; si se hace RF-14, pasa CD-21 |
 
 ## 6. Definición de terminado (cada incremento)
 
@@ -127,6 +125,7 @@ Cada uno termina con algo que se puede usar o comprobar. Las reglas de cobro (I3
 - [ ] Los casos dorados del incremento son pruebas automáticas y están en verde.
 - [ ] `./mvnw -B verify`, `npm run lint` y `npm run build` en verde.
 - [ ] Cada endpoint nuevo tiene una prueba de autorización: sin token responde 401 y sin el permiso de la matriz responde 403.
+- [ ] Cada endpoint nuevo valida su entrada con `@Valid` y no concatena texto en SQL ni JPQL.
 - [ ] La revisión la hizo una sesión nueva contra el criterio escrito (`valida-resultado`).
 - [ ] `docs/decisiones.md` anota qué decidió la IA sin que se lo dijeran.
 - [ ] Ninguna llave, dato real ni nombre real en el código, las pruebas o los documentos.
@@ -134,6 +133,8 @@ Cada uno termina con algo que se puede usar o comprobar. Las reglas de cobro (I3
 
 ## 7. Siguiente paso
 
+0. Cerrar la planificación (`PLANIFICACION.md`, sección 11): P18 a P21 ya están respondidas; falta que apruebes el alcance hasta el piloto y el cronograma.
 1. Las preguntas abiertas de la sección 12.2 de `ANALISIS_REQUISITOS.md` no bloquean I0; antes de I6 hay que responder P11 (respaldo de Neon).
 2. Abrir una sesión nueva y correr I0 con el bucle: `especifica-encargo` sobre "dejar el repo listo para trabajar con IA".
-3. Con I0 cerrado, escribir la spec de I1 (usuarios, roles y permisos).
+3. Con I0 cerrado, escribir la spec de I1 (acceso y seguridad mínima).
+4. Antes de programar I4, mostrar un boceto de la pantalla del cuaderno digital a quien cobra, y confirmar el detalle de octubre del cliente por días antes de la carga inicial (I6).

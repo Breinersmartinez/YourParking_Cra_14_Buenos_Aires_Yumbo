@@ -45,3 +45,5 @@ data/
 
 # Estado local del arranque en frío (logs, PIDs, secreto JWT de desarrollo)
 .run/
+.taste-skill/
+.claude/settings.local.json

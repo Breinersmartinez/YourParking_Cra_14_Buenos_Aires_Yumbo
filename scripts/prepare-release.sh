@@ -2,8 +2,9 @@
 #
 # prepare-release.sh — Arma la rama `release` con solo el core de la aplicación.
 #
-# El harness de IA (AGENTS.md, CLAUDE.md, skills/ y los docs de spec) vive solo
-# en las ramas de desarrollo. `main` debe recibir únicamente el core de la app.
+# El harness de IA (AGENTS.md, CLAUDE.md, skills/ y .claude/) vive solo en las
+# ramas de desarrollo. `main` recibe el core de la app y los documentos de las
+# fases del ciclo de vida (docs/), pero no el harness.
 # Este script reconstruye `release` a partir de `main` con el árbol de la rama
 # de desarrollo, elimina el harness y deja un commit listo para el PR a `main`.
 #
@@ -44,8 +45,7 @@ HARNESS_PATHS=(
   "AGENTS.md"
   "CLAUDE.md"
   "skills"
-  "docs/ANALISIS_REQUISITOS.md"
-  "docs/PLAN_DESARROLLO.md"
+  ".claude"
 )
 
 # ---------------------------------------------------------------- utilidades
@@ -81,7 +81,7 @@ Variables de entorno equivalentes:
   RELEASE_SOURCE, RELEASE_BASE, RELEASE_BRANCH, RELEASE_REMOTE
 
 Harness excluido del release:
-  AGENTS.md, CLAUDE.md, skills/, docs/ANALISIS_REQUISITOS.md, docs/PLAN_DESARROLLO.md
+  AGENTS.md, CLAUDE.md, skills/, .claude/
 EOF
   exit 0
 }

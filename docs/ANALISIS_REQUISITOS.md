@@ -1,6 +1,6 @@
 # Análisis de requisitos: YourParking para un parqueadero familiar de motos
 
-**Estado:** borrador v0.7 · 2026-11-06 · Fase 1 del ciclo de vida (análisis de requisitos). Incorpora las respuestas del dueño a P1 a P4 (dos rondas), P8 y P10 (completas) y la ronda sobre métodos de pago, informes y permisos (P12 a P14); lo que sigue abierto está en la sección 12.2.
+**Estado:** v0.16 · 2026-11-12 · **línea base de requisitos**, sujeta a que el dueño apruebe el alcance de [`PLANIFICACION.md`](./PLANIFICACION.md). Desde esta versión, un requisito nuevo o cambiado se anota como decisión en la sección 13 y sube la versión. Fase 1 del ciclo de vida (análisis de requisitos). Incorpora las respuestas del dueño a P1 a P4 (dos rondas), P8 y P10 (completas) y la ronda sobre métodos de pago, informes y permisos (P12 a P14) y los requisitos de seguridad de la aplicación, reducidos a lo necesario porque Heroku y Vercel ya aportan capas, y los de tarifas públicas sincronizadas, rediseño de la interfaz, animaciones, nombre público y datos de contacto del negocio; lo que sigue abierto está en la sección 12.2.
 **Fuentes:** descripción del dueño, fotos del cuaderno (septiembre a noviembre de 2026), `Gestion_Parqueadero.xlsx` (enero a junio de 2025) y el código del repositorio (commit `830491a`).
 **Privacidad:** este documento no usa nombres reales de clientes; se habla de "el cliente por días", "un cliente con dos motos", etc. Mantener así mientras el repositorio pueda ser público.
 
@@ -85,6 +85,8 @@ La app actual es YourParking Community Edition: un sistema genérico (Spring Boo
 | Pieza actual | Qué hace hoy | Decisión propuesta |
 |--------------|--------------|--------------------|
 | Autenticación JWT propia con 5 roles fijos | Login y permisos | **Adaptar:** se mantiene el inicio de sesión propio con JWT, pero los 5 roles fijos se reemplazan por roles configurables y una matriz de permisos por rol, módulo y acción en la base de la app (RF-32 y RF-33). Keycloak se descartó (D20) |
+| CORS con orígenes fijos en el código, CSRF desactivado sin explicación, Swagger y métricas públicos, sin validación de entrada, sin límite de intentos en el inicio de sesión | Seguridad de la app | **Endurecer solo lo necesario** en un incremento propio antes de las funciones de negocio (RNF-13 a RNF-19, casos CS-01 a CS-08). Lo demás (WAF propio, límite de tasa general, Cloudflare) se delega en las capas de Heroku y Vercel (D23). No hay consultas con SQL concatenado: todo el acceso a datos es por Spring Data |
+| Landing pública con tarifas escritas a mano en `landing-data.ts` (carro $294.000 al mes, moto $62.000 al mes), testimonios, funciones y botón "Reservar" inventados, y enlaces `#` | Landing | **Reemplazar** por una landing mínima con datos reales y tarifas leídas de la lista de precios (RF-35, RF-36). Hoy está publicada con esos datos falsos |
 | `User` (la cédula es la llave primaria) | Mezcla usuarios de login y clientes | **Separar**: `Usuario` (login) y `Cliente` (vecino, sin cédula obligatoria, sin login) |
 | `Vehicle` (la placa es la llave primaria) | Vehículos | **Reemplazar** por `Moto` con id propio y placa opcional |
 | `Level`, `Zone`, `Space` | Pisos, zonas, espacios asignados | **Quitar** de la v1: es un patio sin espacios asignados |
@@ -125,6 +127,7 @@ La app actual es YourParking Community Edition: un sistema genérico (Spring Boo
 | RN-19 | Un permiso es la combinación de un módulo y una acción (`VER`, `CREAR`, `ACTUALIZAR`, `ELIMINAR`). `ELIMINAR` significa anular o desactivar, nunca borrar (RN-10). El rol `ADMIN` siempre tiene todos los permisos y no se puede editar. Los demás roles los define el administrador en la matriz de permisos. |
 | RN-20 | Toda autorización se verifica en el backend; ocultar un botón en la pantalla no cuenta como control. |
 | RN-21 | Cada pago puede tener un comprobante con número consecutivo y único. Es un comprobante interno, no una factura electrónica de venta. |
+| RN-22 | Casi todos los clientes pagan después de su fecha de pago: el atraso es lo normal y no un error. El estado `DEBE` no indica un problema por sí solo; el umbral N de RF-38 solo ayuda a priorizar a quién cobrar primero |
 
 ## 7. Requisitos funcionales
 
@@ -144,12 +147,13 @@ Prioridad: **M** = debe estar en la v1, **S** = debería, **C** = podría.
 | ID | P | Requisito | Criterio de aceptación |
 |----|---|-----------|------------------------|
 | RF-05 | M | Generar automáticamente el cargo mensual al iniciar cada ciclo, sin depender de que el servidor esté despierto a una hora exacta | Con reloj simulado, 12 motos mensuales de $25.000 producen 12 cargos en su día de pago; repetir la ejecución el mismo día no duplica; si el servidor estuvo dormido, al abrir la app se generan los cargos omitidos con su fecha original (CD-22); pasa CD-11 |
-| RF-06 | M | Registrar un pago a nombre del cliente (monto, fecha, método, nota), aplicado del cargo más antiguo al más nuevo | Pasan CD-05, CD-06, CD-07 y CD-14; 3 toques o menos desde la lista |
+| RF-06 | M | Registrar un pago a nombre del cliente (monto, fecha, método, nota), aplicado del cargo más antiguo al más nuevo | Pasan CD-05, CD-06, CD-07 y CD-14; 3 toques o menos desde la lista (recorrido medido a mano) |
 | RF-07 | M | Estado de cuenta: cargos, pagos, saldo y meses que debe | El saldo es cargos − pagos; se abre en 2 toques o menos |
 | RF-08 | M | Anular un pago o un cargo con motivo obligatorio | Pasa CD-08; el registro anulado sigue en el historial con usuario y fecha |
 | RF-09 | M | Pantalla "cuaderno digital": clientes por meses con `PAGADO`, `PARCIAL`, `DEBE` o `ADELANTADO`, y total adeudado y días de atraso por fila | Cada celda coincide con la calculadora de referencia sobre los datos de prueba; pasa CD-17 |
 | RF-10 | M | Pagar por adelantado | Pasa CD-14: los ciclos futuros aparecen `ADELANTADO` |
 | RF-27 | S | Registrar quién recibió el dinero de cada pago o cobro (lista configurable de personas de la familia), además de quién lo anotó | Pasa CD-23: el resumen del mes totaliza por persona que recibió y la suma coincide con el total recaudado |
+| RF-38 | S | Distinguir el atraso reciente del atraso largo: en el cuaderno digital y en la lista de deudores, un cargo vencido hace N días o menos se muestra como `POR_COBRAR` y uno vencido hace más de N como `ATRASADO`; N es configurable (propuesto: 5). Es solo de presentación: no cambia el cargo, no agrega recargo y no mueve el día de pago | Con día de pago 9 y N = 5: el 12 muestra `POR_COBRAR` con 3 días de atraso y el 20 muestra `ATRASADO` con 11 días. Pasa CD-24 |
 
 ### Por días y visitantes
 
@@ -158,7 +162,7 @@ Prioridad: **M** = debe estar en la v1, **S** = debería, **C** = podría.
 | RF-11 | M | Registrar los días de uso de una moto `POR_DIAS` con un selector de calendario de varios días | Pasan CD-01 y CD-02; no permite repetir un día |
 | RF-12 | M | Total de días y monto del mes y acumulado pendiente | Pasan CD-03 y CD-13 |
 | RF-13 | M | Cobro rápido de visitante: tipo (`NOCHE`, `DIA`, `24H`), cantidad de días y método; placa opcional | Pasa CD-10; 3 toques o menos; no pide datos de cliente |
-| RF-14 | S | Sugerir el tipo según hora de entrada y salida cuando se registre la entrada | Pasa CD-21; las horas exactas que separan NOCHE y DIA están en la pregunta P1 de 12.2 |
+| RF-14 | S | Sugerir el tipo según hora de entrada y salida cuando se registre la entrada | Pasa CD-21; las horas exactas que separan NOCHE y DIA están en la pregunta P25 de 12.2 |
 | RF-15 | M | Listado de visitantes del día y del mes con total | La suma coincide con RF-18 |
 
 ### Precios
@@ -176,14 +180,14 @@ Prioridad: **M** = debe estar en la v1, **S** = debería, **C** = podría.
 | RF-19 | M | Deudores: clientes con saldo mayor a cero, ordenables por monto y días de atraso, con total | Coincide con CD-05 y CD-13; reemplaza la hoja "Deudores" del Excel; se imprime con RF-29 |
 | RF-20 | C | Ocupación: motos activas frente a la capacidad configurada | Muestra "N de M" |
 | RF-21 | S | Exportar clientes, cargos y pagos a CSV | El archivo abre en Excel con tildes correctas (UTF-8 con BOM) |
-| RF-22 | C | Enlace de WhatsApp con el mensaje de cobro ya escrito | Abre `wa.me` con el texto; no usa una API de pago |
+| RF-22 | S | Enlace de WhatsApp con el mensaje de cobro ya escrito | Abre `wa.me` con el texto; no usa una API de pago |
 
 ### Transición y operación
 
 | ID | P | Requisito | Criterio de aceptación |
 |----|---|-----------|------------------------|
 | RF-23 | M | Carga inicial de clientes, motos, planes y saldos desde el cuaderno | El saldo de cada cliente en la app coincide con el cuaderno, revisado uno por uno con la familia |
-| RF-24 | M | Roles iniciales `ADMIN` y `OPERATOR`; los permisos de cada rol salen de la matriz (RF-33). El `OPERATOR` inicial registra clientes, pagos, días y visitantes; no edita precios ni permisos | Un `OPERATOR` recibe 403 al editar un precio y al abrir la matriz (prueba de autorización) |
+| RF-24 | M | Roles iniciales `ADMIN` y `OPERATOR`; los permisos de cada rol salen de la matriz (RF-33); hasta que exista (I9) están fijos en el código, con los mismos módulos y acciones. El `OPERATOR` inicial registra clientes, pagos, días y visitantes; no edita precios ni permisos | Un `OPERATOR` recibe 403 al editar un precio y al abrir la matriz (prueba de autorización) |
 | RF-25 | M | Auditoría de cada pago y anulación (usuario y fecha) | Cada registro muestra quién y cuándo |
 | RF-26 | S | Copia de seguridad | Existe una exportación completa semanal o un respaldo automático de la base |
 
@@ -206,6 +210,15 @@ Prioridad: **M** = debe estar en la v1, **S** = debería, **C** = podría.
 
 La pantalla de la matriz se parece a la de referencia que el dueño compartió (otra de sus apps): una fila por módulo, las columnas Ver, Crear, Actualizar y Eliminar con un interruptor por celda, y el atajo "Todos".
 
+
+### Sitio público
+
+| ID | P | Requisito | Criterio de aceptación |
+|----|---|-----------|------------------------|
+| RF-35 | M | Las tarifas de la landing salen de la misma lista de precios que el dueño edita en el dashboard (RF-16): un endpoint público de solo lectura, `GET /api/public/tarifas`, con el valor vigente hoy en `America/Bogota` de la mensualidad, el día de cliente a tarifa estándar y las visitas de noche, de día y de 24 h. Nunca incluye el precio propio de un cliente (RF-17). La respuesta se guarda en caché hasta 60 segundos | Al cambiar un precio en el dashboard, la landing muestra el valor nuevo en menos de 1 minuto; un precio con vigencia futura no aparece hasta esa fecha; no queda ningún precio escrito en el código del frontend; mientras llegan las tarifas se ve un esqueleto de carga y, si fallan, un aviso sin números inventados. Pasan CS-09 y CS-10 |
+| RF-36 | M | Landing pública mínima: datos del negocio (RF-37: nombre, WhatsApp, Nequi y dirección), tarifas (RF-35), formas de pago (efectivo, o transferencia por Nequi al mismo número del WhatsApp) y el acceso del personal. Sin reservas, testimonios, funciones ni cifras inventadas | Todo el texto es verdadero para este negocio (revisado por el dueño); no hay enlaces `#` ni textos de ejemplo; se ve bien a 360 px |
+| RF-37 | M | Datos del negocio configurables, editables por el `ADMIN` en una pantalla de Configuración: nombre público (inicialmente `YourParking_Cra_14_Buenos_Aires_Yumbo`), número de WhatsApp (que también es el Nequi donde pagan los clientes), dirección y, si se quiere, un texto corto de horarios. Un endpoint público de solo lectura, `GET /api/public/negocio`, los entrega y se usan en la landing, el inicio de sesión, el pie de página y el comprobante de pago (RF-31). El enlace de WhatsApp usa `wa.me` con el prefijo de Colombia (57) | Cambiar el nombre, el número o la dirección en la pantalla se ve en todos esos lugares sin volver a publicar el frontend; ningún dato de contacto real está escrito en el código, en las pruebas ni en los documentos (los de desarrollo son ficticios). Pasa CS-11 |
+
 ## 8. Requisitos no funcionales
 
 | ID | Requisito | Criterio |
@@ -222,6 +235,15 @@ La pantalla de la matriz se parece a la de referencia que el dueño compartió (
 | RNF-10 | Servidor que duerme | Ninguna regla depende de una tarea programada a hora exacta; con el dyno dormido, la primera carga muestra un indicador de espera y termina bien |
 | RNF-11 | La autenticación es la de Spring Security (BCrypt y JWT estándar), sin criptografía propia; los intentos fallidos de inicio de sesión se limitan | Hay pruebas de contraseña incorrecta, token vencido y usuario desactivado; el bloqueo por intentos se prueba |
 | RNF-12 | Los informes PDF salen de JasperReports alimentado con los mismos objetos que calculan los servicios; el informe no recalcula saldos con SQL propio | Los saldos de cada PDF coinciden con los de la pantalla en CD-05, CD-06 y CD-13 |
+| RNF-13 | Límite de intentos en el inicio de sesión (fuerza bruta) | 5 intentos fallidos por minuto por IP y luego `429` con `Retry-After`; configurable por variable de entorno. La IP del cliente es la **última** entrada de `X-Forwarded-For`, la que agrega el router de Heroku, porque el resto de la lista no es de fiar ([Heroku, HTTP Routing](https://devcenter.heroku.com/articles/http-routing)). Contadores con expiración y tope de memoria (dyno de 0,5 GB). El resto de la API no lleva límite propio: se apoya en las capas de la plataforma (RNF-18). Pasa CS-01 y CS-02 |
+| RNF-14 | CSRF | Nada que implementar: la API no tiene estado y se autentica solo con `Authorization: Bearer`, sin cookies de sesión, así que no hay ataque CSRF. La protección sigue desactivada con la razón escrita en el código (D21); si el token pasara a una cookie, se activa CSRF antes de hacer ese cambio. Pasa CS-05 |
+| RNF-15 | CORS | Orígenes permitidos por variable de entorno (en producción solo el dominio del frontend, sin `localhost`), métodos y cabeceras explícitos, sin credenciales (con Bearer no hacen falta). Hoy los 13 controladores llevan `@CrossOrigin(origins = "*")`, que anula esta restricción: se quitan todos. Pasa CS-04 |
+| RNF-16 | Protección contra inyección SQL | El acceso a datos usa solo Spring Data o consultas con parámetros con nombre; prohibido concatenar texto en SQL o JPQL; una consulta nativa necesita aprobación (la revisa `valida-resultado`). Todo DTO de entrada se valida con `@Valid` (hoy no hay `spring-boot-starter-validation`) y los campos de orden de los listados se comparan con una lista permitida. Pasa CS-06 y CS-07 |
+| RNF-17 | HSTS y cabeceras | API: `server.forward-headers-strategy=framework` para que Spring sepa que la petición llegó por HTTPS tras el router de Heroku (sin eso no emite HSTS, [Spring Security, cabeceras y proxies](https://docs.spring.io/spring-security/reference/features/exploits/http.html)), con `Strict-Transport-Security` por 1 año sin `includeSubDomains` ni `preload`, y `X-Content-Type-Options: nosniff`. Frontend: Vercel ya redirige HTTP a HTTPS y envía HSTS por defecto ([Vercel, cifrado y HSTS](https://vercel.com/docs/security/encryption)); en `vercel.json` solo se agregan `nosniff`, `frame-ancestors 'none'`, `Referrer-Policy` y una política de contenido (CSP) cuyo `connect-src` permita solo el dominio de la API. Pasa CS-03 |
+| RNF-18 | Firewall de aplicación y ataques volumétricos | No se agrega WAF, Cloudflare ni reglas propias en la v1: se usan las capas de la plataforma. Vercel mitiga DDoS de capas 3, 4 y 7 en todos los planes y no cobra el tráfico bloqueado ([Vercel, mitigación de DDoS](https://vercel.com/docs/vercel-firewall/ddos-mitigation)). Heroku dice tener medidas contra algunos tipos de DDoS, sin detallarlas, y recomienda protección en la app para ataques de aplicación ([Heroku, soporte](https://help.heroku.com/HCCDCDYY/does-heroku-offer-ddos-denial-of-service-mitigation)). Si hay un ataque: Attack Mode de Vercel (gratis) y bloqueo de IP; el cuaderno sigue sirviendo (RNF-05) |
+| RNF-19 | Superficie expuesta en producción | Con el perfil `prod`: Swagger y OpenAPI apagados; `/actuator` solo con `health` sin detalles y sin `prometheus` ni `metrics` públicos; `show-sql=false`; errores sin traza. Pasa CS-08 |
+| RNF-21 | Diseño sin elementos genéricos de plantilla de IA | Se retiran los que hoy tiene la landing: la etiqueta pequeña sobre cada título, las tarjetas con degradado, brillo y sello "Popular", las filas de tarjetas con ícono y las listas de palomitas repetidas en cada tarjeta, los testimonios con nombres y empresas inventados, los textos de relleno, los enlaces `#`, el botón "Reservar" sin reservas y las tarjetas que suben al pasar el cursor sin motivo. Un solo sistema de diseño (colores, tipografías, radios y sombras definidos en un archivo de variables de Tailwind), contraste AA, texto claro en español y 360 px como punto de partida. La landing se diseña con [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) y la aplicación privada con las reglas de esta sección; el dueño aprueba un boceto antes de programar |
+| RNF-22 | Animación con criterio (valores propuestos) | Landing: aparición suave de títulos y tarjetas de tarifas al hacer scroll, una sola vez, de 400 a 600 ms con curva `ease-out`; desplazamiento suave nativo en los enlaces internos; esqueleto de carga para las tarifas. Aplicación: respuesta al toque o clic de 100 a 200 ms y entrada de ventanas y avisos en 200 ms; nada más se anima en las acciones que se repiten decenas de veces al día. Solo `transform` y `opacity`. Con `prefers-reduced-motion` todo se apaga. Sin librería nueva: CSS e `IntersectionObserver`. El mapa de momentos con animación y su tope de 8 están en el Anexo C. Se guían con [emilkowalski/skills](https://github.com/emilkowalski/skills) |
 
 ## 9. Modelo conceptual propuesto
 
@@ -272,10 +294,20 @@ Reservas, incidentes, pisos, zonas y espacios asignados, Mercado Pago y pagos en
 | R11 | El inicio de sesión propio tiene fallos de seguridad (contraseñas, tokens) | Usar solo lo estándar de Spring Security (BCrypt, JWT con vencimiento), limitar intentos, pruebas de autorización por endpoint y secretos fuera del repositorio. La matriz de permisos no depende del método de inicio de sesión (D16), así que se puede cambiar a un proveedor externo más adelante |
 | R12 | JasperReports en un contenedor sin fuentes del sistema y con poca memoria (dyno de 0,5 GB) puede fallar o tardar | Compilar las plantillas al construir, no al pedir el informe; instalar fuentes en la imagen; probar el PDF dentro del contenedor antes del piloto (I5) |
 | R13 | El informe calcula saldos por su cuenta y no coincide con la pantalla | D15: el informe recibe los objetos que calculan los servicios; prueba que compara pantalla y PDF |
+| R14 | Un ataque volumétrico o una inundación HTTP llega al dyno: gasta las 1.000 horas compartidas del Eco, lo despierta y puede dejarlo sin servicio. Heroku no detalla qué ataques mitiga y no trae WAF | Riesgo aceptado por decisión del dueño (D23): se confía en las capas de la plataforma; el cuaderno sigue sirviendo (RNF-05). Se revisa si ocurre un ataque (Cloudflare delante de la API sería la salida, pero exige un dominio propio) |
+| R15 | Un XSS roba el token que el frontend guarda en `localStorage` | CSP (RNF-17), Angular sin `bypassSecurityTrust*` ni `innerHTML` sin sanear, JWT con vencimiento corto y dependencias al día. La cookie `HttpOnly` se descartó porque el frontend y la API están en dominios distintos y exigiría CSRF (D21) |
+| R16 | El limitador toma la primera IP de `X-Forwarded-For`, que el cliente puede falsear, y un atacante cambia de IP en cada petición | Usar la última entrada, la que agrega el router de Heroku (RNF-13); la prueba CS-03 lo comprueba |
+| R17 | El límite de intentos vive en memoria: se reinicia cuando el dyno se duerme o se reinicia | Aceptable: un atacante que reinicie el dyno no lo logra con tráfico normal, y con bcrypt cada intento ya es lento |
+| R18 | La primera carga de las tarifas en la landing es lenta cuando el dyno está dormido | Esqueleto de carga y aviso si falla; la respuesta se cachea 60 s; riesgo aceptado, solo afecta a quien abre la landing |
+| R19 | Las skills de terceros traen instrucciones, scripts y ganchos que se ejecutan en tu computador, y una de ellas lee todo el repositorio | Leerlas antes de instalarlas, instalarlas solo a nivel de proyecto y con la versión fijada, y tener activas las reglas `deny` de `.env` y `data/` antes de usar la auditoría (plan, sección 2.2) |
+| R20 | Las animaciones cargan celulares de gama baja o molestan a quien las desactiva en su sistema | Solo `transform` y `opacity`, tope de efectos (RNF-22) y `prefers-reduced-motion` obligatorio |
+| R21 | Publicar el número de WhatsApp y Nequi y la dirección exacta de la casa expone a llamadas, visitas o intentos de estafa de quien los vea | Decisión del dueño (D29). Los datos se editan o se ocultan en cualquier momento desde la Configuración, sin volver a publicar; no se guardan en el repositorio, que puede ser público |
+| R22 | El sitio público anuncia las tarifas de un servicio de pago y está en el plan Hobby de Vercel, que es solo para uso no comercial: la cuenta puede pausarse o exigir el plan Pro (USD 20 al mes) | Riesgo aceptado por el dueño (P18: plan gratuito por ahora). Plan de salida: servir el frontend compilado desde el mismo dyno (escenario D), que no cuesta más; la URL de la API ya se inyecta al compilar (`VITE_API_URL`), así que el cambio es de despliegue |
+| R23 | Termina el crédito de estudiante de Heroku a finales de 2027 (USD 13 al mes) y el costo pasa al dueño; las páginas del programa no aclaran el uso comercial | Presupuestar de USD 5 a 7 al mes desde 2028 y confirmar el uso permitido (P24) |
 
 ## 12. Preguntas
 
-### 12.1 Respondidas por el dueño (2026-11-06)
+### 12.1 Respondidas por el dueño (2026-11-06 y 2026-11-12)
 
 | ID | Pregunta | Respuesta | Efecto |
 |----|----------|-----------|--------|
@@ -288,6 +320,15 @@ Reservas, incidentes, pisos, zonas y espacios asignados, Mercado Pago y pagos en
 | P12 | ¿Dónde se aloja Keycloak y con qué presupuesto? | No se usará Keycloak: el backend va en los dynos de Heroku y Keycloak no cabe en ellos | Se descarta Keycloak (D20); el inicio de sesión sigue siendo propio con JWT; roles y matriz en la app |
 | P13 | ¿Algún cliente necesita factura con validez legal? | Basta el comprobante interno; factura legal no | RF-31 y D18 confirmados |
 | P14 | ¿Nequi y Bancolombia son métodos aparte de la transferencia? | No: entran en transferencia | RN-12 y RF-28: el método es efectivo o transferencia y el canal es un dato opcional de la transferencia |
+| P15 | ¿Se agrega Cloudflare o un WAF delante de la API? | No: Heroku y Vercel ya aportan capas de seguridad y solo se implementa lo necesario | Se descartan Cloudflare, el límite de tasa general y las reglas propias de Vercel (D23); R14 queda aceptado |
+| P16 | ¿Qué datos publica la landing? | El nombre `YourParking_Cra_14_Buenos_Aires_Yumbo`, el WhatsApp (el mismo número del Nequi donde pagan los clientes) y la dirección exacta | RF-37, D29 y R21; los valores reales se cargan en la Configuración y no en el repositorio |
+| P17 | ¿Quieres alguna animación de las descartadas de vortexbird? | No: animaciones donde convenga, empezando por el inicio de sesión, sin recargar la interfaz | Anexo C con 8 momentos como tope; D27 se mantiene |
+| P18 | ¿Dónde va el frontend? | El proyecto es un monorepo; el frontend está en Vercel con el plan gratuito y por ahora no se paga el plan Pro porque no lo amerita | Escenario A de `PLANIFICACION.md`; R22 aceptado; salida a D (D31) |
+| P19 | ¿Cuántas horas por semana? | Unas 2 horas al día o día por medio, con más o menos según el día | De 7 a 14 horas por semana (`PLANIFICACION.md`, sección 7) |
+| P20 | ¿Qué tope mensual de infraestructura? | Por ahora usa el plan gratuito de estudiante de Heroku; cuando toque pasar a un plan de pago lo pensará | Sin tope fijo; USD 0 de bolsillo mientras dure el crédito (R23) |
+| P21 | ¿Cuántas mensualidades se cobran tarde? | La mayoría de los clientes paga después de la fecha; es raro que paguen el mismo día | RN-22, RF-38, CD-24 y D30; RF-22 sube a S |
+| P22 | ¿Cuándo termina el crédito de estudiante de Heroku? | A finales de 2027 | R23: unos 13 meses con USD 0 de bolsillo |
+| P23 | ¿El cuaderno trae la fecha real de pago de cada cliente? | Trae solo la fecha en que el cliente entró al parqueadero, que es su día de pago, no la fecha en que pagó | Sirve para cargar el día de pago (I6) pero no hay línea base de atraso; se mide desde el piloto |
 
 ### 12.2 Pendientes
 
@@ -295,12 +336,15 @@ Ninguna bloquea un incremento. Cada una trae el **supuesto** con el que se traba
 
 | ID | Pregunta | Supuesto mientras tanto |
 |----|----------|-------------------------|
-| P1 | ¿A qué hora empieza y termina la noche, y a qué hora empieza y termina el día? Solo hace falta para la sugerencia automática (RF-14) | Sin sugerencia por reloj en la v1: elige quien cobra |
+| P25 | ¿A qué hora empieza y termina la noche, y a qué hora empieza y termina el día? Solo hace falta para la sugerencia automática (RF-14) | Sin sugerencia por reloj en la v1: elige quien cobra |
 | P5 | Cuando suba la mensualidad, ¿sube para todos o se respeta el precio a los actuales? | Sube para todos desde la fecha de vigencia |
 | P6 | ¿Los visitantes se anotan siempre? ¿Con placa? ¿Con hora de entrada y salida? | Cobro rápido, sin placa y sin horas |
 | P7 | ¿El número del cuaderno indica además un puesto del patio? (ya se sabe que es el día de pago) | No; no hay puestos asignados |
 | P9 | ¿Los clientes verán su estado de cuenta? | No en la v1; se ofrece el mensaje de WhatsApp (RF-22) |
+| P24 | ¿El programa de estudiantes de Heroku permite el uso comercial de este parqueadero? Las páginas del programa no lo aclaran. Antes del piloto | Preguntarle a Heroku; si no lo permite, pasar a un plan de pago |
 | P11 | ¿Qué respaldo se usa para la base de datos de Neon? Conviene responderla antes de I6 | Exportación semanal (RF-26); en I6 se revisa lo que ofrece el plan de Neon |
+
+
 
 ## 13. Decisiones tomadas
 
@@ -326,6 +370,17 @@ Ninguna bloquea un incremento. Cada una trae el **supuesto** con el que se traba
 | D18 | ¿Factura o comprobante? | Comprobante de pago interno; el dueño confirmó que no necesita factura electrónica | No hay clientes que exijan factura legal |
 | D19 | ¿Los métodos de pago son fijos? | Dos métodos, efectivo y transferencia; la transferencia lleva un canal opcional (Nequi, Bancolombia, otro) de una lista configurable. Solo registro | No hay pasarela; sirve para saber con qué pagó el cliente y para cuadrar caja; el dueño pidió que Nequi y Bancolombia entren en transferencia |
 | D20 | ¿Se usa Keycloak? | No | El backend corre en dynos Eco o Basic de 0,5 GB y Keycloak pide al menos 750 MB (2 GB recomendados para producción pequeña, según su documentación); otro servicio sería más costo y operación para dos usuarios principales |
+| D21 | ¿Se activa CSRF? | No, por diseño: la API es sin estado, se autentica con `Authorization: Bearer` y no usa cookies, así que el navegador no adjunta credenciales por su cuenta | Activar CSRF sin cookies agrega complejidad sin proteger nada. Si algún día se usa una cookie de sesión, se activa antes (RNF-14) |
+| D22 | ¿Dónde se limita la tasa? | Solo el inicio de sesión, en la app, con un filtro sencillo con expiración y tope de memoria (se decide en la spec de I1) | La plataforma cubre el tráfico general ([Heroku, soporte](https://help.heroku.com/HCCDCDYY/does-heroku-offer-ddos-denial-of-service-mitigation)); la fuerza bruta contra el login es lo que ninguna capa de Heroku ni Vercel cubre por ti |
+| D23 | ¿Cómo es el firewall de aplicación? | No se agrega: ni WAF propio, ni Cloudflare, ni reglas personalizadas de Vercel. Se usan las capas de Heroku y Vercel | El dueño pidió implementar solo lo necesario porque la plataforma ya aporta capas; Heroku no trae WAF y esto deja el riesgo R14 aceptado |
+| D24 | ¿Cómo se implementa HSTS? | Desde la app, con `server.forward-headers-strategy=framework`, por 1 año, sin `includeSubDomains` ni `preload` | El dominio `herokuapp.com` no es del dueño, así que no tiene sentido cubrir subdominios ni precargarlo |
+| D25 | ¿De dónde salen las tarifas de la landing? | De la lista de precios del dashboard (RF-16), por un endpoint público de solo lectura. Nunca del código del frontend ni con precios propios de clientes | Una sola fuente evita que la landing diga un precio y se cobre otro; el precio propio de un cliente es un acuerdo privado |
+| D26 | ¿Qué lleva la landing? | Solo datos reales: nombre, tarifas, formas de pago y contacto. Sin reservas, testimonios ni funciones inventadas | La landing actual, ya publicada, muestra tarifas de carro y testimonios que no existen; engaña a quien la abre |
+| D27 | ¿Qué animaciones de vortexbird se adoptan? | Tres ideas: la aparición suave al hacer scroll, el desplazamiento suave nativo y el respeto de `prefers-reduced-motion`. No: el campo de partículas en un `canvas`, la mascota con chat flotante, las marquesinas, los anillos giratorios, los capítulos numerados ni los contadores. Observado en la página: usa CSS e `IntersectionObserver` sin librería de animación | Un parqueadero familiar no necesita efectos de una empresa de software; los efectos gastan batería y son de los elementos genéricos que RNF-21 quiere retirar; el chatbot está fuera de alcance. Si quieres alguna de las descartadas, es P17 |
+| D28 | ¿Cómo se usan las skills de terceros? | Se leen antes de instalarlas, solo a nivel de proyecto y con versión fijada. La de Taste, solo para la landing; la de Emil Kowalski, para animaciones; la de auditoría de Cloudflare, una sola vez antes del piloto | Cada una tiene un alcance distinto y la de auditoría usa subagentes y lee todo el repo (plan, sección 2.2) |
+| D29 | ¿Cómo se llama el negocio en la app y dónde viven sus datos de contacto? | El nombre público es `YourParking_Cra_14_Buenos_Aires_Yumbo`. El WhatsApp (que es también el Nequi de los pagos), la dirección exacta y el nombre se guardan en la Configuración del negocio, editable por el `ADMIN`. No se escriben en el repositorio, en las pruebas ni en estos documentos | El dueño decidió publicarlos para que los vecinos encuentren y paguen. Como el repositorio puede ser público, los valores reales viven solo en la base de datos; así también se pueden cambiar sin publicar de nuevo |
+| D30 | ¿Cómo se tratan los pagos tardíos? | Son lo normal, no un error: el atraso se muestra sin recargo y la app distingue el atraso reciente (`POR_COBRAR`) del largo (`ATRASADO`) con un umbral configurable | El dueño informó que casi todos pagan después de su fecha; marcar a todos en rojo sería ruido (RN-22, RF-38) |
+| D31 | ¿Dónde va el frontend por ahora? | En Vercel con el plan gratuito, sin pagar Pro; el dueño asume el riesgo de R22 y la salida es el escenario D | El plan de pago no lo amerita todavía |
 
 ---
 
@@ -358,3 +413,39 @@ Cada cifra se comprobó con una calculadora de referencia independiente. Estos c
 | CD-21 | Visitante de 3 pm a 7 am | El sistema sugiere `24H` ($6.000); si quien cobra elige la tarifa de $3.000, el cobro queda en $3.000 |
 | CD-22 | Día de pago 9; el último cargo es del 9-oct, el servidor no corrió el 9-nov y se abre la app el 12-nov | Se genera un cargo con fecha 9-nov; abrir la app otra vez no genera otro; si la app no se abrió desde el 9-sep, se generan los dos cargos omitidos (9-oct y 9-nov); el 8-nov todavía no se genera nada |
 | CD-23 | En el mes, la persona A recibe dos pagos de $25.000 y la persona B recibe uno de $50.000 | A $50.000, B $50.000 y total recaudado $100.000 |
+| CD-24 | Ciclo con día de pago 9-nov, sin pagar, umbral N = 5 días; se mira el 12-nov, el 14-nov, el 15-nov y el 20-nov | 12-nov: `POR_COBRAR` con 3 días de atraso; 14-nov: `POR_COBRAR` con 5 días; 15-nov: `ATRASADO` con 6 días; 20-nov: `ATRASADO` con 11 días |
+
+
+## Anexo B. Casos de seguridad (pruebas automáticas)
+
+| ID | Escenario | Resultado esperado |
+|----|-----------|--------------------|
+| CS-01 | 6 inicios de sesión fallidos en 1 minuto desde la misma IP | Del sexto en adelante `429` con `Retry-After`; un inicio correcto desde otra IP no se afecta |
+| CS-02 | Un cliente cambia el valor de `X-Forwarded-For` en cada petición desde la misma IP real | Cuenta como un solo cliente (la última entrada) y se limita |
+| CS-03 | Petición con `X-Forwarded-Proto: https` | La respuesta trae `Strict-Transport-Security` y `nosniff` |
+| CS-04 | `OPTIONS` con `Origin` no listado, y otro con el origen del frontend | El primero sin `Access-Control-Allow-Origin`; el segundo permitido y sin credenciales |
+| CS-05 | `POST` con una cookie de sesión y sin `Authorization` desde otro origen | `401`: la app no autentica por cookie |
+| CS-06 | Usuario `' OR '1'='1' --` en el inicio de sesión y en una búsqueda | `401` o sin filas de más; el texto se guarda tal cual y las tablas quedan intactas |
+| CS-07 | Ordenar un listado por un campo no permitido (`?sort=password,asc`) | `400` |
+| CS-08 | Perfil `prod`: pedir `/swagger-ui.html`, `/v3/api-docs`, `/actuator/prometheus` y `/actuator/health` | Los dos primeros `404`; el tercero `401` o `404`; el cuarto solo `{"status":"UP"}` sin detalles |
+| CS-09 | `GET /api/public/tarifas` sin token, y `POST`, `PUT` o `DELETE` sobre esa ruta | El `GET` responde `200` solo con concepto y valor, sin ningún precio propio de cliente; los demás métodos responden `401` o `405` |
+| CS-10 | El administrador cambia la mensualidad con vigencia de hoy, y otro cambio con vigencia de mañana | El siguiente `GET` (tras vencer la caché de 60 s) trae el valor de hoy; el de mañana aparece al cambiar la fecha en `America/Bogota` |
+| CS-11 | `GET /api/public/negocio` sin token, y `PUT` sin el rol `ADMIN` | El `GET` responde `200` solo con nombre, WhatsApp y dirección, sin datos de usuarios ni de clientes; el `PUT` responde `401` o `403` |
+
+
+## Anexo C. Mapa de animaciones
+
+Regla: **8 momentos como máximo**; para agregar uno hay que quitar otro. La respuesta al toque de los botones (escala de 0,97 en 100 ms) es parte del comportamiento base y no cuenta. Todos usan solo `transform` y `opacity` y se apagan con `prefers-reduced-motion`. Duraciones propuestas, a afinar con la skill de animaciones.
+
+| ID | Dónde | Qué se anima | Duración | Por qué ahí |
+|----|-------|--------------|----------|-------------|
+| A1 | Landing | Aparición del título y de las tarjetas de tarifas al llegar con el scroll, una sola vez | 500 ms, `ease-out` | Es lo primero que ve un vecino y se ve una vez |
+| A2 | Landing | Esqueleto de carga de las tarifas y paso al valor real con un fundido | 150 ms | El dyno dormido tarda en responder y el vacío se nota |
+| A3 | Inicio de sesión | La tarjeta del formulario entra con un fundido y una subida de 8 px, una sola vez | 300 ms, `ease-out` | Es la puerta de entrada y se ve pocas veces al día |
+| A4 | Inicio de sesión | El botón "Ingresar" se hunde al presionar y muestra un indicador mientras espera; pasados 3 segundos dice "Despertando el servidor…" | 100 ms y giro continuo | Con el dyno dormido el primer ingreso puede tardar y no debe parecer que falló (RNF-10) |
+| A5 | Inicio de sesión | El mensaje de error aparece con un fundido y una subida de 8 px; sin sacudir la tarjeta | 150 ms | Se ve sin distraer y se anuncia a lectores de pantalla con `aria-live` |
+| A6 | Cuaderno digital | Al registrar un pago, la fila o celda que cambia de estado resalta su fondo y lo suelta | 800 ms, una sola vez | Es la confirmación de que quedó anotado, justo el olvido que hizo fallar al Excel |
+| A7 | Registro y anulación de pagos | La ventana entra desde abajo en el celular y con un fundido en escritorio; sale más rápido | 200 ms entra, 150 ms sale | Orienta sobre de dónde vino y a dónde vuelve la persona |
+| A8 | Avisos | El aviso "Pago registrado" entra y se va solo a los 4 segundos | 200 ms | Confirma sin pedir un clic |
+
+**No se anima:** el cambio entre pantallas, las filas de las tablas, las tarjetas al pasar el cursor, los totales y contadores, los menús, los avisos de ayuda ni el cambio de tema claro u oscuro. Son acciones que se repiten decenas de veces al día y la animación solo haría más lento el trabajo.
