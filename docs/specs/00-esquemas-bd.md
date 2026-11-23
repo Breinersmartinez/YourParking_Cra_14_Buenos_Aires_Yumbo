@@ -1,6 +1,6 @@
 # Esquemas y roles de la base: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.1 · 2026-11-23 · spec de I0 · rama `feat/BSM_02_ESQUEMAS_Y_ROLES_BD` · primera ronda de la entrevista
+**Estado:** borrador v0.2 · 2026-11-23 · spec de I0 · rama `feat/BSM_02_ESQUEMAS_Y_ROLES_BD` · nombre del esquema y de las variables marcados como propuestas
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.26 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
 
 ## 1. Resumen
@@ -22,7 +22,7 @@ Rol de solo lectura (el respaldo es P11), seguridad por filas, copiar datos actu
 
 ### 4.1 Ambientes y roles
 
-Desarrollo: PostgreSQL 17 en Docker o una rama de Neon, con datos ficticios. Producción: la rama principal de Neon, desde cero (D42(1), D42(4)). Igual esquema e iguales roles (D42(2)).
+Desarrollo: PostgreSQL 17 en Docker o una rama de Neon, con datos ficticios. Producción: la rama principal de Neon, desde cero (D42(1), D42(4)). Igual esquema, `parqueadero` (E14), e iguales roles (D42(2)).
 
 ```
 migrador ── dueño ──► esquema parqueadero (tablas, secuencias)
@@ -49,7 +49,7 @@ app ── SELECT, INSERT, UPDATE; sin DELETE, TRUNCATE ni DDL
 
 ### 4.4 Variables de entorno
 
-| Variable (Heroku y `.env`) | Valor |
+| Variable (Heroku y `.env`; E15) | Valor |
 |---|---|
 | `URL_DB` | Conexión directa (en Neon, sin `-pooler`) |
 | `USER_NAME`, `PASSWORD_DB` | `app` y su clave |
@@ -71,7 +71,7 @@ Una sola URL: Neon pide conexión directa para migrar ([Neon, connection pooling
 - **`app` modifica `flyway_schema_history`:** Flyway falla al validar en el siguiente arranque; se acepta (RNF-26, E11).
 - **Falla una migración:** se revierte y la API no arranca; queda el cuaderno (RNF-05).
 - **Rama de Neon de desarrollo:** copia las claves de producción; se cambian antes de usarla (D42(1)).
-- **Volumen de Docker viejo:** el script no corre; se vacía con `make clean`.
+- **Volumen de Docker viejo:** se vacía con `make clean`.
 - **Neon no deja crear el esquema a nombre de `migrador`:** PostgreSQL 16 exige poder actuar como ese rol; el script se lo permite al dueño de la base (E12).
 
 ## 6. Criterios de aceptación (sí o no)
@@ -92,4 +92,4 @@ Al programar en I0:
 
 ## 7. Decisiones
 
-Tomadas: D42, del dueño (2026-11-23), que corrige D39(4); siguen D34 y D39(6). Propuestas de la IA sin confirmar: E1 a E13.
+Tomadas: D42, del dueño (2026-11-23), que corrige D39(4); siguen D34 y D39(6). Propuestas de la IA sin confirmar: E1 a E15.

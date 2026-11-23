@@ -47,3 +47,35 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - Para CA6, el nombre del repositorio en el título (`Cra_14_Buenos_Aires_Yumbo`) no se tomó como dirección real: es el identificador del proyecto, no trae número de casa y no sale de la Configuración del negocio.
 
 **Pruebas añadidas:** ninguna; es un documento.
+
+### BSM-02 · Esquemas y roles de la base (2026-11-23)
+
+**Decidido por el dueño**
+- D42: bases separadas con el mismo esquema propio, dos roles (`migrador` y `app`), producción desde cero, Flyway dentro de esta spec, roles creados con script y `\password`, Flyway al arrancar con el migrador, y `DELETE` físicos fuera antes de pasar a `app`. Corrige D39(4).
+
+**Decidido por la IA, pendiente de confirmar** (cada una en su línea de la spec, secciones 4 y 5)
+- E1: `app` recibe sus privilegios como privilegios por omisión del migrador, no con `GRANT` en cada migración, para que las migraciones corran también en H2.
+- E2: no se revoca nada en `public`; desde PostgreSQL 15, `PUBLIC` no puede crear en él.
+- E3: el esquema va fijo en `spring.flyway.default-schema` y `hibernate.default_schema`, sin variable.
+- E4: `spring.jpa.hibernate.ddl-auto=validate`.
+- E5: las pruebas corren las migraciones en H2; la sintaxis solo de PostgreSQL se decide cuando aparezca.
+- E6: una sola URL directa (sin el pooler de Neon) para Flyway y la API.
+- E7: `docker-compose.yml` sin claves por omisión.
+- E8: borrar las tablas viejas de `public` en la Neon de producción, con aprobación.
+- E9: `db/parking_management.sql` pasa a `docs/legado/`.
+- E10: sin `@ManyToMany`, `@ElementCollection` ni `orphanRemoval`, porque Hibernate borra filas al cambiar esas colecciones.
+- E11: se acepta que `app` pueda modificar `flyway_schema_history`.
+- E12: en Neon, el script le permite al dueño de la base actuar como `migrador` para crear el esquema a su nombre.
+- E13: la guía de operación va en `docs/DEPLOYMENT.md`, sin archivo nuevo.
+- E14: el esquema se llama `parqueadero`.
+- E15: variables `USER_NAME_MIGRADOR` y `PASSWORD_DB_MIGRADOR`, en el estilo de `USER_NAME_MAIL`.
+
+**Incoherencias encontradas**
+- D40 y D41 no llegaron a develop con el PR #44; la spec usó D42 y la v0.26 para no repetir números.
+- La v0.1 ponía el nombre `parqueadero` dentro de D42(2), como si lo hubiera decidido el dueño, y no marcaba como propuestas el nombre del esquema ni el de las variables. En la v0.2 son E14 y E15, y D42(2) solo dice «esquema propio».
+
+**Pasos manuales**
+- Validación 1: pendiente.
+- E12 está por probar en una rama de Neon: desde PostgreSQL 16, crear un esquema a nombre de otro rol exige poder actuar como ese rol.
+
+**Pruebas añadidas:** ninguna; es un documento.
