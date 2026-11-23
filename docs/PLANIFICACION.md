@@ -1,6 +1,6 @@
 # Planificación: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.3 · 2026-11-12 · Etapa 1 del ciclo de vida (planificación).
+**Estado:** borrador v0.4 · 2026-11-23 · Etapa 1 del ciclo de vida (planificación).
 **Qué responde:** qué se quiere lograr, hasta dónde se llega, con qué recursos, cuánto cuesta y si es viable técnica y económicamente.
 **Relación con los otros documentos:** el detalle de reglas y requisitos está en `ANALISIS_REQUISITOS.md` y el orden de trabajo en `PLAN_DESARROLLO.md`. Este documento resume lo que hace falta para decidir si se sigue.
 **Privacidad:** sin nombres reales de clientes ni de familiares, y sin datos de contacto reales (D29).
@@ -13,7 +13,7 @@
 2. **Validar la memoria antes de comprometer el diseño.** El dyno tiene 0,5 GB y tendrá que correr Spring Boot, JPA y JasperReports. Se mide en una prueba corta (sección 6.1).
 3. **Mantener el cuaderno durante el piloto.** El éxito depende de que la persona que cobra registre en la app, no de que la app tenga más funciones (sección 6.3).
 
-**Lo que cuesta, en una línea:** USD 0 de bolsillo mientras dure el crédito de estudiante de Heroku (USD 13 al mes, hasta finales de 2027) y Vercel siga en el plan gratis; desde 2028, unos USD 5 a 7 al mes ($16.349 a $22.889 COP). El trabajo es de 56 a 129 horas hasta el piloto, es decir, de unas 4 a 18 semanas con 2 horas al día o día por medio, con una incertidumbre alta (secciones 5 y 7).
+**Lo que cuesta, en una línea:** USD 0 de bolsillo mientras dure el crédito de estudiante de Heroku (USD 13 al mes, hasta finales de 2027) y Vercel siga en el plan gratis; desde 2028, unos USD 5 a 7 al mes ($16.349 a $22.889 COP). El trabajo es de 60 a 135 horas hasta el piloto, es decir, de unas 4 a 19 semanas con 2 horas al día o día por medio, con una incertidumbre alta (secciones 5 y 7).
 
 ## 2. Objetivos
 
@@ -46,7 +46,7 @@ Son los objetivos O1 a O5 de `ANALISIS_REQUISITOS.md`, sección 2: saber cuánto
 
 | Área | Qué incluye |
 |------|-------------|
-| Base | Limpieza del sistema genérico, permisos de trabajo con IA, `data/` fuera del repositorio |
+| Base | Limpieza del sistema genérico (incluido el código de Mercado Pago), permisos de trabajo con IA, `data/` fuera del repositorio, arquitectura limpia ligera en el módulo de cuenta |
 | Acceso y seguridad | Inicio de sesión con JWT y dos roles fijos, límite de intentos de login, CORS por variable de entorno, HSTS y cabeceras, validación de entrada, producción sin Swagger ni métricas públicas |
 | Diseño | Sistema de diseño propio, landing con datos reales, login animado y pantalla de configuración del negocio |
 | Clientes | Clientes, varias motos por cliente, planes mensual y por días, precios con vigencia y precio propio por plan |
@@ -129,7 +129,7 @@ Tipo de cambio usado: TRM de $3.269,88 COP por dólar del 10 de noviembre de 202
 - Pide una tarjeta registrada, que se cobra por lo que pase de USD 13.
 - Al terminar los 24 meses hay que apagar los recursos o pagarlos, y no se puede volver a solicitar de inmediato.
 - Las páginas del programa no aclaran si se permite el uso comercial o de producción (P22).
-- El crédito del dueño termina a finales de 2027 (P22), unos 13 meses desde hoy. Con el cronograma de la sección 7, el piloto abriría entre diciembre de 2026 y marzo de 2027, y el crédito cubriría el piloto y al menos 9 meses de operación.
+- El crédito del dueño termina a finales de 2027 (P22), unos 13 meses desde hoy. Con el cronograma de la sección 7, contando desde el 23 de noviembre de 2026, el piloto abriría entre finales de diciembre de 2026 y abril de 2027, y el crédito cubriría el piloto y al menos 8 meses de operación.
 - Por eso el costo de bolsillo es USD 0 hasta entonces, y desde 2028 pasa a $16.349 (Eco) o $22.889 (Basic) al mes, según la TRM usada.
 
 ### 5.3 Esfuerzo de trabajo (estimación gruesa)
@@ -138,24 +138,24 @@ Una sesión es una tarea del bucle (explorar, planear, ejecutar, verificar), de 
 
 | Incremento | Sesiones (mín. a máx.) |
 |------------|------------------------|
-| I0 Cimientos y poda | 2 a 3 |
+| I0 Cimientos y poda (con la spec de arquitectura y el retiro de Mercado Pago) | 3 a 4 |
 | I1 Acceso y seguridad mínima | 4 a 6 |
 | I2 Base visual y landing | 4 a 6 |
-| I3 Clientes, motos, planes y precios | 4 a 6 |
+| I3 Clientes, motos, planes y precios (con el test de arquitectura) | 5 a 7 |
 | I4 Libro de cuenta mensual | 6 a 10 |
 | I5 Deudores y recibo imprimibles | 4 a 6 |
 | I6 Carga inicial, despliegue y piloto | 4 a 6 |
-| **Total hasta el piloto (I0 a I6)** | **28 a 43 sesiones, de 56 a 129 horas** |
+| **Total hasta el piloto (I0 a I6)** | **30 a 45 sesiones, de 60 a 135 horas** |
 | I7 Días y visitantes | 4 a 6 |
 | I8 Informes completos y aviso de cobro por WhatsApp | 5 a 8 |
 | I9 Matriz de permisos | 5 a 8 |
-| **Total I0 a I9** | **42 a 65 sesiones, de 84 a 195 horas** |
+| **Total I0 a I9** | **44 a 67 sesiones, de 88 a 201 horas** |
 
 El libro de cuenta (I4) pesa más porque concentra las reglas de cobro: pago aplicado al cargo más antiguo, cargos que se generan al abrir la app y días de atraso.
 
 ### 5.4 Costo del trabajo propio
 
-Las horas son del dueño y no se pagan en efectivo. Si se valoran, 56 a 129 horas hasta el piloto es el costo más grande del proyecto, mucho mayor que la infraestructura del primer año ($196.188 a $1.059.444). Por eso importa más no inflar el alcance que ahorrar unos dólares de hospedaje.
+Las horas son del dueño y no se pagan en efectivo. Si se valoran, 60 a 135 horas hasta el piloto es el costo más grande del proyecto, mucho mayor que la infraestructura del primer año ($196.188 a $1.059.444). Por eso importa más no inflar el alcance que ahorrar unos dólares de hospedaje.
 
 ## 6. Viabilidad
 
@@ -163,7 +163,7 @@ Las horas son del dueño y no se pagan en efectivo. Si se valoran, 56 a 129 hora
 
 | Aspecto | Qué se sabe | Riesgo | Cómo se valida |
 |---------|-------------|--------|----------------|
-| Base de código | Ya hay Spring Boot 3.4.3, Java 17, Angular 19, PostgreSQL, CI y archivos de despliegue | Casi sin pruebas (`contextLoads`), sin migraciones de esquema y con módulos genéricos que sobran | I0: poda, pruebas de las reglas desde el Anexo A y herramienta de migraciones |
+| Base de código | Ya hay Spring Boot 3.4.3, Java 17, Angular 19, PostgreSQL, CI y archivos de despliegue | Casi sin pruebas (`contextLoads`), sin migraciones de esquema y con módulos genéricos que sobran | I0: poda, spec de arquitectura, pruebas de las reglas desde el Anexo A y herramienta de migraciones; la estructura limpia se estrena en I3 (RNF-23 a RNF-25) |
 | Complejidad del negocio | Pocas reglas, calculables en código; unas 30 motos y 2 a 3 usuarios | Bajo; el riesgo está en que las reglas de cobro salgan exactas | Casos dorados CD-01 a CD-23 con calculadora de referencia ya verificada |
 | Memoria del dyno | 0,5 GB en Eco y en Basic ([Heroku, precios](https://www.heroku.com/pricing)) | Spring Boot con JPA y JasperReports puede quedarse corto | **Validación 1:** medir el uso de memoria con la imagen del contenedor y ajustar `-Xmx` antes de I5; si no cabe, subir de dyno (Standard-2X, 1 GB, USD 50) pasaría la infraestructura del escenario B de $82.000 a unos $229.000 al mes (USD 70 con Vercel Pro) y la del escenario D de $16.000 a unos $163.000 (USD 50) |
 | Arranques en frío | El dyno Eco se duerme y Neon Free se apaga a los 5 minutos | Dos arranques en frío seguidos hacen lenta la primera pantalla | **Validación 2:** medir la primera carga; diseño con carga perezosa de cargos (RNF-10), esqueleto de carga y aviso "Despertando el servidor…" |
@@ -198,8 +198,8 @@ El dueño dedica unas 2 horas al día o día por medio, con más o menos según 
 
 | Dedicación | Horas por semana | Semanas hasta abrir el piloto (mín. a máx.) |
 |------------|------------------|---------------------------------------------|
-| 2 horas día por medio | 7 | 8,0 a 18,4 |
-| 2 horas todos los días | 14 | 4,0 a 9,2 |
+| 2 horas día por medio | 7 | 8,6 a 19,3 |
+| 2 horas todos los días | 14 | 4,3 a 9,6 |
 
 Es decir, entre 1 mes y 4 meses y medio. Se recalcula con las horas reales después de I1.
 
@@ -266,7 +266,7 @@ La planificación se da por cerrada cuando:
 
 - [x] P18 a P23 tienen respuesta; solo queda P24, que no bloquea.
 - [ ] El dueño aprueba el alcance hasta el piloto (3.1) y el orden de incrementos.
-- [ ] Se acepta el cronograma de la sección 7 (de 4 a 18 semanas hasta el piloto).
+- [ ] Se acepta el cronograma de la sección 7 (de 4 a 19 semanas hasta el piloto).
 
 P24 no bloquea el cierre; conviene resolverla antes del piloto. Con la aprobación se pasa a I0, que ya cuenta con los requisitos del análisis.
 

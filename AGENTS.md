@@ -39,7 +39,7 @@ Partió de un sistema genérico de parqueaderos; se adapta por incrementos. Regl
 
 - Interfaz y mensajes en español; se usa en celular y en computador (probar a 360 px y en escritorio).
 - Los identificadores existentes mezclan español e inglés: respeta el estilo del archivo y no renombres en masa.
-- Backend: `controller` → `service` → `repository`; DTOs en `dto/<modulo>DTO/`; en código nuevo no lances `RuntimeException` genérica. Frontend: `src/app/pages/<nombre>/`, `src/app/shared/ui/`, `src/app/core/services/`.
+- Backend: módulos de CRUD con `controller` → `service` → `repository`; el módulo de cuenta (cargos, pagos, saldo, precios) usa dominio → casos de uso → adaptadores y su dominio no importa Spring, JPA ni Jackson (RNF-23); no crees capas ni interfaces sin uso. DTOs en `dto/<modulo>DTO/`; no lances `RuntimeException` genérica. Frontend: `src/app/pages/<nombre>/`, `src/app/shared/ui/`, `src/app/core/services/`.
 
 ## Restricciones
 
