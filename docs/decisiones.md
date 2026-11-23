@@ -71,7 +71,7 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - E15: variables `USER_NAME_MIGRADOR` y `PASSWORD_DB_MIGRADOR`, en el estilo de `USER_NAME_MAIL`.
 
 **Incoherencias encontradas**
-- D40 y D41 no llegaron a develop con el PR #44; la spec usó D42 y la v0.26 para no repetir números.
+- D40 y D41 no llegaron a develop con el PR #44; la spec usó D42 y la v0.26 para no repetir números. Llegaron con el PR #45.
 - La v0.1 ponía el nombre `parqueadero` dentro de D42(2), como si lo hubiera decidido el dueño, y no marcaba como propuestas el nombre del esquema ni el de las variables. En la v0.2 son E14 y E15, y D42(2) solo dice «esquema propio».
 
 **Pasos manuales**
