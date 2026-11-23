@@ -1,6 +1,6 @@
 # Planificación: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.4 · 2026-11-23 · Etapa 1 del ciclo de vida (planificación).
+**Estado:** borrador v0.5 · 2026-11-23 · Etapa 1 del ciclo de vida (planificación).
 **Qué responde:** qué se quiere lograr, hasta dónde se llega, con qué recursos, cuánto cuesta y si es viable técnica y económicamente.
 **Relación con los otros documentos:** el detalle de reglas y requisitos está en `ANALISIS_REQUISITOS.md` y el orden de trabajo en `PLAN_DESARROLLO.md`. Este documento resume lo que hace falta para decidir si se sigue.
 **Privacidad:** sin nombres reales de clientes ni de familiares, y sin datos de contacto reales (D29).
@@ -164,7 +164,7 @@ Las horas son del dueño y no se pagan en efectivo. Si se valoran, 60 a 135 hora
 | Aspecto | Qué se sabe | Riesgo | Cómo se valida |
 |---------|-------------|--------|----------------|
 | Base de código | Ya hay Spring Boot 3.4.3, Java 17, Angular 19, PostgreSQL, CI y archivos de despliegue | Casi sin pruebas (`contextLoads`), sin migraciones de esquema y con módulos genéricos que sobran | I0: poda, spec de arquitectura, pruebas de las reglas desde el Anexo A y herramienta de migraciones; la estructura limpia se estrena en I3 (RNF-23 a RNF-25) |
-| Complejidad del negocio | Pocas reglas, calculables en código; unas 30 motos y 2 a 3 usuarios | Bajo; el riesgo está en que las reglas de cobro salgan exactas | Casos dorados CD-01 a CD-23 con calculadora de referencia ya verificada |
+| Complejidad del negocio | Pocas reglas, calculables en código; unas 30 motos y 2 a 3 usuarios | Bajo; el riesgo está en que las reglas de cobro salgan exactas | Casos dorados CD-01 a CD-24 con calculadora de referencia ya verificada |
 | Memoria del dyno | 0,5 GB en Eco y en Basic ([Heroku, precios](https://www.heroku.com/pricing)) | Spring Boot con JPA y JasperReports puede quedarse corto | **Validación 1:** medir el uso de memoria con la imagen del contenedor y ajustar `-Xmx` antes de I5; si no cabe, subir de dyno (Standard-2X, 1 GB, USD 50) pasaría la infraestructura del escenario B de $82.000 a unos $229.000 al mes (USD 70 con Vercel Pro) y la del escenario D de $16.000 a unos $163.000 (USD 50) |
 | Arranques en frío | El dyno Eco se duerme y Neon Free se apaga a los 5 minutos | Dos arranques en frío seguidos hacen lenta la primera pantalla | **Validación 2:** medir la primera carga; diseño con carga perezosa de cargos (RNF-10), esqueleto de carga y aviso "Despertando el servidor…" |
 | Respaldo | Neon Free guarda solo 6 horas de historial | Un error destructivo no se podría deshacer pasado ese tiempo | **Validación 3:** exportación semanal propia (RF-26) probada con una restauración antes del piloto |
@@ -265,10 +265,10 @@ El registro completo de riesgos está en `ANALISIS_REQUISITOS.md`, sección 11.
 La planificación se da por cerrada cuando:
 
 - [x] P18 a P23 tienen respuesta; solo queda P24, que no bloquea.
-- [ ] El dueño aprueba el alcance hasta el piloto (3.1) y el orden de incrementos.
+- [x] El dueño aprobó el alcance hasta el piloto (3.1) y el orden de incrementos el 2026-11-23.
 - [ ] Se acepta el cronograma de la sección 7 (de 4 a 19 semanas hasta el piloto).
 
-P24 no bloquea el cierre; conviene resolverla antes del piloto. Con la aprobación se pasa a I0, que ya cuenta con los requisitos del análisis.
+Falta aceptar el cronograma; no impide empezar I0, porque el alcance ya está aprobado. P24 no bloquea el cierre; conviene resolverla antes del piloto. I0 ya cuenta con los requisitos del análisis.
 
 ## Fuentes (consultadas el 2026-11-12)
 

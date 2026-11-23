@@ -1,6 +1,6 @@
 # Plan de desarrollo: ciclo de vida y harness
 
-**Estado:** borrador v0.20 · 2026-11-23
+**Estado:** borrador v0.21 · 2026-11-23
 **Depende de:** [`ANALISIS_REQUISITOS.md`](./ANALISIS_REQUISITOS.md) (requisitos RF/RNF, reglas RN, casos dorados CD)
 
 Este plan responde dos preguntas: **en qué orden se construye** y **cómo se trabaja con la IA sin perder el control**. Del curso ([Ingeniería de Aplicaciones con IA](https://ingenieria-aplicaciones-ia.netlify.app/)) se usa solo el harness y la forma de trabajar con la IA; no se construyen agentes.
@@ -147,8 +147,8 @@ Cada uno termina con algo que se puede usar o comprobar. El orden busca que el p
 
 ## 7. Siguiente paso
 
-0. Cerrar la planificación (`PLANIFICACION.md`, sección 11): P18 a P21 ya están respondidas; falta que apruebes el alcance hasta el piloto y el cronograma.
+0. Cerrar la planificación (`PLANIFICACION.md`, sección 11): el alcance hasta el piloto quedó aprobado el 2026-11-23; falta aceptar el cronograma, que no impide empezar I0.
 1. Las preguntas abiertas de la sección 12.2 de `ANALISIS_REQUISITOS.md` no bloquean I0; antes de I6 hay que responder P11 (respaldo de Neon).
-2. Abrir una sesión nueva y correr I0 con el bucle: `especifica-encargo` sobre "dejar el repo listo para trabajar con IA".
+2. Abrir una sesión nueva y correr I0 con el bucle: `especifica-encargo` sobre "dejar el repo listo para trabajar con IA". El borrador de la spec de arquitectura está en `docs/specs/00-arquitectura.md`; se valida con `valida-resultado` en una sesión nueva antes de usarla para la poda.
 3. Con I0 cerrado, escribir la spec de I1 (acceso y seguridad mínima).
 4. Antes de programar I4, mostrar un boceto de la pantalla del cuaderno digital a quien cobra, y confirmar el detalle de octubre del cliente por días antes de la carga inicial (I6).
