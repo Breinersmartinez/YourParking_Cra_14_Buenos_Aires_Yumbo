@@ -1,7 +1,7 @@
 # Arquitectura: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.3 · 2026-11-23 · spec de I0 · rama `docs/BSM_01_SPEC_ARQUITECTURA` · corrige la validación 2
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.23, [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22 y `AGENTS.md`.
+**Estado:** borrador v0.4 · 2026-11-23 · spec de I0 · rama `docs/BSM_01_SPEC_ARQUITECTURA` · corrige la validación 3
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.24 y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 ## 1. Resumen
 
@@ -17,7 +17,7 @@ Tres piezas: frontend, API y base de datos (P10). En la API, solo el módulo de 
 
 ## 3. Fuera de alcance
 
-Microservicios, colas, caché distribuida, módulos Maven, mapeos entre capas en los CRUD e interfaces de una sola implementación (RNF-26); Keycloak (D20), WAF (D23), Mercado Pago (D33) y LLM (D8); correo, reservas e incidentes (análisis, sección 10); alta disponibilidad (RNF-05); idempotencia de pagos (D34, D39).
+Microservicios, colas y caché distribuida (RNF-26); módulos Maven, mapeos entre capas en los CRUD e interfaces de una sola implementación sin motivo (RNF-23); Keycloak (D20), WAF (D23), Mercado Pago (D33) y LLM (D8); correo, reservas e incidentes (análisis, sección 10); alta disponibilidad (RNF-05); idempotencia de pagos (D34, D39(8)).
 
 ## 4. Diseño
 
@@ -33,9 +33,9 @@ Navegador ── descarga la app ──► ┌───────────�
 │ 2. API · Spring Boot en Heroku · P10 · RNF-08               │
 │ ┌─────────────────┐ ┌─────────────────┐ ┌─────────────────┐ │
 │ │ 3. Cuenta       │ │ 4. CRUD         │ │ 5. Seguridad    │ │
-│ │ cargos, pagos,  │ │ clientes, motos │ │ JWT, permisos,  │ │
-│ │ saldo, precios  │ │ configuración   │ │ límite de login │ │
-│ │ D32 · RNF-23    │ │ D32 · RNF-26    │ │ RF-32 · RN-20   │ │
+│ │ cargos, pagos,  │ │ clientes, motos │ │ JWT y permisos  │ │
+│ │ saldo, precios  │ │ configuración   │ │ RF-32 · RN-20   │ │
+│ │ D32 · RNF-23    │ │ D32 · RNF-26    │ │ límite: RNF-13  │ │
 │ └─────────────────┘ └─────────────────┘ └─────────────────┘ │
 └──────────────────────────────┬──────────────────────────────┘
                                ▼
@@ -50,37 +50,37 @@ Vercel solo entrega la app; el navegador llama la API directamente (RNF-17).
 
 ### 4.2 Módulo de cuenta
 
-- `cuenta/dominio`: solo el JDK, sin Spring, JPA ni Jackson (RNF-23) ni Lombok (D39); recibe el reloj de `America/Bogota` (RN-14).
-- `cuenta/aplicacion`: casos de uso y un solo puerto, el repositorio, porque la base es la única frontera real (RNF-26, D39).
-- `cuenta/adaptadores`: controlador, DTO con `@Valid` (RNF-16) y persistencia JPA (D32).
+- `cuenta/dominio`: solo el JDK, sin Spring, JPA ni Jackson (RNF-23) ni Lombok (D39(1)); recibe el reloj de `America/Bogota` (RN-14).
+- `cuenta/aplicacion`: casos de uso y un solo puerto, el repositorio, porque la base es la única frontera real (RNF-23, D39(2)).
+- `cuenta/adaptadores`: controlador, DTO con `@Valid` (RNF-16, D39(1)) y persistencia JPA (D32).
 - Saldo y estado se calculan; no se guarda qué pago cubrió cada cargo (RN-06; análisis, sección 9).
 - Los informes PDF reciben los objetos que calcula la cuenta y no recalculan saldos; su lugar se fija en la spec de I5 (D15, RNF-12).
-- ArchUnit vigila la regla desde I3 (RNF-23). El resto del backend conserva sus capas sin renombrar en masa; `TestRest/` sale en la poda (D7, D39).
+- ArchUnit vigila la regla desde I3 (RNF-23). El resto del backend conserva sus capas sin renombrar en masa; `TestRest/` sale en la poda (D7, D39(11)).
 
 ### 4.3 Latencia y resiliencia
 
-- Saldos en código, consultas fijas por pantalla e índices en cargos y pagos (RNF-24, D15).
+- Saldos en código, número fijo de consultas en el cuaderno digital e índices en cargos y pagos (RNF-24, D15).
 - Caché de 60 s en las tarifas públicas (RF-35) y aviso «Despertando el servidor…» (RNF-10).
-- Los cargos omitidos se generan antes de mostrar saldos (D12, D39).
-- Cargo único por moto y fecha de ciclo, con restricción en la base (RNF-25).
+- Los cargos omitidos se generan antes de mostrar saldos (D12, D39(3)).
+- Cargo único por moto y fecha de ciclo, con restricción en la base (RNF-25, D39(7)).
 - Pago y anulación en una transacción, y reintento solo en lecturas (RNF-25).
-- La espera de conexión cubre el despertar de Neon, que se apaga tras 5 minutos sin uso (`PLANIFICACION.md`, 5.1); su valor se mide (RNF-25, D39).
+- La espera de conexión cubre el despertar de Neon, que se apaga tras 5 minutos sin uso (`PLANIFICACION.md`, 5.1); su valor se mide (RNF-25, D39(6)).
 - Migraciones versionadas (R5) y respaldo semanal restaurado antes del piloto (RF-26).
-- La memoria del dyno (0,5 GB) con Spring, JPA y JasperReports se mide antes de I5 (RNF-08; `PLANIFICACION.md`, 6.1).
+- La memoria del dyno (0,5 GB) se mide antes de I5 (RNF-08; `PLANIFICACION.md`, 6.1).
 
 ### 4.4 Dependencias del backend (con aprobación)
 
-- **Quitar en I0:** `sdk-java` con su exclusión de `maven-javadoc-plugin` (D33), `spring-boot-starter-mail` (análisis, sección 10), `micrometer-registry-prometheus` (RNF-19, D39) y `spring-boot-starter-data-jdbc`, sin uso: los 11 repositorios son JPA (RNF-26).
-- **Agregar:** Flyway en I0 (R5, D39), `spring-boot-starter-validation` en I1 (RNF-16), ArchUnit en I3 (RNF-23) y JasperReports en I5 (RNF-12).
-- **Conservar:** web, security, data-jpa, postgresql y jjwt (RF-32, P10); actuator y springdoc, limitados en `prod` (RNF-19); test, h2 y jacoco (RNF-09); Lombok fuera del dominio (D39).
+- **Quitar en I0:** `sdk-java` con su exclusión de `maven-javadoc-plugin` (D33), `spring-boot-starter-mail` (análisis, sección 10; D39(13)), `micrometer-registry-prometheus` (RNF-19, D39(10)) y `spring-boot-starter-data-jdbc`, sin uso: los 11 repositorios son JPA (D39(12)).
+- **Agregar:** Flyway en I0 (R5, D39(4)), `spring-boot-starter-validation` en I1 (RNF-16), ArchUnit en I3 (RNF-23) y JasperReports en I5 (RNF-12).
+- **Conservar:** web, security, data-jpa, postgresql y jjwt (RF-32, P10); actuator solo con `health` y springdoc apagado en `prod` (RNF-19); test, h2 y jacoco (RNF-09); Lombok fuera del dominio (D39(1)).
 
 ## 5. Casos borde
 
 - **Dyno y base dormidos:** aviso de espera; si la carga falla, recargar no duplica cargos (RNF-10, RNF-25).
 - **Dos pestañas generan cargos a la vez:** la base rechaza el duplicado (RNF-25, CD-22).
-- **Entrar directo a deudores o a un PDF:** antes se generan los cargos omitidos (D12, D39).
-- **La base no responde:** 503 con mensaje claro, sin escrituras a medias (RNF-25, D39).
-- **Doble toque al pagar:** el botón se desactiva mientras envía; un duplicado se anula (RN-10, D39).
+- **Entrar directo a deudores o a un PDF:** antes se generan los cargos omitidos (D12, D39(3)).
+- **La base no responde:** 503 con mensaje claro, sin escrituras a medias (RNF-25, D39(5)).
+- **Doble toque al pagar:** el botón se desactiva mientras envía; un duplicado se anula (RN-10, D39(8)).
 
 ## 6. Criterios de aceptación (sí o no)
 
@@ -90,9 +90,9 @@ En este documento:
 - **CA2.** Cada caja, objetivo, regla, mecanismo, dependencia y caso borde cita en su línea su requisito, pregunta (P) o decisión.
 - **CA3.** Dice qué módulo usa arquitectura limpia, cuáles no y su regla de dependencia.
 - **CA4.** Los mecanismos son concretos y los valores sin medir lo dicen.
-- **CA5.** Lo que no se hace está escrito y nada contradice el análisis v0.23, el plan v0.22 ni `AGENTS.md`.
+- **CA5.** Lo que no se hace está escrito y nada contradice el análisis v0.24, el plan v0.22 ni `AGENTS.md`.
 - **CA6.** Sin nombres, teléfonos ni direcciones reales.
-- **CA7.** Toda decisión ausente del análisis es una propuesta de la sección 7.
+- **CA7.** Cada decisión propia de esta spec cita su número `D39(n)`, y cada número citado existe en D39.
 - **CA8.** Cabe en una página según la medida de RNF-26.
 
 Después:
@@ -102,4 +102,4 @@ Después:
 
 ## 7. Decisiones
 
-Tomadas: D7, D8, D12, D15, D20, D23 y D32 a D39. D39 recoge las once decisiones de esta spec, que el dueño confirmó el 2026-11-23; una de ellas es que `docs/ARQUITECTURA.md` pasa a `docs/legado/` en la poda, con sus enlaces en `README.md`, `docs/README.md` y `CONTRIBUTING.md`. No quedan propuestas pendientes.
+Tomadas: D7, D8, D12, D15, D20, D23 y D32 a D39. D39 recoge las trece decisiones de esta spec, confirmadas por el dueño el 2026-11-23; entre ellas, `docs/ARQUITECTURA.md` pasa a `docs/legado/` en la poda, con sus tres enlaces (D39(9)). No quedan propuestas pendientes.

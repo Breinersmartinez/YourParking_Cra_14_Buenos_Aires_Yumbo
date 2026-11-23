@@ -8,7 +8,7 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 
 **Decidido por la IA y confirmado por el dueño el 2026-11-23**
 - La medida de "una página": 900 palabras y diagrama de 64 columnas (D38).
-- Las once decisiones de la sección 7 de `docs/specs/00-arquitectura.md`, entre ellas que los DTO de cuenta van en `cuenta/adaptadores/` (D39).
+- Las trece decisiones de D39, que la spec cita como `D39(n)`; entre ellas, que los DTO de cuenta van en `cuenta/adaptadores/`. La 12 y la 13 (quitar `data-jdbc` y `starter-mail`) se confirmaron después de la validación 3.
 
 **Incoherencias que encontró la validación 1 y se corrigieron en la v0.2**
 - El diagrama ponía a Vercel entre el navegador y la API; el navegador llama la API directamente.
@@ -27,12 +27,19 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - El encabezado de la spec contenía una decisión.
 - Faltaban los informes PDF (D15) y la medición de memoria del dyno.
 
+**Incoherencias que encontró la validación 3 y se corrigieron en la v0.4**
+- Quitar `spring-boot-starter-data-jdbc` no estaba en D39; ahora es D39(12), y quitar `starter-mail` es D39(13).
+- CA7 falló en las tres vueltas porque había que contar las decisiones de memoria; ahora cada una cita `D39(n)` y se comprueba con grep.
+- Citas imprecisas: el límite de login (RNF-13), módulos Maven e interfaces (RNF-23), consultas fijas solo en el cuaderno (RNF-24) y springdoc apagado en `prod` (RNF-19).
+- La rama de la spec salió de `develop` antes de fusionar BSM-00, así que no tenía el análisis, el plan, el harness ni la regla de `.gitignore` para `data/`. Se resuelve fusionando BSM-00 en `develop` y luego `develop` en esta rama.
+
 **Corrección del dueño**
 - La rama oficial de desarrollo es `develop`, no `develop_BSMartinez`. Se corrigió en `AGENTS.md`, `CONTRIBUTING.md`, el plan, D37, `docs/DEPLOYMENT.md` y `scripts/prepare-release.sh`.
 
 **Pasos manuales**
 - Validación 1 en sesión nueva con `valida-resultado`: "no sirve todavía" (fallaron CA2, CA4, CA5 y CA7).
 - Validación 2: "no sirve todavía" (fallaron CA5 y CA7).
-- Validación 3: pendiente.
+- Validación 3: "no sirve" (falló CA7).
+- Validación 4: pendiente.
 
 **Pruebas añadidas:** ninguna; es un documento.
