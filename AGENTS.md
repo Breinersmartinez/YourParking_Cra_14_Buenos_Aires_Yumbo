@@ -34,12 +34,15 @@ Partió de un sistema genérico de parqueaderos; se adapta por incrementos. Regl
 - Pagar tarde no mueve el día de pago: el siguiente vencimiento sigue en el mismo día del mes. El atraso se muestra, sin recargo.
 - Placa y cédula son opcionales. Un cliente puede tener varias motos.
 - Una regla de cobro nueva o cambiada empieza como caso en el Anexo A del análisis y como prueba; después se programa.
+- Sencillez (RNF-26): ninguna protección, capa o dependencia sin un caso (CD-xx, CS-xx) o requisito que la justifique. Cada incremento deja una explicación de una página.
 
 ## Convenciones
 
 - Interfaz y mensajes en español; se usa en celular y en computador (probar a 360 px y en escritorio).
 - Los identificadores existentes mezclan español e inglés: respeta el estilo del archivo y no renombres en masa.
 - Backend: módulos de CRUD con `controller` → `service` → `repository`; el módulo de cuenta (cargos, pagos, saldo, precios) usa dominio → casos de uso → adaptadores y su dominio no importa Spring, JPA ni Jackson (RNF-23); no crees capas ni interfaces sin uso. DTOs en `dto/<modulo>DTO/`; no lances `RuntimeException` genérica. Frontend: `src/app/pages/<nombre>/`, `src/app/shared/ui/`, `src/app/core/services/`.
+- Comentarios (RNF-27): en español, explican el porqué y citan la regla (`RN-xx`) y el caso que la prueba (`CD-xx`); no repitas lo que el código ya dice. Cada clase del módulo de cuenta lleva un encabezado de 2 a 4 líneas: qué hace, qué regla aplica, qué no hace. Sin código comentado ni historial. Si cambias una regla, cambia su comentario en el mismo commit. Ejemplo: `// RN-17: pagar tarde no mueve el día de pago; el siguiente ciclo sigue anclado al día de ingreso (CD-19).`
+- Estilo (RNF-28): el código se lee como escrito por quien conoce el negocio y respeta el estilo del archivo. Nada "por si acaso" (clases, métodos, DTO o componentes sin uso); sin comentarios que repitan el código, sin banners ni emojis, sin nombres genéricos (`Helper`, `Utils`, `Manager`) ni datos de ejemplo como `John Doe` o `Lorem`; reutiliza `shared/ui`. No escribas marcas de herramienta en código ni comentarios. Limpia al tocar un archivo, no en masa.
 
 ## Restricciones
 

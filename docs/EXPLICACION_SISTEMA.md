@@ -59,5 +59,7 @@ Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cu
 ## 8. Regla para no complicarlo
 No se agrega protección, capa ni dependencia sin un requisito o caso (RF, RNF, CD o CS) que la pida. Si una pieza no cabe en esta página, hay que simplificar la pieza o justificar el cambio (D34, R25).
 
+**El código se explica solo donde hace falta.** Los comentarios dicen el porqué (la regla del negocio, `RN-xx`) y dónde se prueba (`CD-xx`); no repiten lo que el código ya dice. Cada clase del módulo de cuenta abre con 2 a 4 líneas que la describen (RNF-27, D35). No hay piezas sobrantes ni comentarios de relleno: si algo no se usa o el dueño no lo sabe explicar, se quita (RNF-28, D36).
+
 ## 9. Dónde está el detalle
 `docs/PLANIFICACION.md` (alcance, costos, cronograma) · `docs/ANALISIS_REQUISITOS.md` (RF, RNF, reglas, casos) · `docs/PLAN_DESARROLLO.md` (incrementos y definición de terminado) · `docs/specs/00-arquitectura.md` (se escribe en I0).
