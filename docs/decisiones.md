@@ -75,7 +75,18 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - La v0.1 ponía el nombre `parqueadero` dentro de D42(2), como si lo hubiera decidido el dueño, y no marcaba como propuestas el nombre del esquema ni el de las variables. En la v0.2 son E14 y E15, y D42(2) solo dice «esquema propio».
 
 **Pasos manuales**
-- Validación 1: pendiente.
+- Validación 1 (2026-11-23) con `valida-resultado`, **hecha por la misma sesión que escribió la spec**, a pedido del dueño; no cuenta como la revisión en sesión nueva de la definición de terminado (plan, sección 6). Veredicto sobre la v0.2: "no sirve todavía".
+  - CA1 no: tres mecanismos sin cita (4.2, paso 1; 4.5, paso 3; el caso «Volumen de Docker viejo»), y el caso «Rama de Neon de desarrollo» cita D42(1) para cambiar las claves, cosa que D42(1) no dice. Montar `db/roles.sql` en `docker-entrypoint-initdb.d` es una decisión de la IA sin número `E(n)`.
+  - CA2 sí: sin claves, hosts ni datos reales; no se encontró contradicción con el análisis v0.26, la spec de arquitectura v0.4 ni `AGENTS.md`. Los hechos sobre el código se comprobaron en el repo.
+  - CA3 no: la página cumple (896 palabras con la regla de D38 y D40; diagrama de 62 columnas), pero E1 a E15 siguen sin confirmar.
+  - Coinciden E1 a E15 entre la spec y esta bitácora, y D42(1) a D42(7) existen en el análisis.
+  - (a) USAGE en la secuencia de una columna IDENTITY: la documentación de PostgreSQL no lo dice. `CREATE TABLE` (v16) solo dice que la columna toma valores de una secuencia implícita; `GRANT` (v16) dice que los permisos de tabla no se extienden a las secuencias "including sequences tied to `SERIAL` columns", sin mencionar IDENTITY; la página de columnas IDENTITY (v17) no habla de privilegios. Consultado el 2026-11-23 en postgresql.org/docs/16/sql-createtable.html, /16/sql-grant.html y /17/ddl-identity-columns.html. La razón que da la spec («las llaves `IDENTITY` las usan») queda sin fuente; se resuelve con una prueba en Docker.
+  - (b) `CREATE SCHEMA ... AUTHORIZATION otro_rol` en PostgreSQL 16: "To create a schema owned by another role, you must be able to `SET ROLE` to that role", además del privilegio `CREATE` en la base (postgresql.org/docs/16/sql-createschema.html). Quien crea un rol con `CREATEROLE` recibe `ADMIN OPTION` implícito, y `createrole_self_grant` viene vacío, así que no recibe `SET` (postgresql.org/docs/16/runtime-config-client.html). Neon no documenta otra cosa (neon.com/docs/manage/roles). Todo consultado el 2026-11-23. E12 es necesaria: el script tiene que conceder `migrador` al dueño de la base con `SET`.
+  - Vuelve a especificar (v0.3): citar 4.2 (paso 1), 4.5 (paso 3) y el caso del volumen de Docker; dar número a la decisión de montar `db/roles.sql` y al cambio de claves en una rama de Neon; justificar con una fuente o quitar `USAGE` en las secuencias; recortar para seguir bajo 900 palabras. El dueño confirma o descarta E1 a E15.
 - E12 está por probar en una rama de Neon: desde PostgreSQL 16, crear un esquema a nombre de otro rol exige poder actuar como ese rol.
+
+**Decidido por la IA en la validación 1, pendiente de confirmar**
+- Se toma como «mecanismo» de CA1 cada paso numerado de 4.2 y 4.5, cada viñeta de la sección 4 y cada caso borde; el diagrama y la tabla de variables no se cuentan aparte porque sus viñetas y su encabezado ya citan.
+- La documentación se consultó con un subagente de lectura web, no con las herramientas de Neon, y sin conectarse a ninguna base.
 
 **Pruebas añadidas:** ninguna; es un documento.
