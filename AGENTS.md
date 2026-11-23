@@ -49,7 +49,7 @@ Partió de un sistema genérico de parqueaderos; se adapta por incrementos. Regl
 - No leas, imprimas ni subas `.env`, `backend/.env` ni `backend/parking-management-api.env`. Ninguna llave, clave de firma del JWT ni contraseña en código ni en documentos.
 - `data/` y los datos reales del negocio (nombres y placas de clientes, WhatsApp y Nequi, dirección) no se leen, no se versionan y no se copian a código, pruebas ni documentos: usa datos ficticios. Esos datos viven en la Configuración del negocio (RF-37).
 - Pide aprobación antes de borrar archivos o módulos, instalar dependencias, tocar `.github/workflows/`, cambiar el esquema de la base de datos o hacer `git push`.
-- Una rama por incremento (por ejemplo `i0-cimientos`), a partir de `develop_BSMartinez`. No hagas commit directo en `main` ni en `develop_BSMartinez`.
+- Una rama por funcionalidad, con el nombre `<tipo>/BSM_<NN>_<NOMBRE>` (por ejemplo `feat/BSM_03_CLIENTES_Y_MOTOS`), a partir de `develop_BSMartinez`, y un PR por rama con título `tipo(alcance): resumen BSM-NN` (letras sin tilde, números y guion). No hagas commit directo en `main` ni en `develop_BSMartinez`. Flujo completo: `CONTRIBUTING.md`.
 - Fuera de alcance de la v1: reservas, incidentes, pisos, zonas y espacios asignados, Mercado Pago, chatbot, portal de clientes, otros vehículos. No agregues un LLM dentro del producto.
 
 ## Cómo trabajamos

@@ -1,6 +1,6 @@
 # Plan de desarrollo: ciclo de vida y harness
 
-**Estado:** borrador v0.19 · 2026-11-23
+**Estado:** borrador v0.20 · 2026-11-23
 **Depende de:** [`ANALISIS_REQUISITOS.md`](./ANALISIS_REQUISITOS.md) (requisitos RF/RNF, reglas RN, casos dorados CD)
 
 Este plan responde dos preguntas: **en qué orden se construye** y **cómo se trabaja con la IA sin perder el control**. Del curso ([Ingeniería de Aplicaciones con IA](https://ingenieria-aplicaciones-ia.netlify.app/)) se usa solo el harness y la forma de trabajar con la IA; no se construyen agentes.
@@ -75,9 +75,18 @@ Reglas comunes: una skill nueva se lee antes de agregarla, va solo a nivel de pr
 
 | Pasa a `main` | No pasa a `main` |
 |---------------|------------------|
-| El código del producto y los documentos de las fases del ciclo de vida: `docs/PLANIFICACION.md`, `docs/ANALISIS_REQUISITOS.md`, `docs/PLAN_DESARROLLO.md`, `docs/specs/` y `docs/decisiones.md` | El harness: `AGENTS.md`, `CLAUDE.md`, `skills/` y `.claude/` |
+| El código del producto, `CONTRIBUTING.md`, la plantilla de PR y los documentos de las fases del ciclo de vida: `docs/PLANIFICACION.md`, `docs/ANALISIS_REQUISITOS.md`, `docs/PLAN_DESARROLLO.md`, `docs/specs/` y `docs/decisiones.md` | El harness: `AGENTS.md`, `CLAUDE.md`, `skills/` y `.claude/` |
 
 Así `main` muestra las fases del ciclo de vida y el harness se queda en el ambiente de desarrollo. Lo hacen cumplir `scripts/prepare-release.sh` (arma la rama `release` sin el harness) y `.github/workflows/harness-guard.yml` (falla un PR a `main` que lo incluya).
+
+### 2.4 Flujo de contribución
+
+El detalle está en [`CONTRIBUTING.md`](../CONTRIBUTING.md); aquí solo lo que cambia el trabajo:
+
+- **Una rama por funcionalidad**, con el nombre `<tipo>/BSM_<NN>_<NOMBRE>` y creada desde `develop_BSMartinez`. Un incremento (sección 5) se reparte en varias ramas, una por tarea de `planea-trabajo`; así coincide con "una tarea por sesión".
+- **Un PR por rama**, con título `tipo(alcance): resumen BSM-NN` y la plantilla completa; se fusiona con squash y la rama se borra.
+- **Nada directo** en `main` ni en `develop_BSMartinez`; `main` solo cambia con el PR de release.
+- **Pendiente de aprobación** (tocan `.github/` y la configuración de GitHub, así que no se aplican sin tu visto bueno): que el CI corra también en PR hacia `develop_BSMartinez` (hoy solo `main` y `develop`), un chequeo que valide el nombre de la rama, y la protección de ramas (PR obligatorio, CI y `harness-guard` requeridos, sin `push --force`, borrar la rama al fusionar).
 
 ## 3. ¿Dónde va un LLM dentro del producto?
 
@@ -133,6 +142,7 @@ Cada uno termina con algo que se puede usar o comprobar. El orden busca que el p
 - [ ] La explicación de una página del incremento existe y la entendió una persona que no programa (RNF-26).
 - [ ] El código nuevo está comentado con sentido: encabezado en cada clase del módulo de cuenta, el porqué con su `RN-xx` y `CD-xx` donde la regla no es evidente, sin código comentado (RNF-27).
 - [ ] Sin huellas de plantilla (RNF-28): ninguna pieza sin uso, comentario que repita el código, emoji ni dato de ejemplo (búsqueda del criterio de RNF-28), y el dueño puede explicar cada archivo nuevo.
+- [ ] La rama y el PR cumplen `CONTRIBUTING.md`: nombre `tipo/BSM_NN_NOMBRE`, título semántico con `BSM-NN`, plantilla completa y rama borrada al fusionar.
 - [ ] La documentación afectada (`docs/`) quedó actualizada.
 
 ## 7. Siguiente paso
