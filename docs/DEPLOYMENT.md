@@ -13,7 +13,7 @@ core de la aplicación.
 Para publicar cambios a `main`, con el árbol de trabajo limpio:
 
 ```bash
-# Crea/actualiza la rama release desde main con el core de develop_BSMartinez
+# Crea/actualiza la rama release desde main con el core de develop
 scripts/prepare-release.sh
 
 # Parte de origin/main actualizado y/o publica la rama release
@@ -31,7 +31,7 @@ gh pr create --base main --head release \
 ```
 
 El check `Guard — Harness fuera de main` falla si un PR a `main` toca las rutas del harness; márcalo
-como requerido en la protección de `main`. No hagas `git merge develop_BSMartinez` directo a `main`:
+como requerido en la protección de `main`. No hagas `git merge develop` directo a `main`:
 metería el harness.
 
 ---

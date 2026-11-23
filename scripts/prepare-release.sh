@@ -12,7 +12,7 @@
 #   scripts/prepare-release.sh [opciones]
 #
 # Opciones:
-#   -s, --source RAMA      Rama de desarrollo (default: develop_BSMartinez)
+#   -s, --source RAMA      Rama de desarrollo (default: develop)
 #   -b, --base RAMA        Rama base del release (default: main)
 #   -r, --release RAMA     Rama de release a crear (default: release)
 #       --fetch            Usar origin/<base> como base y actualizarlo antes
@@ -31,7 +31,7 @@
 #
 set -euo pipefail
 
-SOURCE="${RELEASE_SOURCE:-develop_BSMartinez}"
+SOURCE="${RELEASE_SOURCE:-develop}"
 BASE="${RELEASE_BASE:-main}"
 RELEASE="${RELEASE_BRANCH:-release}"
 REMOTE="${RELEASE_REMOTE:-origin}"
@@ -69,7 +69,7 @@ Uso:
   scripts/prepare-release.sh [opciones]
 
 Opciones:
-  -s, --source RAMA      Rama de desarrollo (default: develop_BSMartinez)
+  -s, --source RAMA      Rama de desarrollo (default: develop)
   -b, --base RAMA        Rama base del release (default: main)
   -r, --release RAMA     Rama de release a crear (default: release)
       --fetch            Usar origin/<base> como base y actualizarlo antes
