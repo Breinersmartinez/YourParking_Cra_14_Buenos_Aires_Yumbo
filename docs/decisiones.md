@@ -1,0 +1,38 @@
+# Decisiones del trabajo con IA
+
+Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijeran, las incoherencias encontradas, los pasos manuales y las pruebas añadidas (`PLAN_DESARROLLO.md`, sección 2). Una decisión que el dueño confirma pasa al análisis como `Dxx`.
+
+## I0
+
+### BSM-01 · Spec de arquitectura (2026-11-23)
+
+**Decidido por la IA y confirmado por el dueño el 2026-11-23**
+- La medida de "una página": 900 palabras y diagrama de 64 columnas (D38).
+- Las once decisiones de la sección 7 de `docs/specs/00-arquitectura.md`, entre ellas que los DTO de cuenta van en `cuenta/adaptadores/` (D39).
+
+**Incoherencias que encontró la validación 1 y se corrigieron en la v0.2**
+- El diagrama ponía a Vercel entre el navegador y la API; el navegador llama la API directamente.
+- La llave del cargo no era la de RNF-25 y el caso de CD-11 estaba mal descrito (este último salió de la spec: va en la de I4).
+- Los criterios ubicaban todos los casos dorados en I3 e I4; el plan los reparte hasta I8 y CD-21 en I10.
+- La prueba de dos lectores no coincidía con RNF-26.
+- Generar cargos solo al abrir el cuaderno contradecía D12.
+- `AGENTS.md` pedía los DTO en `dto/` y, a la vez, adaptadores en cuenta.
+- El ejemplo de rama de `CONTRIBUTING.md` usaba otro número para esta spec.
+- La spec no decía qué pasaba con `docs/ARQUITECTURA.md`.
+- Varias decisiones nuevas no estaban marcadas como propuestas.
+
+**Incoherencias que encontró la validación 2 y se corrigieron en la v0.3**
+- La spec daba D38 por tomada antes de que el dueño la confirmara.
+- El puerto único de cuenta y el traslado de `docs/ARQUITECTURA.md` no estaban marcados como decisiones.
+- El encabezado de la spec contenía una decisión.
+- Faltaban los informes PDF (D15) y la medición de memoria del dyno.
+
+**Corrección del dueño**
+- La rama oficial de desarrollo es `develop`, no `develop_BSMartinez`. Se corrigió en `AGENTS.md`, `CONTRIBUTING.md`, el plan, D37, `docs/DEPLOYMENT.md` y `scripts/prepare-release.sh`.
+
+**Pasos manuales**
+- Validación 1 en sesión nueva con `valida-resultado`: "no sirve todavía" (fallaron CA2, CA4, CA5 y CA7).
+- Validación 2: "no sirve todavía" (fallaron CA5 y CA7).
+- Validación 3: pendiente.
+
+**Pruebas añadidas:** ninguna; es un documento.
