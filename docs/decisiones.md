@@ -40,6 +40,10 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - Validación 1 en sesión nueva con `valida-resultado`: "no sirve todavía" (fallaron CA2, CA4, CA5 y CA7).
 - Validación 2: "no sirve todavía" (fallaron CA5 y CA7).
 - Validación 3: "no sirve" (falló CA7).
-- Validación 4: pendiente.
+- Validación 4 (2026-11-23), en una sesión que no escribió la spec: "sirve"; CA1 a CA8 cumplen (63 columnas, 6 cajas, D39(1) a D39(13) citadas, 888 palabras).
+
+**Decidido por la IA en la validación 4, pendiente de confirmar**
+- Para CA8, "encabezado de estado" de D38 es la línea `**Estado:**`: sin código ni esa línea, la spec mide 888 palabras; si solo se quitan los bloques de código, mide 905 y no cabe. La cifra de calibración de D38 (772 en `EXPLICACION_SISTEMA.md`) no se reproduce: con la misma regla da 806.
+- Para CA6, el nombre del repositorio en el título (`Cra_14_Buenos_Aires_Yumbo`) no se tomó como dirección real: es el identificador del proyecto, no trae número de casa y no sale de la Configuración del negocio.
 
 **Pruebas añadidas:** ninguna; es un documento.
