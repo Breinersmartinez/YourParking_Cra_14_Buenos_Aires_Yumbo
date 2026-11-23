@@ -1,6 +1,6 @@
 # ⚙️ Backend — Spring Boot
 
-API REST de **YourParking** construida con **Spring Boot 3.4.3** (Java 17), empaquetada con Maven y localizada en la carpeta `backend/`.
+API REST de **YourParking** construida con **Spring Boot 3.5.15** (Java 17), empaquetada con Maven y localizada en la carpeta `backend/`.
 
 ---
 

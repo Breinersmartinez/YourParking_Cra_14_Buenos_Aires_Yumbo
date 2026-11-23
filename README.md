@@ -1,13 +1,14 @@
-# YourParking — Community Edition 
+# YourParking — Community Edition
 
 Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST** (Spring Boot) y una **aplicación web** (Angular 19) con una interfaz de administración completa y un portal para clientes.
 
 <a href="#">
-  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-3.4.3-6DB33F?logo=spring&logoColor=white" />
+  <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-3.5.15-6DB33F?logo=spring&logoColor=white" />
   <img alt="Java" src="https://img.shields.io/badge/Java-17-007396?logo=openjdk&logoColor=white" />
   <img alt="Angular" src="https://img.shields.io/badge/Angular-19-DD0031?logo=angular&logoColor=white" />
   <img alt="Tailwind" src="https://img.shields.io/badge/Tailwind%20CSS-3-06B6D4?logo=tailwindcss&logoColor=white" />
   <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-17-336791?logo=postgresql&logoColor=white" />
+  <img alt="License" src="https://img.shields.io/badge/License-Apache_2.0-blue.svg" />
 </a>
 
 ---
@@ -31,8 +32,11 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
 .
 ├── backend/       # API Spring Boot (Java 17, Maven)
 ├── frontend/      # SPA Angular 19 + Tailwind CSS (servida por Nginx)
-├── db/            # Scripts SQL de la base de datos
-├── docs/          # Documentación del proyecto
+├── db/            # Esquema SQL de referencia
+├── metrics/       # Prometheus + Grafana
+├── scripts/       # Despliegue y preparación de release
+├── docs/          # Documentación (índice en docs/README.md)
+├── run.sh         # Arranque local en frío
 └── .github/       # CI/CD (GitHub Actions)
 ```
 
@@ -40,18 +44,12 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
 
 ##  Documentación
 
-Toda la documentación está en [`docs/`](./docs/README.md):
+El índice canónico está en [`docs/README.md`](./docs/README.md). Accesos directos:
 
-| Documento | Contenido |
-| --------- | --------- |
-| [ARQUITECTURA.md](./docs/ARQUITECTURA.md) | Stack, componentes y flujo de autenticación. |
-| [API.md](./docs/API.md) | Referencia completa de endpoints REST. |
-| [BACKEND.md](./docs/BACKEND.md) | Estructura, seguridad y modelo de datos del backend. |
-| [FRONTEND.md](./docs/FRONTEND.md) | Rutas, estructura y sistema de diseño del frontend. |
-| [DEPLOYMENT.md](./docs/DEPLOYMENT.md) | Docker, CI/CD y variables de entorno. |
-| [DICCIONARIO_DATOS.md](./docs/DICCIONARIO_DATOS.md) | Diccionario de datos de la base de datos. |
-| [METRICAS.md](./docs/METRICAS.md) | Observabilidad con Prometheus y Grafana. |
-| [Requeriments.md](./docs/Requeriments.md) | Requerimientos funcionales y modelo de datos. |
+- **Arquitectura y desarrollo:** [ARQUITECTURA](./docs/ARQUITECTURA.md) · [BACKEND](./docs/BACKEND.md) · [FRONTEND](./docs/FRONTEND.md) · [API](./docs/API.md)
+- **Datos y dominio:** [DICCIONARIO_DATOS](./docs/DICCIONARIO_DATOS.md) · [MODELO_DOMINIO](./docs/MODELO_DOMINIO.md)
+- **Operación:** [DEPLOYMENT](./docs/DEPLOYMENT.md) · [METRICAS](./docs/METRICAS.md)
+- **Contribución y seguridad:** [CONTRIBUTING](./CONTRIBUTING.md) · [SECURITY](./SECURITY.md)
 
 ---
 
@@ -61,6 +59,15 @@ Toda la documentación está en [`docs/`](./docs/README.md):
 
 - **Backend**: Java 17+, Maven 3.6+ (o `./mvnw`), PostgreSQL.
 - **Frontend**: Node 20+, npm (Angular CLI).
+
+La forma más rápida es el arranque en frío desde la raíz:
+
+```bash
+cp .env.example .env   # ajustar valores; nunca versionar .env
+./run.sh up            # PostgreSQL + backend + frontend
+```
+
+También puedes levantar cada pieza por separado:
 
 ### Backend
 
@@ -124,7 +131,7 @@ El CI [`.github/workflows/docker-image.yml`](./.github/workflows/docker-image.ym
 
 ##  Tecnologías
 
-**Backend:** Spring Boot 3.4.3 · Spring Security + JWT · Spring Data JPA · PostgreSQL · SpringDoc OpenAPI · Lombok · Mercado Pago SDK · JavaMail.
+**Backend:** Spring Boot 3.5.15 · Spring Security + JWT · Spring Data JPA · PostgreSQL · SpringDoc OpenAPI · Lombok · Mercado Pago SDK · JavaMail.
 
 **Frontend:** Angular 19 · Angular CLI · TypeScript · Tailwind CSS 3 · RxJS · Nginx.
 
@@ -141,4 +148,4 @@ El CI [`.github/workflows/docker-image.yml`](./.github/workflows/docker-image.ym
 
 ##  Licencia
 
-MIT License.
+El proyecto se distribuye bajo la [Apache License 2.0](./LICENSE).

@@ -1,0 +1,58 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(./mvnw -B verify*)",
+      "Bash(./mvnw -B test*)",
+      "Bash(./mvnw spring-boot:run*)",
+      "Bash(npm run lint*)",
+      "Bash(npm run build*)",
+      "Bash(npm test *)",
+      "Bash(git status*)",
+      "Bash(git diff*)",
+      "Bash(git log*)",
+      "Bash(git branch --show-current)",
+      "Bash(git switch -c *)",
+      "Bash(git add *)"
+    ],
+    "ask": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Bash(git merge *)",
+      "Bash(git rebase *)",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(npm install*)",
+      "Bash(npm i *)",
+      "Bash(npm ci*)",
+      "Bash(npx *)",
+      "Bash(pip install*)",
+      "Edit(./backend/pom.xml)",
+      "Edit(./frontend/package.json)",
+      "Edit(./db/**)",
+      "Write(./db/**)",
+      "Edit(./.github/workflows/**)",
+      "Write(./.github/workflows/**)"
+    ],
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.local)",
+      "Read(**/.env.production)",
+      "Read(**/*.env)",
+      "Edit(**/.env)",
+      "Edit(**/*.env)",
+      "Write(**/.env)",
+      "Write(**/*.env)",
+      "Read(./data/**)",
+      "Edit(./data/**)",
+      "Write(./data/**)",
+      "Bash(cat *.env*)",
+      "Bash(cat data/*)",
+      "Bash(git push --force*)",
+      "Bash(git push -f*)",
+      "Bash(rm -rf *)"
+    ]
+  }
+}

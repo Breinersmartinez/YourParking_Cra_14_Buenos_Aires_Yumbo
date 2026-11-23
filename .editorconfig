@@ -1,0 +1,69 @@
+# EditorConfig — https://editorconfig.org
+#
+# Estándar de estilo único para todo el repositorio. Los archivos
+# .editorconfig anidados solo añaden reglas específicas de su subproyecto.
+# La configuración se aplica en el editor; no reemplaza a un formateador.
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+max_line_length = off
+
+# Java: 4 espacios y 120 columnas.
+[*.java]
+indent_size = 4
+tab_width = 4
+max_line_length = 120
+
+# XML (pom.xml): el proyecto usa tabulaciones de 4 espacios.
+[*.{xml,xsd,wsdl}]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# YAML, JSON y archivos del frontend: 2 espacios.
+[*.{yml,yaml,json,jsonc}]
+indent_size = 2
+
+[*.{ts,tsx,js,jsx,mjs,cjs}]
+indent_size = 2
+
+[*.{html,htm,css,scss,sass,less}]
+indent_size = 2
+
+# SQL: 4 espacios.
+[*.sql]
+indent_size = 4
+tab_width = 4
+
+# Shell: 2 espacios.
+[*.{sh,bash,zsh}]
+indent_size = 2
+
+# Makefile: las recetas exigen tabulación.
+[Makefile]
+indent_style = tab
+indent_size = 4
+tab_width = 4
+
+# Dockerfile: continuación de instrucciones con 4 espacios.
+[Dockerfile*]
+indent_size = 4
+
+# Nginx, propiedades y otros archivos de configuración.
+[*.{conf,properties,ini}]
+indent_size = 4
+
+# Markdown: se permiten líneas largas y espacios finales (saltos de línea).
+[*.md]
+trim_trailing_whitespace = false
+
+# Parches y diferencias: no recortar espacios significativos.
+[*.{diff,patch}]
+trim_trailing_whitespace = false

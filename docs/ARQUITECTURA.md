@@ -9,7 +9,7 @@
 ```
 ┌──────────────────────┐        HTTPS/JSON        ┌──────────────────────────────────┐
 │      FRONTEND        │  ──────────────────────► │              BACKEND              │
-│   Angular 19         │                          │      Spring Boot 3.4.3 (Java 17)  │
+│   Angular 19         │                          │      Spring Boot 3.5.15 (Java 17) │
 │   Tailwind CSS       │                          │  Spring Security + JWT            │
 │   (Browser)          │                          │  Spring Data JPA                  │
 └──────────────────────┘                          │  SpringDoc OpenAPI (Swagger)      │
@@ -33,7 +33,7 @@ API REST alojada en el puerto `8080`. Tecnologías principales:
 
 | Tecnología | Uso |
 | ---------- | --- |
-| Spring Boot 3.4.3 | Framework base (web, data, security, mail). |
+| Spring Boot 3.5.15 | Framework base (web, data, security, mail). |
 | Spring Security + JWT (jjwt 0.12.3) | Autenticación basada en tokens y control de acceso por roles. |
 | Spring Data JPA / JDBC | Persistencia y repositorios. |
 | PostgreSQL | Base de datos principal (dialecto PostgreSQL). |
@@ -85,8 +85,11 @@ YourParking-Community-Edition/
 │   ├── nginx.conf                # Config de Nginx (SPA con HashRouter)
 │   └── package.json
 ├── db/                           # Scripts SQL de la base de datos
-├── docs/                         # Documentación del proyecto
-└── .github/workflows/            # CI/CD (docker-image.yml)
+├── metrics/                      # Prometheus + Grafana
+├── scripts/                      # Despliegue y preparación de release
+├── docs/                         # Documentación (índice en docs/README.md)
+├── run.sh                        # Arranque local en frío
+└── .github/workflows/            # CI/CD (GitHub Actions)
 ```
 
 ---
