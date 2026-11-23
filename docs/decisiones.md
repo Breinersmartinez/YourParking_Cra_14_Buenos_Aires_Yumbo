@@ -73,6 +73,7 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - E16: `db/roles.sql` se monta en `docker-entrypoint-initdb.d` en lugar de `db/parking_management.sql` (la validación 1 lo encontró sin número).
 - E17: una rama de Neon de desarrollo recibe claves nuevas con `\password` antes de usarse (ídem).
 - El dueño confirmó las diecisiete "como recomiendas" (2026-11-23). La IA lo leyó así: E1 a E15 tal como están, más E16 y E17, y E1 con la reserva de la validación (el `USAGE` en las secuencias se queda solo si la prueba en Docker muestra que hace falta). En el análisis son D43(1) a D43(17), con el mismo número.
+- Esa primera lectura dejó fuera dos condiciones de la recomendación que el dueño confirmó: E2 se aplica después de comprobar en una rama de Neon que la versión es PostgreSQL 15 o más, y E6 no supone un pool pequeño, porque D39(6) lo fija al medir. Se agregaron a D43(2) y D43(6) sin cambiar la versión del análisis, porque corrigen cómo se anotó lo que el dueño confirmó y no cambian ningún requisito.
 
 **Incoherencias encontradas**
 - D40 y D41 no llegaron a develop con el PR #44; la spec usó D42 y la v0.26 para no repetir números. Llegaron con el PR #45.
@@ -88,6 +89,8 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
   - (b) `CREATE SCHEMA ... AUTHORIZATION otro_rol` en PostgreSQL 16: "To create a schema owned by another role, you must be able to `SET ROLE` to that role", además del privilegio `CREATE` en la base (postgresql.org/docs/16/sql-createschema.html). Quien crea un rol con `CREATEROLE` recibe `ADMIN OPTION` implícito, y `createrole_self_grant` viene vacío, así que no recibe `SET` (postgresql.org/docs/16/runtime-config-client.html). Neon no documenta otra cosa (neon.com/docs/manage/roles). Todo consultado el 2026-11-23. E12 es necesaria: el script tiene que conceder `migrador` al dueño de la base con `SET`.
   - Vuelve a especificar (v0.3): citar 4.2 (paso 1), 4.5 (paso 3) y el caso del volumen de Docker; dar número a la decisión de montar `db/roles.sql` y al cambio de claves en una rama de Neon; justificar con una fuente o quitar `USAGE` en las secuencias; recortar para seguir bajo 900 palabras. El dueño confirma o descarta E1 a E15.
 - E12 está por probar en una rama de Neon: desde PostgreSQL 16, crear un esquema a nombre de otro rol exige poder actuar como ese rol.
+- En la misma rama de Neon: comprobar que la versión es PostgreSQL 15 o más (D43(2)).
+- Pendiente para I6, con P11: restaurar un respaldo en una base nueva exige crear antes los roles con `db/roles.sql`. No entra en esta spec.
 
 **Decidido por la IA en la validación 1, pendiente de confirmar**
 - Se toma como «mecanismo» de CA1 cada paso numerado de 4.2 y 4.5, cada viñeta de la sección 4 y cada caso borde; el diagrama y la tabla de variables no se cuentan aparte porque sus viñetas y su encabezado ya citan.
