@@ -128,4 +128,16 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - No se consultó documentación externa ni Neon: ningún hallazgo nuevo lo pedía. La observación (4), sobre `TEMPORARY`, sale de lo que se sabe de los privilegios por omisión de PostgreSQL y queda para comprobar en CA4.
 - La línea «Validación 2: pendiente» de «Qué cambió en la v0.3» se actualizó para remitir a «Pasos manuales».
 
+**Decidido por el dueño después de la validación 2 (2026-11-23)**
+- La rama se fusiona en `develop` solo con la spec v0.3, D42 y D43, como BSM-01. El plan y el código de esquemas van después de la poda, en una rama nueva; las observaciones 1, 2, 3 y 6 de la validación 2 se resuelven en ese plan.
+
+### BSM-03 · Casos dorados confirmados (2026-11-23)
+
+**Pasos manuales**
+- El dueño revisó los casos dorados del Anexo A con la otra persona de la familia que administra el negocio. Así se cumple la verificación de la fase de análisis del plan (sección 1): «casos dorados confirmados con la familia». Lo informó el 2026-11-23; la revisión no tiene otra fecha registrada.
+
+**Decidido por la IA, pendiente de confirmar**
+- No se sube la versión del análisis: la nota del Anexo A registra una verificación y no cambia ningún requisito, regla ni caso. Así tampoco choca con la v0.26 y la v0.27 de la rama de BSM-02.
+- En el análisis no se nombra el parentesco, para seguir el estilo de la sección 3 («persona de la familia»).
+
 **Pruebas añadidas:** ninguna; es un documento.
