@@ -221,4 +221,19 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - La búsqueda 1 imprime líneas enteras de `.env.example`, con valores: salieron vacíos o números de puerto. Aquí solo se anotan nombres. No se abrieron `.env`, `backend/.env`, `backend/parking-management-api.env` ni `data/`.
 - El número de `AuthService` se ubicó por número de línea, dentro del texto del correo, sin copiarlo.
 
+**Decidido por el dueño después de la validación 2 (2026-11-24), en el análisis v0.30**
+- D44(7): desde la poda, `POST /api/auth/register` exige `ADMIN`; I1 lo cambia por el permiso de crear del módulo usuarios, y el primer `ADMIN` de cada base se crea a mano hasta entonces. Descarta la E8 de la v0.2, que lo dejaba abierto.
+- D45(8): el alcance `metrics` de `labeler.yml`, `pr-hygiene.yml`, la plantilla de PR y `CONTRIBUTING.md` se cambia con CI, fuera de la poda. Es la E9 de la v0.2.
+- D45(3) se ajustó: ya no dice que `SecurityConfig` «solo» pierde la ruta de prometheus, porque D44(7) también lo cambia.
+
+**Qué cambió en la v0.3** (corrige la validación 2)
+- CA2: el registro exige `ADMIN` (D44(7)) y ya no hay E8; el caso «el paso se detiene y se pregunta» cita `AGENTS.md`; `application.properties` cita D39(10); «registra sin correo» cita D44(7) y D45(4); Flyway cita D42(5).
+- Antes de escribir el cambio del registro se leyeron RNF-13 a RNF-19, como pide `AGENTS.md`. La regla tiene que ir antes de los dos `permitAll` de `/api/auth/**` de `SecurityConfig`, porque gana la primera que coincide.
+- Variables: la fila de Prometheus y Grafana nombra también sus puertos y direcciones en compose, `.env.example`, `run.sh` y `Makefile`, y sus propiedades.
+- Piezas sin uso (RNF-28): sale una fila con `stat-card`, `spinner`, `formatDuration`, `register()` de `api.service.ts` y las imágenes de testimonios y flujo.
+- CA5: el bloque ya no usa una variable de rutas, así que corre igual en `sh`, `bash` y `zsh` (probado: el mismo número de líneas y sin errores). Usa `-o` para no imprimir los valores de `.env.example`, y suma `data-jdbc`, `TestRest`, `AdminDashboard`, `ClientDashboard`, `metrics/`, `-metrics` y `METRICS_`. Mientras no se haga el cambio de CI de D45(8), `metrics/` en `labeler.yml` es una coincidencia justificada.
+- CA3 ya no pide confirmar propuestas: no queda ninguna.
+- Mide 882 palabras con la regla de D40; la v0.2 medía 887.
+- Validación 3: pendiente, en una sesión nueva.
+
 **Pruebas añadidas:** ninguna; es un documento.
