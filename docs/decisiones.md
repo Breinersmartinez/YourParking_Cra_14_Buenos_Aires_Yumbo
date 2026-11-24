@@ -256,4 +256,15 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - El bloque de CA5 se copió de la spec a un archivo del espacio temporal de la sesión y se corrió sin cambios en zsh, en `zsh -f` y en `bash`.
 - El número de teléfono de `AuthService` no se buscó otra vez; sigue dentro del texto del correo, que sale.
 
+**Decidido por el dueño después de la validación 3 (2026-11-24), en el análisis v0.31 como D44(8)**
+- El botón «Nuevo usuario» de la página de clientes, que ya falla (guarda con `updateUser` y recibe 400), sale hasta I1. Hasta entonces, crear un usuario es una llamada a `POST /api/auth/register` con token de `ADMIN` (D44(7)).
+
+**Qué cambió en la v0.4** (corrige las reservas de la validación 3)
+- Nueva fila para el botón (D44(8)).
+- La fila «sin uso» remite a CA5, que ahora nombra cada pieza: `StatCard`, `SpinnerComponent`, `formatDuration`, `SubscriptionType`, `register()`, `getVehiclesByOwner`, `getSubscriptionsByUser`, `createSubscription`, `changeSubscriptionState`, `getEmail()`, `getFirstName`, `getUserIdCard` y `setUserIdCard`. Esa búsqueda solo mira `frontend/src`, porque `createSubscription` sigue en el backend de suscripciones (D44(1)).
+- CA5 suma dos comprobaciones sin palabras nuevas, en el bloque de código: que no sigan las carpetas `TestRest/`, `keycloak/` y `metrics/`, porque `grep -r` busca dentro de los archivos y no en sus nombres; y que cada archivo de `frontend/public/assets/` tenga uso en `frontend/src`. Probado en `bash` y en `zsh`, con el mismo resultado: hoy reporta las 3 carpetas y 11 archivos sin uso, como se espera antes de la poda.
+- Menores: «los dos `permitAll` de `/api/auth/**`» en plural; CA1 ya no dice «o propuesta»; el análisis pasa a la v0.31 con fecha 2026-11-24.
+- Mide 895 palabras con la regla de D40; la v0.3 medía 882.
+- Validación 4: pendiente, en una sesión nueva, sobre los cambios de la v0.4.
+
 **Pruebas añadidas:** ninguna; es un documento.

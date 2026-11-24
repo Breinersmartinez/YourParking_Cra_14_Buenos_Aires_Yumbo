@@ -1,7 +1,7 @@
 # Poda de I0: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.3 · 2026-11-24 · spec de I0 · rama `chore/BSM_04_PODA` · corrige la validación 2; sin propuestas pendientes
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.30, [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22, [`00-arquitectura.md`](./00-arquitectura.md) v0.4 y [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3.
+**Estado:** borrador v0.4 · 2026-11-24 · spec de I0 · rama `chore/BSM_04_PODA` · corrige la validación 3; sin propuestas pendientes
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31, [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22, [`00-arquitectura.md`](./00-arquitectura.md) v0.4 y [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3.
 
 ## 1. Resumen
 
@@ -40,15 +40,16 @@ Quitar lo que no es de la v1 (D7, D34); lo que se reemplaza después se queda, s
 | Portal de clientes: `client-layout`, `client-dashboard` y `chatbot` | Sale | Análisis, sección 10; D8 |
 | Página `/signup` y su enlace en el login; el login lleva a todos a `/admin` | Sale | D44(5) |
 | Panel `admin-dashboard`; `/admin` abre la página de clientes | Sale | D44(6) |
+| Botón «Nuevo usuario», que ya falla | Sale | D44(8) |
 | Páginas de lo que sale, con rutas, menús, íconos, estados de `badge.component.ts`, tipos de `core/` y métodos de `api.service.ts` | Sale | D44(2); análisis, secciones 5 y 10 |
-| Lo que queda sin uso: `stat-card`, `spinner`, `formatDuration`, `register()` de `api.service.ts` e imágenes de testimonios y flujo | Sale | RNF-28 |
+| Lo que queda sin uso: componentes, tipos y métodos que nombra CA5, e imágenes de `assets/` | Sale | RNF-28 |
 | `Rate`, `Subscription`, `Vehicle`, `User` y sus páginas | Se queda | Hasta su reemplazo en I3 e I4 (D44(1)) |
 
 Cada borrado se aprueba aparte (AGENTS.md).
 
 ### 4.2 Lo que cambia sin salir
 
-- `POST /api/auth/register` exige `ADMIN` (regla antes de `/api/auth/**`) y registra sin correo (D44(7), D45(4)).
+- `POST /api/auth/register` exige `ADMIN` (regla antes de los dos `permitAll` de `/api/auth/**`) y registra sin correo (D44(7), D45(4)).
 - `SecurityConfig` pierde `/actuator/prometheus` (D45(3)); `application.properties` deja de exponer y exportar `prometheus` (D39(10)).
 - `deploy.yml` y `deploy-stack.yml` pierden `USER_NAME_MAIL`, `APP_PASSWORD` y `ACCESS_TOKEN`, con aprobación (D44(3)).
 - La raíz queda en un aviso y el botón «Ingresar» hacia `/login` (D44(4), D45(7)), sin animación hasta I2 (plan, sección 5; Anexo C). Sale el resto de `landing/` y `landing-data.ts` (D44(4)).
@@ -61,7 +62,7 @@ Cada borrado se aprueba aparte (AGENTS.md).
 ## 5. Casos borde
 
 - **Algo que se queda usa algo que sale:** el paso se detiene y se pregunta (AGENTS.md).
-- **`RateService.calculateCost` sin `Ticket`:** se queda, porque lo usa el endpoint de tarifas (D44(1)).
+- **`RateService.calculateCost` sin `Ticket`:** se queda: lo usa el endpoint de tarifas (D44(1)).
 - **URL vieja** (`/admin/espacios`, `/portal`, `/signup`): la regla `**` la lleva a la raíz (RNF-26).
 - **Base sin `ADMIN`:** el primero se crea a mano hasta I1 (D44(7)).
 - **Tablas sin entidad:** quedan hasta el plan de esquemas; Hibernate aún no valida (D43(8)).
@@ -71,14 +72,14 @@ Cada borrado se aprueba aparte (AGENTS.md).
 
 En este documento:
 
-- **CA1.** Cada pieza, cambio y caso borde cita su requisito, decisión o propuesta.
-- **CA2.** No contradice el análisis v0.30, el plan v0.22, las dos specs de I0 ni `AGENTS.md`.
+- **CA1.** Cada pieza, cambio y caso borde cita su requisito o decisión.
+- **CA2.** No contradice el análisis v0.31, el plan v0.22, las dos specs de I0 ni `AGENTS.md`.
 - **CA3.** Una página (RNF-26; D38, D40).
 
 Al programar:
 
 - **CA4.** `./mvnw -B verify`, `npm run lint` y `npm run build` en verde al cerrar cada paso.
-- **CA5.** Las búsquedas de abajo no devuelven nada sin justificar en el PR.
+- **CA5.** Las comprobaciones de abajo no devuelven nada sin justificar en el PR.
 - **CA6.** `git ls-remote --tags origin legacy-generic` apunta al commit de 4.3.
 - **CA7.** A 360 px y en escritorio, la raíz muestra solo el aviso y «Ingresar», y `/admin` abre clientes; sin enlaces `#` en `landing/`.
 - **CA8.** `docs/ARQUITECTURA.md` y `docs/METRICAS.md` están en `docs/legado/` y ningún enlace apunta a su ruta vieja.
@@ -90,6 +91,9 @@ grep -rnoiE 'mercado|meli\.|ACCESS_TOKEN|USER_NAME_MAIL|APP_PASSWORD|spring\.mai
   backend/src frontend/src .github docker-compose.yml Makefile backend/pom.xml .env.example run.sh
 grep -rnoE 'Reservation|Incident|Ticket|Payment|AdminDashboard|ClientDashboard|\b(Space|Level|Zone)s?\b|(Space|Level|Zone)s?[A-Z][A-Za-z]*|/(espacios|niveles|tickets|reservas|incidentes|pagos)\b' \
   backend/src frontend/src .github docker-compose.yml Makefile backend/pom.xml .env.example run.sh | grep -v 'ZoneChangeDetection'
+grep -rnoE 'StatCard|SpinnerComponent|formatDuration|SubscriptionType|register\(|getVehiclesByOwner|getSubscriptionsByUser|createSubscription|changeSubscriptionState|getEmail\(|getFirstName|getUserIdCard|setUserIdCard|Nuevo usuario' frontend/src
+for d in backend/src/main/java/com/example/parking_management/TestRest keycloak metrics; do test -e "$d" && echo "sigue: $d"; done
+for f in frontend/public/assets/*; do grep -rqF "$(basename "$f")" frontend/src || echo "sin uso: $f"; done
 ```
 
 ## 7. Decisiones
