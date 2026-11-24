@@ -111,6 +111,6 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - 4.5, paso 3, cita como fuente de las pruebas a D42(1) (Docker y rama de Neon como ambientes de desarrollo) y a D43(1), D43(2) y D43(12), que piden cada una una prueba en esos ambientes.
 
 **Incoherencias encontradas en la v0.3**
-- D42(2) en el análisis aún dice que `parqueadero` es «la propuesta E14 de la spec, sin confirmar»; D43(14) ya la confirmó. No se corrigió: no es una cita equivocada, y la regla de la sesión solo deja tocar el análisis para eso. Queda para quien suba la versión del análisis.
+- D42(2) en el análisis aún dice que `parqueadero` es «la propuesta E14 de la spec, sin confirmar»; D43(14) ya la confirmó. No se corrigió en esa sesión: no es una cita equivocada, y la regla de la sesión solo deja tocar el análisis para eso. Se corrigió después, antes de la validación 2: D42(2) dice ahora que el nombre lo fija D43(14). No se sube la versión del análisis, porque solo actualiza una referencia y no cambia ningún requisito.
 
 **Pruebas añadidas:** ninguna; es un documento.
