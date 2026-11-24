@@ -406,7 +406,7 @@ Ninguna bloquea un incremento. Cada una trae el **supuesto** con el que se traba
 
 ## Anexo A: casos dorados
 
-Cada cifra se comprobó con una calculadora de referencia independiente. Estos casos pasan a ser pruebas automáticas. CD-01 a CD-03 usan el precio actual del cliente por días, $3.000. Los marcados *observado* salen del cuaderno o del Excel; los demás son sintéticos.
+Cada cifra se comprobó con una calculadora de referencia independiente, y el dueño revisó los casos con la otra persona de la familia que administra el negocio (lo informó el 2026-11-23). Estos casos pasan a ser pruebas automáticas. CD-01 a CD-03 usan el precio actual del cliente por días, $3.000. Los marcados *observado* salen del cuaderno o del Excel; los demás son sintéticos.
 
 | ID | Caso | Resultado esperado |
 |----|------|--------------------|

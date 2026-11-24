@@ -47,3 +47,14 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - Para CA6, el nombre del repositorio en el título (`Cra_14_Buenos_Aires_Yumbo`) no se tomó como dirección real: es el identificador del proyecto, no trae número de casa y no sale de la Configuración del negocio.
 
 **Pruebas añadidas:** ninguna; es un documento.
+
+### BSM-03 · Casos dorados confirmados (2026-11-23)
+
+**Pasos manuales**
+- El dueño revisó los casos dorados del Anexo A con la otra persona de la familia que administra el negocio. Así se cumple la verificación de la fase de análisis del plan (sección 1): «casos dorados confirmados con la familia». Lo informó el 2026-11-23; la revisión no tiene otra fecha registrada.
+
+**Decidido por la IA, pendiente de confirmar**
+- No se sube la versión del análisis: la nota del Anexo A registra una verificación y no cambia ningún requisito, regla ni caso. Así tampoco choca con la v0.26 y la v0.27 de la rama de BSM-02.
+- En el análisis no se nombra el parentesco, para seguir el estilo de la sección 3 («persona de la familia»).
+
+**Pruebas añadidas:** ninguna; es un documento.
