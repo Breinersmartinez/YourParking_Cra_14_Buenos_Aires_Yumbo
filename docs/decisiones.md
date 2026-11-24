@@ -141,3 +141,30 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - En el análisis no se nombra el parentesco, para seguir el estilo de la sección 3 («persona de la familia»).
 
 **Pruebas añadidas:** ninguna; es un documento.
+
+### BSM-04 · Poda de I0 (2026-11-24)
+
+**Decidido por el dueño en la entrevista (2026-11-23), en el análisis v0.28 como D44**
+- (1) Tarifas, suscripciones, vehículos y usuarios se quedan hasta que su incremento los reemplace.
+- (2) Tickets y pagos salen con los niveles, las zonas y los espacios. Cambia la primera respuesta, que los conservaba: el inventario mostró que `Ticket` depende de `Space` y `Payment` de `Ticket`.
+- (3) Quitar las variables de correo y de Mercado Pago de los workflows va en la poda, con aprobación.
+- (4) Hasta I2, la raíz muestra un aviso de una frase y el botón «Ingresar».
+
+**Decidido por la IA, pendiente de confirmar** (cada una en su línea de la spec)
+- E1: la etiqueta `legacy-generic` va sobre el último commit de `develop` anterior a la poda, y su push se aprueba.
+- E2: spec, plan y código van en `chore/BSM_04_PODA`, con un solo PR.
+- E3: `SecurityConfig` solo pierde `/actuator/prometheus`; el resto de RNF-19 queda para I1.
+- E4: el correo de bienvenida al registrarse sale sin reemplazo.
+- E5: `docs/METRICAS.md` pasa a `docs/legado/`.
+- E6: en los demás documentos solo se quitan las secciones de lo que salió, sin reescribir el resto.
+- E7: el texto del aviso es «Parqueadero de motos. Muy pronto, más información.».
+- Sin número E, porque se deducen del análisis y de `AGENTS.md`: el portal de clientes (`client-layout`, `client-dashboard` y `chatbot`) sale, porque el portal y el chatbot están fuera de la v1 (análisis, sección 10); `RateService.calculateCost` se queda, porque lo usa el endpoint de tarifas.
+
+**Incoherencias encontradas**
+- El borrador de la spec decía que la poda no tocaba la base como propuesta propia. Con el PR #47, D43(8) y D43(9) ya lo deciden, así que la spec cita esas decisiones y las propuestas quedaron en E1 a E7.
+- La primera búsqueda de CA5 con `-i` daba por buena la clase de Tailwind `space-y-5` como si fuera `Space`. Los nombres de clase van ahora en una búsqueda sin `-i`.
+
+**Pasos manuales**
+- Validación 1: pendiente, en una sesión nueva.
+
+**Pruebas añadidas:** ninguna; es un documento.
