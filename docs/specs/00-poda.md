@@ -1,6 +1,6 @@
 # Poda de I0: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.4 · 2026-11-24 · spec de I0 · rama `chore/BSM_04_PODA` · corrige la validación 3; sin propuestas pendientes
+**Estado:** borrador v0.5 · 2026-11-24 · spec de I0 · rama `chore/BSM_04_PODA` · corrige la validación 4; sin propuestas pendientes
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31, [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22, [`00-arquitectura.md`](./00-arquitectura.md) v0.4 y [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3.
 
 ## 1. Resumen
@@ -91,9 +91,11 @@ grep -rnoiE 'mercado|meli\.|ACCESS_TOKEN|USER_NAME_MAIL|APP_PASSWORD|spring\.mai
   backend/src frontend/src .github docker-compose.yml Makefile backend/pom.xml .env.example run.sh
 grep -rnoE 'Reservation|Incident|Ticket|Payment|AdminDashboard|ClientDashboard|\b(Space|Level|Zone)s?\b|(Space|Level|Zone)s?[A-Z][A-Za-z]*|/(espacios|niveles|tickets|reservas|incidentes|pagos)\b' \
   backend/src frontend/src .github docker-compose.yml Makefile backend/pom.xml .env.example run.sh | grep -v 'ZoneChangeDetection'
-grep -rnoE 'StatCard|SpinnerComponent|formatDuration|SubscriptionType|register\(|getVehiclesByOwner|getSubscriptionsByUser|createSubscription|changeSubscriptionState|getEmail\(|getFirstName|getUserIdCard|setUserIdCard|Nuevo usuario' frontend/src
+grep -rnoE 'StatCard|SpinnerComponent|formatDuration|SubscriptionType|register\(|getVehiclesByOwner|getSubscriptionsByUser|createSubscription|changeSubscriptionState|getEmail\(|getUserIdCard|setUserIdCard|Nuevo usuario' frontend/src
 for d in backend/src/main/java/com/example/parking_management/TestRest keycloak metrics; do test -e "$d" && echo "sigue: $d"; done
-for f in frontend/public/assets/*; do grep -rqF "$(basename "$f")" frontend/src || echo "sin uso: $f"; done
+grep -nE 'openCreate|Usuario creado' frontend/src/app/pages/users/users.component.ts
+grep -n 'getUserMe' frontend/src/app/auth/login/login.component.ts
+for f in frontend/public/assets/*; do grep -rqF -- "$(basename "$f")" frontend/src || echo "sin uso: $f"; done
 ```
 
 ## 7. Decisiones

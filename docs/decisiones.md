@@ -282,4 +282,12 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - El error de `getFirstName` va como reserva y no como fallo de CA2: no contradice el análisis, el plan, las specs ni `AGENTS.md`, sino el código.
 - El bloque de CA5 se copió de la spec a un archivo del espacio temporal de la sesión y se corrió sin cambios. Los límites de las comprobaciones de `assets/` se probaron en un árbol de prueba creado ahí, sin tocar el repositorio.
 
+**Qué cambió en la v0.5** (corrige las reservas de la validación 4)
+- `getFirstName` sale de la tercera búsqueda de CA5: lo usa `getFullName`, que muestra el nombre en el menú de `/admin`, y quitarlo rompería el build. El error venía de la validación 3 y la v0.4 lo heredó.
+- CA5 nombra lo que deja sin uso quitar el botón (D44(8)) y `setUserIdCard`: `openCreate` y el mensaje «Usuario creado» en `users.component.ts`, y la llamada a `getUserMe` en el login. Se buscan solo en esos dos archivos: `openCreate` existe también en tarifas y vehículos, que se quedan, y el método `getUserMe` lo sigue usando la página de usuarios.
+- La comprobación de `assets/` usa `grep -rqF --`, para que un nombre que empiece con `-` no se lea como opción.
+- Los otros dos límites que señaló la validación 4 (subcadenas y subcarpetas de `assets/`) quedan como comprobación del plan.
+- Sin cambios fuera del bloque de código: sigue en 895 palabras con la regla de D40. Probado en `bash` y `zsh`, con el mismo resultado.
+- Siguiente tramo: planear, como indicó la validación 4. La v0.5 solo aplica las correcciones que esa validación escribió.
+
 **Pruebas añadidas:** ninguna; es un documento.
