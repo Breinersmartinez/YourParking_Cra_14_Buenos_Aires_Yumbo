@@ -1,0 +1,85 @@
+# Plan de la poda de I0
+
+**Estado:** v0.1 · 2026-11-24 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · sin ejecutar
+**Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
+
+Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
+
+## Supuestos que este plan da por ciertos
+
+- `d3fdc76` es el último commit de `develop` anterior a la poda y el merge-base de la rama. Si `develop` avanzó, el paso 2 se detiene.
+- Nada del backend que se queda importa algo que sale, salvo el correo de `AuthService` (validaciones 2 y 3).
+- Probar el registro necesita la API corriendo contra la base local de Docker, nunca contra Neon (plan, 2: entorno seguro). La IA no lee `.env`, así que no puede saber a qué base apunta: lo confirma el dueño (pregunta 1).
+- La línea base de abajo es la del commit `fe21944`. El paso 1 la vuelve a medir; si cambia, se explica antes de seguir.
+
+## Línea base (2026-11-24, commit `fe21944`, medida al escribir el plan)
+
+| Comando | Resultado |
+|---|---|
+| `./mvnw -B verify` | BUILD SUCCESS; 1 prueba (`contextLoads`), 0 fallos; 0 líneas `[WARNING]`; jar de 71.501.894 bytes |
+| `npm run lint` | 0 errores y 22 avisos (12 corregibles con `--fix`) en 18 archivos |
+| `npm run build` | sin errores; inicial 543,37 kB (120,29 kB transferidos); 1 aviso de presupuesto (500 kB, excedido en 43,37 kB); `dist/` de 67 MB |
+| Bloque de CA5, en zsh y en bash | 1383 líneas en las dos y ningún error. Por comando del bloque, del 1.º al 7.º: 222, 1106, 37, 3, 3, 1 y 11 |
+| Comprobación de `assets/` por ruta (abajo) | 11 archivos sin uso, los mismos que el 7.º comando del bloque |
+
+Comprobación de `assets/` que pidió la validación 4. Busca la ruta completa (`assets/…`), así que no se engaña con subcadenas (`logo.png` contra `google-logo.png`), y revisa cada archivo de las subcarpetas. Probada en zsh y bash con espacios, «ñ» y nombres que empiezan con `-`:
+
+```sh
+find frontend/public/assets -type f -print | while IFS= read -r f; do
+  grep -rqF -- "${f#frontend/public/}" frontend/src || echo "sin uso: $f"
+done
+```
+
+## Pasos
+
+| # | Paso | Qué produce | Qué se mira al terminarlo | Aprobación del dueño |
+|---|------|-------------|---------------------------|----------------------|
+| 1 | Medir el punto de partida sin cambiar nada: correr los tres comandos, el bloque de CA5, la comprobación de `assets/` y `git merge-base HEAD origin/develop` | Las cifras de la línea base en `docs/decisiones.md` | Las mismas cifras de la tabla, o la diferencia explicada; merge-base `d3fdc76`; `git status --short` vacío. Si algo está en rojo, el plan se detiene y se pregunta | Ninguna |
+| 2 | Crear la etiqueta `legacy-generic` sobre `d3fdc76` y subirla (D7, D45(1)) | La etiqueta en `origin` | CA6: `git ls-remote --tags origin 'legacy-generic*'` muestra `d3fdc76…`, directo o en la línea `^{}` | `git push` de la etiqueta |
+| 3 | Quitar del backend lo que sale: niveles, zonas, espacios, reservas, incidentes, tickets, pagos, Mercado Pago, `MailConfig`, el correo de `AuthService` (D45(4)), `TestRest/`, `applicationPropiertires.md`, sus propiedades en `main` y `test`, y las dependencias `sdk-java` con su exclusión, `starter-mail`, `micrometer-registry-prometheus` y `data-jdbc` (4.1) | Backend sin esas piezas | CA4 en verde; los comandos 1.º y 2.º del bloque sin resultados en `backend/`, salvo `SecurityConfig` y `application.properties` (paso 4); `test -e` de `TestRest` falso | Borrar archivos y quitar dependencias del `pom.xml` |
+| 4 | Cerrar el registro y la ruta de prometheus (4.2): leer RNF-13 a RNF-19; con la API aún abierta, crear en la base local dos usuarios de prueba con datos ficticios y pasar uno a `ADMIN` con `make db-shell` (D44(7)); después, escribir la regla de `/api/auth/register` antes de los dos `permitAll` de `/api/auth/**`, quitar `/actuator/prometheus` y dejar de exponer y exportar `prometheus` | `SecurityConfig` y `application.properties` cambiados | CA4 en verde y, con `curl` contra la API local: el `ADMIN` registra (2xx); sin token, y con el token del otro usuario, se rechaza (no 2xx) y el usuario no aparece en `GET /api/users`; `/actuator/health` responde 200 y `/actuator/prometheus` no. Sin pruebas ni dependencias nuevas (RNF-26) | Ninguna en AGENTS.md; la base local la levanta el dueño (pregunta 1) |
+| 5 | Quitar del frontend lo que sale: páginas, rutas, menús e íconos de lo que sale, portal, `/signup` y su enlace, `admin-dashboard` (con `/admin` abriendo clientes, D44(6)), el botón «Nuevo usuario» (D44(8)), lo que queda sin uso (3.º comando del bloque, `openCreate`, «Usuario creado» y `getUserMe` del login), estados de `badge`, tipos de `core/`, métodos de `api.service.ts`, el resto de `landing/` y `landing-data.ts`, y las imágenes sin uso; la raíz queda en el aviso de D45(7) y «Ingresar» | Frontend podado | CA4 en verde; los comandos 1.º, 2.º, 3.º, 5.º, 6.º y 7.º del bloque sin resultados en `frontend/`; la comprobación de `assets/` por ruta sin resultados | Borrar archivos |
+| 6 | Quitar lo que sale de compose, `.env.example` (por nombre de variable, sin leer valores), `run.sh` y `Makefile`; borrar `metrics/` y `keycloak/`; quitar las tres variables de `deploy.yml` y `deploy-stack.yml` (D44(3)); mover `docs/ARQUITECTURA.md` y `docs/METRICAS.md` a `docs/legado/`, ajustar sus enlaces y quitar de los demás documentos las secciones de lo que salió (D39(9), D45(5), D45(6)) | Infraestructura y documentos sin lo que sale | CA4 en verde; `docker compose config -q` sale con 0 (no imprime valores); `bash -n run.sh` sale con 0; `make help` funciona; el bloque entero solo deja `.github/labeler.yml:27` (D45(8)); CA8 | Tocar `.github/workflows/` y borrar `metrics/` y `keycloak/`; mover documentos, según la pregunta 3 |
+| 7 | Comprobar CA4 a CA9 uno por uno y proponer el PR a `develop` | El informe de CA4 a CA9 en el PR y en `docs/decisiones.md` | CA4: los tres comandos en verde, comparados con la línea base. CA5: el bloque y la comprobación de `assets/` por ruta, cada resultado que quede justificado en el PR. CA6: como en el paso 2. CA7: raíz a 360 px y en escritorio (pregunta 6) y `grep -rnE 'href="#' frontend/src/app/landing` vacío. CA8: los dos archivos en `docs/legado/` y ningún enlace `](…ARQUITECTURA.md)` ni `](…METRICAS.md)` fuera de `legado`. CA9: la búsqueda de RNF-28 sobre `git diff --name-only d3fdc76...HEAD` (pregunta 7) | `git push` de la rama |
+
+## El paso más riesgoso
+
+El paso 4. Es el único que cambia la seguridad de producción, y un error no rompe el build: si la regla queda después del primer `permitAll`, el registro sigue abierto y CA4 sale en verde igual. Por eso se comprueba con `curl` en los tres casos, no con el build.
+
+Además, para probarlo hace falta la API corriendo, y si corre contra Neon crearía usuarios en producción. Los usuarios de prueba se crean antes de escribir la regla: después, el primer `ADMIN` solo se crea a mano en la base.
+
+Si algún caso falla, el cambio de `SecurityConfig` se revierte antes del commit y se pregunta.
+
+## Dónde se puede caer
+
+| Paso | Qué puede salir mal | Cómo se nota |
+|------|---------------------|--------------|
+| 2 | `develop` avanzó o la etiqueta ya existe | El merge-base no es `d3fdc76`, o `git tag` falla |
+| 3 | Algo que se queda usa algo que sale (por ejemplo, el constructor de `AuthService` con `JavaMailSender`) | `verify` falla en compilación o en `contextLoads` |
+| 4 | La regla queda en el lugar equivocado o se crean usuarios en la base que no es | El caso «sin token» da 2xx; o el dueño no confirmó la base local |
+| 5 | La raíz queda en blanco o `/admin` no abre clientes; se borra algo que se usa | `npm run build` falla, o CA7 lo muestra |
+| 6 | Un `heredoc` de `deploy-stack.yml` queda mal cerrado; el compose deja de ser válido | El diff del workflow lo muestra; `docker compose config -q` sale con error |
+| 7 | Quedan resultados sin razón en CA5 o en la búsqueda de RNF-28 | El informe no puede justificarlos: se vuelve al paso que los dejó |
+
+## Preguntas para el dueño (no se deciden en el plan)
+
+1. Para los pasos 4 y 7, ¿levanta usted la base y la API locales (`make up SVC=db` y la API) y confirma que no apuntan a Neon? La IA no lee `.env`.
+2. «Cada borrado se aprueba aparte» (4.1): ¿una aprobación por la lista de borrados de cada paso, o una por archivo?
+3. ¿Mover un documento a `docs/legado/` con `git mv` cuenta como borrar y pide aprobación?
+4. ¿`README.md`, que está fuera de `docs/`, entra en «los demás documentos» de D45(6)? Hoy nombra Mercado Pago, `metrics/` y las variables de correo.
+5. ¿La etiqueta es ligera o anotada? Con una ligera, CA6 muestra el commit directo.
+6. CA7: ¿lo mira usted en su navegador, o la sesión toma capturas con `google-chrome --headless`, que ya está instalado? `/admin` necesita iniciar sesión.
+7. CA9: el repo no tiene escrita la búsqueda de RNF-28. ¿Sirve esta, con los términos de su criterio? `grep -nE 'TODO|Lorem|John Doe|example\.com|Helper|Utils'` sobre los archivos tocados, más una búsqueda de emojis y de comentarios separadores.
+
+## Después de fusionar (pasos manuales del dueño, fuera de los 7)
+
+- Quitar de Heroku las variables que sobran (`USER_NAME_MAIL`, `APP_PASSWORD` y `ACCESS_TOKEN`) después de desplegar (caso borde; D33).
+- CA10: con el frontend desplegado en Vercel, mirar que la landing no muestre datos inventados.
+- Crear a mano el primer `ADMIN` de la base de producción, si hace falta antes de I1 (D44(7)).
+
+## Qué se entrega al final
+
+- La rama `chore/BSM_04_PODA` con un commit por cada paso de 3 a 6, a nombre del dueño. El paso 2 no hace commit: crea la etiqueta.
+- La etiqueta `legacy-generic` en `origin`.
+- Un PR a `develop` con la plantilla completa y el informe de CA4 a CA9.
+- En `docs/decisiones.md`, bajo BSM-04, por cada paso: la línea base o las cifras del paso, lo que la sesión decidió sola y lo que quedó para el dueño.

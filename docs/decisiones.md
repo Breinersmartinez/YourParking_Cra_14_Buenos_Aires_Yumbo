@@ -290,4 +290,18 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - Sin cambios fuera del bloque de código: sigue en 895 palabras con la regla de D40. Probado en `bash` y `zsh`, con el mismo resultado.
 - Siguiente tramo: planear, como indicó la validación 4. La v0.5 solo aplica las correcciones que esa validación escribió.
 
+**Plan** (2026-11-24, con `planea-trabajo`)
+- El plan está en `docs/specs/00-poda-plan.md` v0.1, sin ejecutar. Tiene 7 pasos: medir el punto de partida; crear la etiqueta; podar el backend; cerrar el registro y prometheus; podar el frontend; podar la infraestructura y los documentos, y comprobar CA4 a CA9. CA10, las variables de Heroku y el primer `ADMIN` de producción quedan como pasos manuales del dueño después de fusionar.
+- El paso más riesgoso es el 4 (`SecurityConfig`): un error no rompe el build, así que se comprueba con `curl` contra la API local en tres casos (el `ADMIN` registra; sin token, y con el token de otro rol, se rechaza).
+- Línea base medida al escribir el plan, sobre el commit `fe21944`: `verify` en verde con 1 prueba y 0 avisos; `lint` con 0 errores y 22 avisos; `build` en verde con 1 aviso de presupuesto (543,37 kB contra 500 kB); el bloque de CA5 da 1383 líneas en zsh y bash, sin errores. El paso 1 la vuelve a medir.
+- Siete preguntas para el dueño, en el plan: (1) quién levanta la base y la API locales y confirma que no apuntan a Neon; (2) si se aprueba una vez la lista de borrados de cada paso o cada archivo; (3) si mover un documento a `legado/` cuenta como borrar; (4) si `README.md` entra en D45(6); (5) etiqueta ligera o anotada; (6) quién mira CA7; (7) el comando de la búsqueda de RNF-28, que el repo no tiene escrito.
+
+**Decidido por la IA en el plan, pendiente de confirmar**
+- La línea base se midió en esta sesión, como permitía el encargo, y quedó en el plan con fecha y commit. Así, el paso 1 tiene contra qué comparar. Para medirla se corrieron `verify`, `lint` y `build`; generan `target/` y `dist/`, que no están versionados, y `git status --short` siguió vacío.
+- La comprobación de `assets/` que pidió la validación 4 busca la ruta completa (`assets/…`) de cada archivo con `find`, en lugar del nombre suelto. Así no se engaña con subcadenas y entra en las subcarpetas. Se probó en zsh y bash, en el repo (11 sin uso, los mismos del bloque) y en un árbol de prueba del espacio temporal, con espacios, «ñ» y un nombre que empieza con `-`.
+- Los usuarios para probar el registro se crean en la base local antes de escribir la regla: uno por la API todavía abierta y otro pasado a `ADMIN` con `make db-shell`, según «el primer `ADMIN` se crea a mano» de D44(7). Después de la regla, crear el primero exigiría poner a mano un hash BCrypt en la base.
+- Las comprobaciones de los pasos usan solo herramientas que ya existen: `curl`, `docker compose config -q`, `bash -n` y `make help`. No se agregan dependencias ni pruebas (RNF-26).
+- El paso 3 quita las dependencias junto con su código, y la propiedad de exportación de prometheus queda para el paso 4, junto a `SecurityConfig`, como la agrupa 4.2 de la spec.
+- Esta sesión hizo las validaciones 2 a 4 y no escribió ninguna versión de la spec.
+
 **Pruebas añadidas:** ninguna; es un documento.
