@@ -96,4 +96,21 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - Se toma como «mecanismo» de CA1 cada paso numerado de 4.2 y 4.5, cada viñeta de la sección 4 y cada caso borde; el diagrama y la tabla de variables no se cuentan aparte porque sus viñetas y su encabezado ya citan.
 - La documentación se consultó con un subagente de lectura web, no con las herramientas de Neon, y sin conectarse a ninguna base.
 
+**Qué cambió en la v0.3** (2026-11-23; sin entrevista, todo sale de D42 y D43)
+- Cada `E(n)` pasa a `D43(n)` con el mismo número; las 17 aparecen en la spec. El resumen cita D43(14), y el encabezado de la tabla de variables, D43(15).
+- 4.2, paso 1, cita D43(16) por el montaje en `docker-entrypoint-initdb.d`. 4.5, paso 3, cita D42(1), D43(1), D43(2) y D43(12). El caso «Volumen de Docker viejo» cita D43(16) y dice por qué: `db/roles.sql` solo corre con el volumen vacío. El caso «Rama de Neon de desarrollo» cita D43(17).
+- D43(1): 4.1 deja `USAGE` en las secuencias sujeto a CA4, y CA4 agrega la prueba en Docker de un `INSERT` de `app` en una columna `IDENTITY` sin ese permiso.
+- D43(2): 4.1 remite a CA5, y CA5 agrega comprobar que la rama de prueba de Neon es PostgreSQL 15 o más.
+- D43(6): sale «un dyno con un pool pequeño no necesita pooler»; 4.4 dice que el pool se fija al medir (D39(6)).
+- Encabezado en v0.3, sin la nota de nombres en propuesta; CA2 y «Depende de» pasan al análisis v0.27; CA3 queda en «Una página (RNF-26)», porque ya no hay propuestas por confirmar; la sección 7 dice «Tomadas: D42 y D43».
+- Mide 898 palabras con la regla de D40 (`wc -w` sin la línea `**Estado:**` ni los bloques de código); el diagrama sigue en 62 columnas.
+- Validación 2: pendiente, en sesión nueva.
+
+**Decidido por la IA en la v0.3, pendiente de confirmar**
+- Para caber en 900 palabras: 4.5, paso 2, ya no enumera vehículos, tarifas, suscripciones y pagos (dice «los `DELETE` físicos que sobreviven»); el caso de Hibernate pierde «Hoy solo `Level`, que sale en la poda»; los dos enlaces a Neon quedan con el rótulo «Neon»; la sección 7 ya no repite que D42(4) corrige D39(4), que sigue en 4.3.
+- 4.5, paso 3, cita como fuente de las pruebas a D42(1) (Docker y rama de Neon como ambientes de desarrollo) y a D43(1), D43(2) y D43(12), que piden cada una una prueba en esos ambientes.
+
+**Incoherencias encontradas en la v0.3**
+- D42(2) en el análisis aún dice que `parqueadero` es «la propuesta E14 de la spec, sin confirmar»; D43(14) ya la confirmó. No se corrigió: no es una cita equivocada, y la regla de la sesión solo deja tocar el análisis para eso. Queda para quien suba la versión del análisis.
+
 **Pruebas añadidas:** ninguna; es un documento.
