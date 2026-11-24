@@ -1,22 +1,26 @@
 # Poda de I0: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.1 · 2026-11-24 · spec de I0 · rama `chore/BSM_04_PODA` · propuestas E1 a E7 sin confirmar
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.28, [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22, [`00-arquitectura.md`](./00-arquitectura.md) v0.4 y [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3.
+**Estado:** borrador v0.2 · 2026-11-24 · spec de I0 · rama `chore/BSM_04_PODA` · corrige la validación 1; propuestas E8 y E9 sin confirmar
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.29, [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22, [`00-arquitectura.md`](./00-arquitectura.md) v0.4 y [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3.
 
 ## 1. Resumen
 
-Quitar lo que no pertenece a la v1, para que solo quede lo que se va a adaptar (D7, D34). Lo que se reemplaza en un incremento posterior se queda hasta entonces, salvo si depende de algo que sale (D44(1), D44(2)).
+Quitar lo que no es de la v1 (D7, D34); lo que se reemplaza después se queda, salvo si depende de algo que sale (D44(1), D44(2)).
 
 ## 2. Objetivos
 
-- **PO1.** Menos código y menos superficie: sin módulos, dependencias ni variables fuera de la v1 (D7; análisis, sección 10).
-- **PO2.** La app arranca, compila y pasa sus pruebas después de cada paso (RNF-09).
-- **PO3.** La landing publicada no muestra nada inventado (RF-36, RNF-21).
-- **PO4.** Lo quitado se recupera con la etiqueta `legacy-generic` (D7).
+- **PO1.** Nada fuera de la v1 (D7; análisis, sección 10).
+- **PO2.** Compila y pasa las pruebas tras cada paso (RNF-09).
+- **PO3.** La landing no muestra nada inventado (RF-36, RNF-21).
+- **PO4.** Lo quitado se recupera con `legacy-generic` (D7).
 
 ## 3. Fuera de alcance
 
-Esquemas, roles, Flyway, `db/parking_management.sql` y las tablas viejas: plan de esquemas (D43(8), D43(9)). Seguridad de I1 (RNF-13 a RNF-19), salvo la ruta de prometheus (E3). Diseño y datos reales de la landing (I2; RF-36, RF-37). Reemplazar tarifas, suscripciones, vehículos y usuarios (I3, I4). La prueba de carga del contexto, las pruebas de skills y la licencia (otras piezas de I0; plan, sección 5).
+- La base, Flyway y `db/parking_management.sql`: plan de esquemas (D43(8), D43(9)).
+- Seguridad de I1, salvo la ruta de prometheus (RNF-13 a RNF-19; D45(3)), y el alta de usuarios con permiso (RF-24, RF-33; D44(5), E8).
+- La landing real (I2; RF-36, RF-37) y los reemplazos de I3 e I4.
+- El alcance `metrics` de etiquetas y plantilla de PR: cambio de CI aparte (D37, E9).
+- Contexto, skills y licencia: otras piezas de I0 (plan, sección 5).
 
 ## 4. Diseño
 
@@ -25,57 +29,67 @@ Esquemas, roles, Flyway, `db/parking_management.sql` y las tablas viejas: plan d
 | Pieza | Decisión | Por qué |
 |-------|----------|---------|
 | Niveles, zonas y espacios (`Level`, `Zone`, `Space`) | Sale | Patio sin espacios asignados (análisis, sección 5) |
-| Reservas e incidentes | Sale | Fuera de la v1 (análisis, sección 10) |
+| Reservas e incidentes | Sale | Análisis, sección 10 |
 | `Ticket` y `Payment` | Sale | Dependen de `Space`; los reemplazan `Visita` (I7) y `Pago` (I4) (D44(2)) |
 | Mercado Pago: clases, DTO de `paymentsDTO`, `sdk-java` con su exclusión, propiedades | Sale | D33 |
-| Correo: `MailConfig`, `starter-mail`, el envío en `AuthService`, propiedades | Sale | Análisis, sección 10; D39(13); E4 |
-| Prometheus y Grafana: `micrometer-registry-prometheus`, `metrics/`, servicios y volúmenes del compose, objetivos del `Makefile` | Sale | D39(10) |
+| Correo: `MailConfig`, `starter-mail`, el envío en `AuthService`, propiedades | Sale | Análisis, sección 10; D39(13); D45(4) |
+| Sus variables en el compose, `.env.example` y `run.sh`, y `applicationPropiertires.md` | Sale | D33; análisis, sección 10 |
+| Prometheus y Grafana: `micrometer-registry-prometheus`, `metrics/`, servicios y volúmenes del compose, objetivos del `Makefile` | Sale | Análisis, sección 5; D39(10) |
 | `spring-boot-starter-data-jdbc` | Sale | D39(12) |
 | `TestRest/` y `keycloak/` | Sale | D39(11), D20 |
-| Portal de clientes: `client-layout`, `client-dashboard` y `chatbot` | Sale | Portal y chatbot fuera de la v1 (análisis, sección 10; D8) |
-| Páginas de espacios, niveles, tickets, reservas, incidentes y pagos, con rutas, menús, íconos, tipos de `core/models.ts` y `enums.ts` y métodos de `api.service.ts` | Sale | Siguen a su módulo del backend |
+| Portal de clientes: `client-layout`, `client-dashboard` y `chatbot` | Sale | Análisis, sección 10; D8 |
+| Página `/signup` y su enlace en el login; el login lleva a todos a `/admin` | Sale | D44(5) |
+| Panel `admin-dashboard`; `/admin` abre la página de clientes | Sale | D44(6) |
+| Páginas de lo que sale, con rutas, menús, íconos, estados de `badge.component.ts`, tipos de `core/` y métodos de `api.service.ts` | Sale | D44(2); análisis, secciones 5 y 10 |
 | `Rate`, `Subscription`, `Vehicle`, `User` y sus páginas | Se queda | Hasta su reemplazo en I3 e I4 (D44(1)) |
 
 Cada borrado se aprueba aparte (AGENTS.md).
 
 ### 4.2 Lo que cambia sin salir
 
-- `AuthService` registra igual, sin correo de bienvenida (E4).
-- `SecurityConfig` solo pierde `/actuator/prometheus`, y `application.properties` deja de exponer `prometheus` (E3).
-- Los workflows `deploy.yml` y `deploy-stack.yml` pierden `USER_NAME_MAIL`, `APP_PASSWORD` y `ACCESS_TOKEN`, con aprobación (D44(3)).
-- La raíz del sitio muestra un aviso de una frase y el botón «Ingresar», que lleva a `/login`; sin precios, contacto, testimonios, funciones ni animación (D44(4), E7; Anexo C). Salen `landing-data.ts` y las secciones de funciones, tarifas, testimonios y flujo.
-- Documentos: `docs/ARQUITECTURA.md` pasa a `docs/legado/` con sus 3 enlaces (D39(9)); `docs/METRICAS.md` también (E5). En los demás se quitan las secciones de lo que salió, sin reescribir el resto (E6).
+- `AuthService` registra igual, sin correo de bienvenida (D45(4)).
+- `SecurityConfig` solo pierde `/actuator/prometheus`, y `application.properties` deja de exponer `prometheus` (D45(3)).
+- `deploy.yml` y `deploy-stack.yml` pierden `USER_NAME_MAIL`, `APP_PASSWORD` y `ACCESS_TOKEN`, con aprobación (D44(3)).
+- La raíz queda en un aviso y el botón «Ingresar» hacia `/login` (D44(4), D45(7)), sin animación hasta I2 (plan, sección 5; Anexo C). Sale el resto de `landing/` y `landing-data.ts` (D44(4)).
+- `docs/ARQUITECTURA.md` (con sus 3 enlaces) y `docs/METRICAS.md` pasan a `docs/legado/` (D39(9), D45(5)); en los demás docs se quitan las secciones de lo que salió (D45(6)).
 
 ### 4.3 Antes de borrar
 
-La etiqueta `legacy-generic` se crea sobre el último commit de `develop` anterior a la poda y se sube con aprobación (D7, E1). Spec, plan y código van en `chore/BSM_04_PODA` y un solo PR (D37, E2).
+`legacy-generic` va sobre el último commit de `develop` anterior a la poda y se sube con aprobación (D7, D45(1)); todo va en `chore/BSM_04_PODA` y un PR (D37, D45(2)).
 
 ## 5. Casos borde
 
-- **Algo que se queda usa algo que sale:** se detiene el paso y se pregunta, como con `Ticket` (D44(2)).
-- **`RateService.calculateCost` queda sin `Ticket`:** se queda, porque lo usa el endpoint de tarifas hasta I3 (D44(1)).
-- **Una URL vieja del frontend** (`/admin/espacios`, `/portal`): la regla `**` la lleva a la raíz.
-- **Tablas sin entidad en Docker o Neon:** quedan hasta el plan de esquemas; hoy Hibernate no valida el esquema (D43(8)).
-- **Variables que sobran en Heroku** (`ACCESS_TOKEN`, correo): las quita el dueño a mano después de desplegar (D44(3)).
+- **Algo que se queda usa algo que sale:** el paso se detiene y se pregunta (D44(2)).
+- **`RateService.calculateCost` sin `Ticket`:** se queda, porque lo usa el endpoint de tarifas (D44(1)).
+- **URL vieja** (`/admin/espacios`, `/portal`, `/signup`): la regla `**` existente la lleva a la raíz, sin código nuevo (RNF-26).
+- **Registro abierto en la API:** sin página, sigue hasta que I1 lo cambie por el alta con permiso (D44(5), E8).
+- **Tablas sin entidad:** quedan hasta el plan de esquemas; Hibernate aún no valida (D43(8)).
+- **Variables que sobran en Heroku:** las quita el dueño a mano después de desplegar (D33; análisis, sección 10).
 
 ## 6. Criterios de aceptación (sí o no)
 
 En este documento:
 
 - **CA1.** Cada pieza, cambio y caso borde cita su requisito, decisión o propuesta.
-- **CA2.** No contradice el análisis v0.28, el plan v0.22, `00-arquitectura.md`, `00-esquemas-bd.md` ni `AGENTS.md`.
-- **CA3.** Una página (RNF-26; D38, D40); cada E(n) se confirma o descarta antes de programar.
+- **CA2.** No contradice el análisis v0.29, el plan v0.22, las dos specs de I0 ni `AGENTS.md`.
+- **CA3.** Una página (RNF-26; D38, D40); E8 y E9 se confirman o descartan antes de programar.
 
 Al programar:
 
 - **CA4.** `./mvnw -B verify`, `npm run lint` y `npm run build` en verde al cerrar cada paso.
-- **CA5.** Sobre `backend/src`, `frontend/src`, `.github`, `docker-compose.yml`, `Makefile` y `backend/pom.xml`, `grep -rniE 'mercado|meli\.|ACCESS_TOKEN|spring\.mail|JavaMailSender|prometheus|grafana|keycloak|chatbot'` y `grep -rnE 'Reservation|Incident|Ticket|Payment|\bSpace\b|\bLevel\b|\bZone\b'` no devuelven nada sin justificar en el PR.
+- **CA5.** Las búsquedas de abajo no devuelven nada sin justificar en el PR.
 - **CA6.** `git ls-remote --tags origin legacy-generic` apunta al commit de 4.3.
-- **CA7.** A 360 px y en escritorio, la raíz muestra solo la frase y «Ingresar»; no existe `landing-data.ts` ni hay enlaces `#` en `frontend/src/app/landing/`.
+- **CA7.** A 360 px y en escritorio, la raíz muestra solo el aviso y «Ingresar», y `/admin` abre clientes; sin enlaces `#` en `landing/`.
 - **CA8.** `docs/ARQUITECTURA.md` y `docs/METRICAS.md` están en `docs/legado/` y ningún enlace apunta a su ruta vieja.
-- **CA9.** La búsqueda de RNF-28 en los archivos tocados no deja resultados sin justificar (plan, sección 5).
-- **CA10.** Desplegada, la landing ya no muestra datos inventados (plan, sección 5).
+- **CA9.** La búsqueda de RNF-28 en los archivos tocados queda justificada (plan, sección 5).
+- **CA10.** Desplegada, la landing no muestra datos inventados (plan, sección 5).
+
+```sh
+R="backend/src frontend/src .github docker-compose.yml Makefile backend/pom.xml .env.example run.sh"
+grep -rniE 'mercado|meli\.|ACCESS_TOKEN|USER_NAME_MAIL|APP_PASSWORD|spring\.mail|JavaMailSender|prometheus|grafana|keycloak|chatbot|portal|signup|landing-data' $R
+grep -rnE 'Reservation|Incident|Ticket|Payment|\b(Space|Level|Zone)s?\b|(Space|Level|Zone)s?[A-Z]|/(espacios|niveles|tickets|reservas|incidentes|pagos)\b' $R | grep -v 'provideZoneChangeDetection'
+```
 
 ## 7. Decisiones
 
-Tomadas: D7, D8, D20, D33, D34, D37, D39(9) a D39(13), D43(8), D43(9) y D44, del dueño (2026-11-23). Propuestas de la IA sin confirmar: E1 a E7, cada una en su línea; E7 es el texto del aviso: «Parqueadero de motos. Muy pronto, más información.».
+Tomadas: D7, D8, D20, D33, D34, D37, D39, D43, D44 y D45. Sin confirmar: E8 (el registro de la API sigue hasta I1) y E9 (`metrics` se cambia con CI).

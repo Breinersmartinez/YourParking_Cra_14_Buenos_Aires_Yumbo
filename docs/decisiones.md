@@ -150,7 +150,7 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - (3) Quitar las variables de correo y de Mercado Pago de los workflows va en la poda, con aprobación.
 - (4) Hasta I2, la raíz muestra un aviso de una frase y el botón «Ingresar».
 
-**Decidido por la IA, pendiente de confirmar** (cada una en su línea de la spec)
+**Decidido por la IA y confirmado por el dueño el 2026-11-24, después de la validación 1** (en el análisis v0.29 como D45(1) a D45(7), con el mismo número)
 - E1: la etiqueta `legacy-generic` va sobre el último commit de `develop` anterior a la poda, y su push se aprueba.
 - E2: spec, plan y código van en `chore/BSM_04_PODA`, con un solo PR.
 - E3: `SecurityConfig` solo pierde `/actuator/prometheus`; el resto de RNF-19 queda para I1.
@@ -183,5 +183,23 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - De `.env.example` solo se leyeron los nombres de las variables; no se abrieron `.env`, `backend/.env`, `backend/parking-management-api.env` ni `data/`.
 - Los números de WhatsApp escritos en el código no se copian aquí: no se sabe si son reales.
 - La simulación de CA5 se hizo con un script en el espacio temporal de la sesión, fuera del repositorio.
+
+**Decidido por el dueño después de la validación 1 (2026-11-24), en el análisis v0.29 como D44(5) y D44(6)**
+- (5) Crear usuarios lo hace el `ADMIN` o el rol con permiso de crear en el módulo usuarios (RF-33): la página `/signup` sale y el login lleva a todos a `/admin`.
+- (6) El panel `admin-dashboard` sale y `/admin` abre la página de clientes hasta el cuaderno digital de I4.
+
+**Decidido por la IA en la v0.2, pendiente de confirmar**
+- E8: el registro de la API (`POST /api/auth/register`) sigue hasta I1. A la pregunta de si se quitaba, el dueño respondió con el principio de D44(5) y no eligió ninguna opción. La IA lo leyó así: hoy es la única forma de crear usuarios, y convertirlo en un alta con permiso necesita el punto de verificación de I1, leer RNF-13 a RNF-19 antes de tocar `SecurityConfig` y decidir cómo nace el primer `ADMIN`. Mientras tanto sigue abierto, como hoy.
+- E9: el alcance `metrics` de `labeler.yml`, `pr-hygiene.yml` y la plantilla de PR queda fuera, como cambio de CI aparte (D37).
+- `navbar`, `footer` y `hero` salen con el resto de `landing/` porque la raíz queda solo en el aviso (D44(4)). Con ellos salen los números de WhatsApp escritos en el código, sin copiarlos a ningún documento.
+
+**Qué cambió en la v0.2** (corrige la validación 1)
+- CA1: citan la fila de páginas del frontend (D44(2); análisis, secciones 5 y 10) y el caso de la URL vieja (RNF-26).
+- CA2: Prometheus y Grafana citan también la sección 5 del análisis; las variables de Heroku citan D33 y la sección 10, no D44(3); «sin animación» cita el plan (I2) y el Anexo C, no la propuesta del texto del aviso.
+- Se agregaron los seis hallazgos: `admin-dashboard` (D44(6)), `/signup` y el login (D44(5)), `navbar`, `footer` y `hero` (D44(4)), `badge.component.ts`, las variables en el compose, `.env.example`, `run.sh` y `applicationPropiertires.md`, y el alcance `metrics` (E9).
+- CA5 pasa a dos búsquedas en un bloque de código: suma `USER_NAME_MAIL`, `APP_PASSWORD`, plurales y compuestos (`Spaces`, `LevelsZones`), rutas en español, `portal`, `signup`, `landing-data`, `.env.example` y `run.sh`, y excluye `provideZoneChangeDetection` de Angular. No suma `metrics`, para no chocar con D45(3).
+- Simulada sobre lo que se queda, CA5 no devuelve nada fuera de los archivos que la poda cambia.
+- Mide 887 palabras con la regla de D40; la v0.1 medía 895.
+- Validación 2: pendiente, en una sesión nueva.
 
 **Pruebas añadidas:** ninguna; es un documento.
