@@ -1,6 +1,6 @@
 # YourParking — Community Edition
 
-Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST** (Spring Boot) y una **aplicación web** (Angular 19) con una interfaz de administración completa y un portal para clientes.
+Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST** (Spring Boot) y una **aplicación web** (Angular 19) con una interfaz de administración completa.
 
 <a href="#">
   <img alt="Spring Boot" src="https://img.shields.io/badge/Spring%20Boot-3.5.15-6DB33F?logo=spring&logoColor=white" />
@@ -16,12 +16,9 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
 ##  Características
 
 - **Autenticación y roles**: Spring Security + JWT con roles (`ADMIN`, `OPERATOR`, `SUPERVISOR`, `VIGILANTE`, `USER`). Contraseñas cifradas con BCrypt.
-- **Gestión del parqueadero**: niveles, zonas, espacios, vehículos, tickets de entrada/salida, reservas e incidentes.
+- **Gestión del parqueadero**: vehículos.
 - **Facturación y tarifas**: precios configurables por tipo de vehículo y período, con cálculo automático.
-- **Pagos**: seguimiento con varios métodos e integración con **Mercado Pago**.
-- **Panel de administración**: dashboard con estadísticas en tiempo real y CRUD completo de todas las entidades.
-- **Portal del cliente**: vehículos, reservas y suscripciones.
-- **Asistente virtual**: ChatBot integrado (requiere `breinLogicUrl`).
+- **Panel de administración**: CRUD completo de todas las entidades.
 - **Documentación**: Swagger UI automática y API REST completa.
 
 ---
@@ -33,7 +30,6 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
 ├── backend/       # API Spring Boot (Java 17, Maven)
 ├── frontend/      # SPA Angular 19 + Tailwind CSS (servida por Nginx)
 ├── db/            # Esquema SQL de referencia
-├── metrics/       # Prometheus + Grafana
 ├── scripts/       # Despliegue y preparación de release
 ├── docs/          # Documentación (índice en docs/README.md)
 ├── run.sh         # Arranque local en frío
@@ -46,9 +42,9 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
 
 El índice canónico está en [`docs/README.md`](./docs/README.md). Accesos directos:
 
-- **Arquitectura y desarrollo:** [ARQUITECTURA](./docs/ARQUITECTURA.md) · [BACKEND](./docs/BACKEND.md) · [FRONTEND](./docs/FRONTEND.md) · [API](./docs/API.md)
+- **Arquitectura y desarrollo:** [ARQUITECTURA](./docs/specs/00-arquitectura.md) · [BACKEND](./docs/BACKEND.md) · [FRONTEND](./docs/FRONTEND.md) · [API](./docs/API.md)
 - **Datos y dominio:** [DICCIONARIO_DATOS](./docs/DICCIONARIO_DATOS.md) · [MODELO_DOMINIO](./docs/MODELO_DOMINIO.md)
-- **Operación:** [DEPLOYMENT](./docs/DEPLOYMENT.md) · [METRICAS](./docs/METRICAS.md)
+- **Operación:** [DEPLOYMENT](./docs/DEPLOYMENT.md)
 - **Contribución y seguridad:** [CONTRIBUTING](./CONTRIBUTING.md) · [SECURITY](./SECURITY.md)
 
 ---
@@ -102,8 +98,6 @@ npm start
 | `USER_NAME` | Usuario de la base de datos |
 | `PASSWORD_DB` | Contraseña de la base de datos |
 | `TOKEN_JWT` | Clave secreta para firmar JWT |
-| `USER_NAME_MAIL` / `APP_PASSWORD` | Credenciales SMTP (correo) |
-| `ACCESS_TOKEN` | Token de Mercado Pago |
 | `PORT` | Puerto HTTP (default 8080) |
 
 ### Frontend (`docs/FRONTEND.md`)
@@ -111,7 +105,6 @@ npm start
 | Variable | Descripción |
 | -------- | ----------- |
 | `API_URL` | Build-arg del frontend en Docker: URL base de la API (`http://localhost:8080` en local) |
-| `breinLogicUrl` | Endpoint del ChatBot (opcional) |
 
 >  **Seguridad:** las credenciales reales viven en archivos `.env` **ignorados por git**. Nunca las subas al repositorio; si se filtran, rótalas.
 
@@ -131,7 +124,7 @@ El CI [`.github/workflows/docker-image.yml`](./.github/workflows/docker-image.ym
 
 ##  Tecnologías
 
-**Backend:** Spring Boot 3.5.15 · Spring Security + JWT · Spring Data JPA · PostgreSQL · SpringDoc OpenAPI · Lombok · Mercado Pago SDK · JavaMail.
+**Backend:** Spring Boot 3.5.15 · Spring Security + JWT · Spring Data JPA · PostgreSQL · SpringDoc OpenAPI · Lombok.
 
 **Frontend:** Angular 19 · Angular CLI · TypeScript · Tailwind CSS 3 · RxJS · Nginx.
 

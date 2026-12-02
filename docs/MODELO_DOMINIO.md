@@ -28,38 +28,7 @@ Documento conceptual de entidades, relaciones y decisiones de modelado. El esque
 - tipo_vehiculo (auto, moto, camioneta, etc.)
 - año
 
-### 3. **ESPACIO_PARQUEO**
-- id_espacio (PK)
-- numero_espacio
-- id_piso (FK)
-- id_zona (FK)
-- tipo_espacio (estándar, discapacidad, familia, eléctrico)
-- estado (disponible, ocupado, reservado, mantenimiento)
-- dimensiones
-
-### 4. **PISO/NIVEL**
-- id_piso (PK)
-- numero_piso
-- capacidad_total
-- espacios_disponibles
-
-### 5. **ZONA/SECTOR**
-- id_zona (PK)
-- nombre_zona
-- descripción
-- id_piso (FK)
-
-### 6. **REGISTRO_ENTRADA_SALIDA**
-- id_registro (PK)
-- id_vehiculo (FK)
-- id_espacio (FK)
-- fecha_hora_entrada
-- fecha_hora_salida
-- tiempo_total
-- id_operador_entrada (FK)
-- id_operador_salida (FK)
-
-### 7. **TARIFA**
+### 3. **TARIFA**
 - id_tarifa (PK)
 - tipo_vehiculo
 - precio_hora
@@ -69,25 +38,7 @@ Documento conceptual de entidades, relaciones y decisiones de modelado. El esque
 - fecha_vigencia_inicio
 - fecha_vigencia_fin
 
-### 8. **PAGO**
-- id_pago (PK)
-- id_registro (FK)
-- monto_total
-- metodo_pago (efectivo, tarjeta, app, QR)
-- fecha_hora_pago
-- estado_pago (pendiente, pagado, cancelado)
-- referencia_transaccion
-
-### 9. **RESERVA**
-- id_reserva (PK)
-- id_usuario (FK)
-- id_espacio (FK)
-- fecha_hora_inicio
-- fecha_hora_fin
-- estado (pendiente, confirmada, cancelada, cumplida)
-- monto_reserva
-
-### 10. **OPERADOR/EMPLEADO**
+### 4. **OPERADOR/EMPLEADO**
 - id_operador (PK)
 - nombre
 - apellido
@@ -97,7 +48,7 @@ Documento conceptual de entidades, relaciones y decisiones de modelado. El esque
 - turno
 - estado
 
-### 11. **ABONO/MENSUALIDAD**
+### 5. **ABONO/MENSUALIDAD**
 - id_abono (PK)
 - id_usuario (FK)
 - id_vehiculo (FK)
@@ -107,28 +58,10 @@ Documento conceptual de entidades, relaciones y decisiones de modelado. El esque
 - monto
 - estado (activo, vencido, cancelado)
 
-### 12. **INCIDENTE**
-- id_incidente (PK)
-- id_espacio (FK)
-- id_vehiculo (FK)
-- fecha_hora
-- tipo_incidente (daño, robo, accidente, otro)
-- descripción
-- estado (reportado, en_proceso, resuelto)
-
 ## Relaciones principales
 
 - **USUARIO** → **VEHÍCULO** (1:N) - Un usuario puede tener varios vehículos
-- **VEHÍCULO** → **REGISTRO_ENTRADA_SALIDA** (1:N) - Un vehículo tiene múltiples registros
-- **ESPACIO_PARQUEO** → **REGISTRO_ENTRADA_SALIDA** (1:N) - Un espacio tiene múltiples registros de uso
-- **PISO** → **ESPACIO_PARQUEO** (1:N) - Un piso contiene varios espacios
-- **ZONA** → **ESPACIO_PARQUEO** (1:N) - Una zona agrupa varios espacios
-- **REGISTRO_ENTRADA_SALIDA** → **PAGO** (1:1) - Cada registro genera un pago
-- **TARIFA** → **PAGO** (1:N) - Una tarifa se aplica a múltiples pagos
-- **USUARIO** → **RESERVA** (1:N) - Un usuario puede hacer varias reservas
-- **ESPACIO_PARQUEO** → **RESERVA** (1:N) - Un espacio puede ser reservado múltiples veces
 - **USUARIO** → **ABONO** (1:N) - Un usuario puede tener varios abonos
-- **OPERADOR** → **REGISTRO_ENTRADA_SALIDA** (1:N) - Un operador registra múltiples entradas/salidas
 
 
 
@@ -167,7 +100,7 @@ Esto se alinea con el principio de **KISS (Keep It Simple, Stupid)**:
 
 #### Por qué se usa composición
 
-El usuario tiene relaciones con otras entidades como **Vehicle**, **Payment** o **Reservation**.
+El usuario tiene relaciones con otras entidades como **Vehicle**.
 Esto se maneja con **composición**, porque:
 
 * Un usuario posee o está asociado a esos objetos, pero no es un tipo de ellos.
@@ -225,51 +158,13 @@ En resumen, se aplica herencia cuando una clase base comparte estructura y compo
 
 ---
 
-### Herencia en `Payment`
-
-El caso de los pagos también es ideal para herencia, porque hay distintos métodos de pago con atributos específicos.
-
-**Ejemplo:**
-
-```java
-@Entity
-@Inheritance(strategy = InheritanceType.JOINED)
-public abstract class Payment {
-    @Id
-    private Long id;
-    private BigDecimal amount;
-    private LocalDateTime date;
-}
-
-@Entity
-public class CashPayment extends Payment {
-    private String receiptNumber;
-}
-
-@Entity
-public class CardPayment extends Payment {
-    private String cardNumber;
-    private String bankName;
-}
-```
-
-#### Ventajas
-
-* Facilita agregar nuevos tipos de pago sin modificar la clase base.
-* Mejora la extensibilidad del sistema (por ejemplo, se puede agregar `QrPayment` sin afectar las demás clases).
-* Permite manejar todos los pagos con una sola lista (`List<Payment>`), aplicando polimorfismo real.
-
-En este caso, la herencia aporta valor porque existen variaciones reales en la estructura de cada tipo de pago.
-
----
-
 ## Conclusión
 
 | Concepto                           | Aplicación                         | Justificación                                                          | Tipo de relación                 |
 | ---------------------------------- | ---------------------------------- | ---------------------------------------------------------------------- | -------------------------------- |
 | `Enums` (Role, IdentificationType) | En `User`                          | Los valores son fijos y no cambian. Simplifica validaciones.           | Enumeración (constantes)         |
-| **Composición**                    | Entre `User`, `Vehicle`, `Payment` | Representa relaciones del tipo “tiene un”. Favorece bajo acoplamiento. | Asociación / dependencia         |
-| **Herencia**                       | En `Vehicle` y `Payment`           | Permite extender comportamiento común con variaciones específicas.     | Generalización / especialización |
+| **Composición**                    | Entre `User` y `Vehicle`          | Representa relaciones del tipo “tiene un”. Favorece bajo acoplamiento. | Asociación / dependencia         |
+| **Herencia**                       | En `Vehicle`                       | Permite extender comportamiento común con variaciones específicas.     | Generalización / especialización |
 
 ---
 

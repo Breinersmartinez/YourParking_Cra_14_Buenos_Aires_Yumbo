@@ -1,6 +1,6 @@
 # Plan de la poda de I0
 
-**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 5 hechos; con las respuestas del dueño
+**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 6 hechos; con las respuestas del dueño
 **Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
@@ -64,6 +64,9 @@ done
 - [x] 5. Quitar del frontend lo que sale (2026-12-01, sobre `a8a9355`)
   > 39 archivos borrados (21 de código y 18 de `assets/`, 66 MB) y 13 cambiados; la raíz queda en el aviso de D45(7) con «Ingresar», `/admin` redirige a clientes y el login lleva a todos a `/admin`. `lint`: de 22 a 12 avisos, ninguno nuevo; `build`: de 543,37 a 394,31 kB, sin aviso de presupuesto; `dist/` de 67 MB a 528 KB; `verify` en verde.
   > Bloque de CA5: de 624 a 100 líneas (98, 0, 0, 2, 0, 0 y 0), nada en `frontend/`; `assets/` por ruta y `href="#` en `landing/` sin resultados. Lo que queda es del paso 6: el 1.º comando en compose, `.env.example`, `Makefile`, `run.sh` y `.github/`, y el 4.º con `keycloak` y `metrics`.
+- [x] 6. Quitar lo que sale de la infraestructura y los documentos (2026-12-02, sobre `56e2171`)
+  > `metrics/` (7 archivos) y `keycloak/` (vacía) borrados; `ARQUITECTURA.md` y `METRICAS.md` movidos a `docs/legado/` con `git mv`; 16 archivos cambiados (compose, `.env.example`, `run.sh`, `Makefile`, los dos workflows, `breinLogicUrl` de los dos `environments/`, 7 documentos y `CONTRIBUTING.md`). `lint`, `build` (394,29 kB) y `verify` en verde.
+  > El bloque de CA5 deja solo `.github/labeler.yml:27` (D45(8)); `docker compose config -q` sale con 0 sin imprimir nada; `bash -n run.sh` sale con 0; `make help` funciona; CA8: los dos documentos en `docs/legado/` y ningún enlace a la ruta vieja.
 
 ## El paso más riesgoso
 

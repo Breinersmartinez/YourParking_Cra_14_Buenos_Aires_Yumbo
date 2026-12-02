@@ -63,8 +63,6 @@ Definidas en el contenedor (ver `application.properties` y `docs/BACKEND.md`):
 | `USER_NAME` | Usuario de la BD. |
 | `PASSWORD_DB` | Contraseña de la BD. |
 | `TOKEN_JWT` | Clave secreta para firmar JWT. |
-| `USER_NAME_MAIL` / `APP_PASSWORD` | Credenciales SMTP (correo transaccional). |
-| `ACCESS_TOKEN` | Token de Mercado Pago. |
 | `PORT` | Puerto del servidor (default 8080). |
 
 ---
@@ -84,7 +82,6 @@ Variables del frontend: en Angular no hay `.env` en runtime; la URL de la API se
 | -------- | ----------- |
 | `API_URL` | Build-arg del frontend en Docker (producción: apuntar al backend desplegado). |
 | `VITE_API_URL` | Variable de Vercel con la URL del backend (inyectada por `frontend/vercel.json` en el build). |
-| `breinLogicUrl` | Endpoint del ChatBot (opcional, `frontend/src/environments`). |
 
 ---
 
@@ -97,8 +94,6 @@ En la raíz del repo hay un `docker-compose.yml` que levanta **todo el proyecto*
 | `db` | `postgres:17-alpine` (inicializada con `db/parking_management.sql`) | `5432` |
 | `backend` | `backend/Dockerfile` (Spring Boot, Java 17) | `8080` |
 | `frontend` | `frontend/Dockerfile` (Angular 19 servido con Nginx) | `3000` |
-| `prometheus` | `prom/prometheus` | `9090` |
-| `grafana` | `grafana/grafana` | `3001` (admin/admin) |
 
 **Integración con Make:** el `Makefile` automatiza el ciclo de vida de los contenedores.
 
@@ -113,9 +108,6 @@ make ps              # estado de los contenedores
 make down            # detiene (conserva volúmenes)
 make clean           # detiene y borra volúmenes (¡pierde datos!)
 make db-shell        # abre psql en el contenedor de la BD
-
-# Stack de métricas standalone (backend corriendo fuera de contenedores)
-make up-metrics      # solo Prometheus + Grafana
 ```
 
 **Configuración (`docker-compose.yml`):**
@@ -123,7 +115,6 @@ make up-metrics      # solo Prometheus + Grafana
 - Por defecto el stack usa la **PostgreSQL local** del compose (`parking`/`parking123`, BD `parking_management`).
 - Para apuntar a una BD externa (p. ej. Neon) o definir credenciales reales, copia `.env.example` a `.env` en la raíz del repo y ajusta `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`, etc.
 - El frontend se construye con el build-arg `API_URL` (default `http://localhost:8080`); lo cambia la variable `API_URL` del `.env` raíz.
-- Prometheus (config para el stack en red: `metrics/prometheus/prometheus.compose.yml`) hace scraping de `backend:8080/actuator/prometheus`.
 
 ---
 
@@ -162,7 +153,7 @@ Pipelines bajo `.github/workflows/` (puertas obligatorias en ramas estables):
 
 El flujo de despliegue (SSH) espera estos secretos (repo o por entorno):
 
-`DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_GHCR_USER`, `DEPLOY_GHCR_PAT` y opcionalmente `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`, `USER_NAME_MAIL`, `APP_PASSWORD`, `ACCESS_TOKEN`.
+`DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_GHCR_USER`, `DEPLOY_GHCR_PAT` y opcionalmente `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`.
 
 En el servidor se suben `docker-compose.yml` + `docker-compose.prod.yml` (que hace pull de las imágenes GHCR) y un `.env` generado desde los secretos. Luego ejecuta `docker compose ... up -d --no-build`.
 
@@ -286,9 +277,6 @@ heroku config:set \
   USER_NAME='<usuario_db>' \
   PASSWORD_DB='<password_db>' \
   TOKEN_JWT='<clave_256_bits> ' \
-  USER_NAME_MAIL='<correo_remitente>' \
-  APP_PASSWORD='<clave_app_gmail>' \
-  ACCESS_TOKEN='<token_mercado_pago>' \
   --app yourparking-cra14-buenos-aires
 ```
 

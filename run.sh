@@ -453,11 +453,6 @@ apply_local_defaults() {
   export USER_NAME="${USER_NAME:-${POSTGRES_USER:-parking}}"
   export PASSWORD_DB="${PASSWORD_DB:-${POSTGRES_PASSWORD:-parking123}}"
 
-  # Correo y pagos son opcionales, pero Spring exige que el placeholder exista.
-  export USER_NAME_MAIL="${USER_NAME_MAIL:-}"
-  export APP_PASSWORD="${APP_PASSWORD:-}"
-  export ACCESS_TOKEN="${ACCESS_TOKEN:-}"
-
   local placeholder="solo-desarrollo-token-jwt-reemplazar-por-variable-TOKEN_JWT"
   if [[ -z "${TOKEN_JWT:-}" || "${TOKEN_JWT}" == "$placeholder" ]]; then
     local secret_file="$RUN_DIR/jwt.secret"
@@ -742,8 +737,6 @@ cmd_docker() {
   Backend:    http://localhost:${bport}
   Swagger:    http://localhost:${bport}/swagger-ui.html
   Frontend:   http://localhost:${fport}
-  Prometheus: http://localhost:9090
-  Grafana:    http://localhost:3001 (admin/admin)
   Detener:    ./run.sh stop
 EOF
 }

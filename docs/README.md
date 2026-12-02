@@ -13,21 +13,21 @@ YourParking — Community Edition es un monorepo con:
 - **Backend:** API REST con Spring Boot 3.5.15 (Java 17), Spring Security + JWT, Spring Data JPA y
   PostgreSQL.
 - **Frontend:** SPA Angular 19 con Tailwind CSS 3.
-- **Operación:** Docker Compose, GitHub Actions, Prometheus y Grafana.
+- **Operación:** Docker Compose y GitHub Actions.
 
 ## Índice
 
 | Área | Documento | Contenido | Estado |
 | ---- | --------- | --------- | ------ |
-| Visión general | [ARQUITECTURA.md](./ARQUITECTURA.md) | Componentes, stack y flujo de autenticación. | Vigente |
 | Backend | [BACKEND.md](./BACKEND.md) | Estructura, seguridad, configuración y modelo de datos. | Vigente |
 | API | [API.md](./API.md) | Endpoints REST, autenticación y códigos de respuesta. | Vigente |
 | Frontend | [FRONTEND.md](./FRONTEND.md) | Estructura, rutas, servicios y variables de entorno. | Vigente |
 | Datos | [DICCIONARIO_DATOS.md](./DICCIONARIO_DATOS.md) | Tablas, columnas, tipos y relaciones. | Vigente |
 | Dominio | [MODELO_DOMINIO.md](./MODELO_DOMINIO.md) | Entidades, relaciones y decisiones de modelado. | Vigente |
 | Operación | [DEPLOYMENT.md](./DEPLOYMENT.md) | Docker, CI/CD, release y variables de entorno. | Vigente |
-| Observabilidad | [METRICAS.md](./METRICAS.md) | Actuator, Prometheus, Grafana y alertas. | Vigente |
 | Legado | [legado/HELP.md](./legado/HELP.md) | Boilerplate de Spring Initializr; no refleja la versión actual. | Legado |
+| Legado | [legado/ARQUITECTURA.md](./legado/ARQUITECTURA.md) | Componentes, stack y flujo de autenticación. | Legado |
+| Legado | [legado/METRICAS.md](./legado/METRICAS.md) | Actuator, Prometheus, Grafana y alertas. | Legado |
 
 ## Organización
 

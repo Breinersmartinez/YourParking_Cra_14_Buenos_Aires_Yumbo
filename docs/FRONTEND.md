@@ -30,16 +30,16 @@ frontend/
     ├── index.html               # Punto de entrada
     ├── main.ts                  # Bootstrap de la aplicación
     ├── styles.css               # Utilities y componentes CSS (Tailwind)
-    ├── environments/            # Configuración por entorno (apiUrl, breinLogicUrl)
+    ├── environments/            # Configuración por entorno (apiUrl)
     │   ├── environment.ts
     │   └── environment.prod.ts
     └── app/
         ├── app.config.ts        # Providers de la app (router con HashRouter, HTTP)
         ├── app.routes.ts        # Sistema de rutas
-        ├── landing/             # Landing pública (navbar, hero, features, ...)
-        ├── auth/                # login / signup
-        ├── layouts/             # AdminLayoutComponent y ClientLayoutComponent
-        ├── pages/               # Páginas del panel admin y del cliente
+        ├── landing/             # Landing pública
+        ├── auth/                # login
+        ├── layouts/             # AdminLayoutComponent
+        ├── pages/               # Páginas del panel admin
         ├── core/                # Servicios, guards, interceptors, modelos y enums
         │   ├── services/api.service.ts   # Cliente API centralizado
         │   ├── services/auth.service.ts  # Sesión y autenticación
@@ -60,29 +60,20 @@ Usa **HashRouter** (configurado en `app.config.ts` con `withHashLocation()`). El
 | ---- | ---------- | ------ |
 | `/` | `LandingComponent` | Público |
 | `/login` | `LoginComponent` | Público |
-| `/signup` | `SignupComponent` | Público |
-| `/admin` | `AdminLayoutComponent` → `AdminDashboardComponent` | Autenticado |
-| `/admin/espacios` | `SpacesComponent` | Autenticado |
-| `/admin/niveles` | `LevelsZonesComponent` | Autenticado |
-| `/admin/tickets` | `TicketsComponent` | Autenticado |
-| `/admin/reservas` | `ReservationsComponent` | Autenticado |
-| `/admin/incidentes` | `IncidentsComponent` | Autenticado |
+| `/admin` | `AdminLayoutComponent` → redirige a `/admin/clientes` | Autenticado |
 | `/admin/vehiculos` | `VehiclesComponent` | Autenticado |
 | `/admin/clientes` | `UsersComponent` | Autenticado |
 | `/admin/tarifas` | `RatesComponent` | Autenticado |
-| `/admin/pagos` | `PaymentsComponent` | Autenticado |
-| `/portal` | `ClientLayoutComponent` → `ClientDashboardComponent` | Autenticado |
-| `/portal/chatbot` | `ChatbotComponent` | Autenticado |
 | `**` | Redirige a `/` | — |
 
 ---
 
 ## Servicios API
 
-- **`core/services/api.service.ts`**: cliente HTTP centralizado (inyectable) que agrupa los endpoints por dominio (auth, users, levels, zones, spaces, vehicles, tickets, reservations, payments, rates, subscriptions, incidents).
+- **`core/services/api.service.ts`**: cliente HTTP centralizado (inyectable) que agrupa los endpoints por dominio (auth, users, vehicles, rates, subscriptions).
 - **`core/services/auth.interceptor.ts`**: interceptor HTTP que inyecta el token JWT en cada petición.
-- **`core/services/auth.service.ts`**: gestiona la sesión (token, email, nombre, rol, cédula) con `isAuthenticated()`, `isStaff()`, `getRole()`, `logout()`, etc.
-- **`core/guards/auth.guard.ts`**: protege las rutas del portal y del panel admin.
+- **`core/services/auth.service.ts`**: gestiona la sesión (token, email, nombre, rol) con `isAuthenticated()`, `isStaff()`, `getRole()`, `logout()`, etc.
+- **`core/guards/auth.guard.ts`**: protege las rutas del panel admin.
 
 ---
 
@@ -93,7 +84,6 @@ Angular **no** tiene `.env` en tiempo de ejecución; la configuración se declar
 | Variable | Descripción |
 | -------- | ----------- |
 | `apiUrl` | URL base de la API backend (ej. `http://localhost:8080`). |
-| `breinLogicUrl` | Endpoint del asistente virtual (ChatBot) — **opcional**; si está vacío, el ChatBot no consulta al servicio externo. |
 
 En Docker, la URL de la API se configura en tiempo de build con el build-arg `API_URL`, que reemplaza `apiUrl` en `environment.prod.ts` (`frontend/Dockerfile`).
 

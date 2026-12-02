@@ -13,8 +13,7 @@
 
 SHELL := /bin/bash
 
-# Archivo compose por defecto. Puede sobrescribirse:
-#   make COMPOSE=metrics/docker-compose.yml up
+# Archivo compose por defecto; se cambia con COMPOSE=<archivo>.
 COMPOSE ?= docker-compose.yml
 
 # Variables de entorno opcionales en la raíz del repo (".env").
@@ -27,12 +26,11 @@ COMPOSE_CMD += --env-file $(ENV_FILE)
 endif
 
 # Servicio objetivo para comandos parciales.
-#   make up SVC=backend | make logs SVC=db | make restart SVC=grafana
+#   make up SVC=backend | make logs SVC=db | make restart SVC=frontend
 SVC ?=
 
 .PHONY: help build pull up down stop start restart ps status logs \
-        clean prune db-shell backend-shell frontend-shell \
-        up-metrics down-metrics logs-metrics
+        clean prune db-shell backend-shell frontend-shell
 
 help: ## Muestra esta ayuda
 	@echo "YourParking - Comandos disponibles:"
@@ -40,12 +38,12 @@ help: ## Muestra esta ayuda
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 	@echo ""
 	@echo "Variables útiles:"
-	@echo "  SVC      = servicio (backend, frontend, db, prometheus, grafana)"
+	@echo "  SVC      = servicio (backend, frontend, db)"
 	@echo "  COMPOSE  = archivo compose (default: docker-compose.yml)"
 	@echo "  ENV_FILE = archivo de variables (default: .env en la raíz)"
 	@echo ""
 	@echo "Ejemplos:"
-	@echo "  make up | make up SVC=backend | make logs SVC=db | make up-metrics"
+	@echo "  make up | make up SVC=backend | make logs SVC=db"
 
 build: ## Construye (o reconstruye) las imágenes
 	$(COMPOSE_CMD) build $(SVC)
@@ -88,19 +86,3 @@ backend-shell: ## Abre una shell dentro del contenedor del backend
 
 frontend-shell: ## Abre una shell dentro del contenedor del frontend
 	$(COMPOSE_CMD) exec frontend /bin/sh
-
-# ---------------------------------------------------------------
-# Stack de métricas standalone (solo Prometheus + Grafana),
-# pensado para monitorear un backend que corre fuera de contenedores.
-# ---------------------------------------------------------------
-COMPOSE_METRICS ?= metrics/docker-compose.yml
-METRICS_CMD := docker compose -f $(COMPOSE_METRICS)
-
-up-metrics: ## Levanta solo Prometheus + Grafana
-	$(METRICS_CMD) up -d
-
-down-metrics: ## Detiene Prometheus + Grafana
-	$(METRICS_CMD) down
-
-logs-metrics: ## Logs en vivo de Prometheus y Grafana
-	$(METRICS_CMD) logs -f --tail=100

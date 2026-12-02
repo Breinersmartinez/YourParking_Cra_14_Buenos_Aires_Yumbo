@@ -10,7 +10,7 @@ name: CD — Despliegue
 # Secretos (repo o por entorno, ver deploy-stack.yml):
 #   DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_USER, DEPLOY_PORT,
 #   DEPLOY_GHCR_USER, DEPLOY_GHCR_PAT, URL_DB, USER_NAME, PASSWORD_DB,
-#   TOKEN_JWT, USER_NAME_MAIL, APP_PASSWORD, ACCESS_TOKEN
+#   TOKEN_JWT
 
 on:
   push:

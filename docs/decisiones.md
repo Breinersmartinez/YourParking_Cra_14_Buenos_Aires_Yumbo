@@ -429,4 +429,30 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - `app.component.spec.ts` es la prueba por defecto de Angular: espera una propiedad `title` y un `h1` «Hello, parking-frontend» que `AppComponent` no tiene, así que no puede pasar. No se corrió; `npm test` sigue «por verificar en I0» (AGENTS.md).
 - Con la poda, el tamaño inicial del frontend quedó por debajo del presupuesto de 500 kB.
 
-**Pruebas añadidas:** ninguna; hasta el paso 5 la poda solo quita código, cambia archivos que se quedan y anota documentos (RNF-26).
+**Paso 6: quitar lo que sale de la infraestructura y los documentos** (2026-12-02, con `ejecuta-plan`, sobre `56e2171`)
+- El dueño aprobó tocar `.github/workflows/` (1a), borrar `metrics/` y `keycloak/` (2a) y la lista de cambios (3a). Se borraron los 7 archivos de `metrics/` y la carpeta vacía `keycloak/`, que git no seguía. `docs/ARQUITECTURA.md` y `docs/METRICAS.md` pasaron a `docs/legado/` con `git mv`, que no pide aprobación (respuesta 3); son el único cambio preparado en el índice.
+- Infraestructura: el compose pierde `prometheus`, `grafana`, sus volúmenes y las tres variables del backend (D33, D39(10)); `.env.example` pierde `USER_NAME_MAIL`, `APP_PASSWORD`, `ACCESS_TOKEN`, `GRAFANA_PORT` y `#PROMETHEUS_PORT`; `run.sh` pierde los tres `export` y las líneas de Prometheus y Grafana; el `Makefile` pierde el stack de métricas. En `deploy.yml` y `deploy-stack.yml` salen las tres variables de los comentarios, del heredoc que arma el `.env` remoto y de su `env:` (D44(3)).
+- Documentos (D45(6), respuesta 4): `README.md`, `docs/README.md`, `API.md`, `BACKEND.md`, `FRONTEND.md`, `DEPLOYMENT.md` y `MODELO_DOMINIO.md` pierden las secciones, filas y palabras de lo que salió. El dueño decidió:
+  - (4a) `README.md` y `CONTRIBUTING.md` enlazan a la arquitectura vigente, `docs/specs/00-arquitectura.md`; el enlace a METRICAS sale; en `docs/README.md` las dos filas pasan a «Legado» con la ruta nueva, junto a la de `HELP.md`.
+  - (5a) En `API.md`, `/api/auth/register` dice ahora que solo lo usa el `ADMIN` (D44(7)), aunque D45(6) pide no reescribir: la línea era falsa desde el paso 4.
+  - (6a) `DICCIONARIO_DATOS.md` no se toca: sus tablas siguen en `db/parking_management.sql` hasta el plan de esquemas (spec, sección 3 y caso borde «Tablas sin entidad»).
+- Cifras al cerrar:
+  - Bloque de CA5 en bash y zsh: de 100 a 1 línea, sin errores; solo queda `.github/labeler.yml:27`, que D45(8) deja para el cambio de CI. Por comando: 98 → 1, 0, 0, 2 → 0, 0, 0 y 0. `assets/` por ruta: 0.
+  - `docker compose config -q`: sale con 0 y no imprime nada; quedan los servicios `db`, `backend` y `frontend` y el volumen `db-data`. `bash -n run.sh`: sale con 0. `make help`: funciona, sin los objetivos de métricas.
+  - Los dos workflows son YAML válido (`yaml.safe_load`) y el heredoc de `deploy-stack.yml` sigue abierto y cerrado igual (`<<'REMOTE'` … `REMOTE`, `<<EOF` … `EOF`).
+  - CA8: `ARQUITECTURA.md` y `METRICAS.md` están en `docs/legado/`; ningún enlace apunta a su ruta vieja (en la búsqueda se excluyó `00-poda-plan.md`, cuya fila del paso 7 trae el patrón como texto); ningún enlace relativo de los documentos tocados ni de los dos movidos está roto.
+  - `npm run lint`: 0 errores y 12 avisos, como en el paso 5. `npm run build`: 394,29 kB. `./mvnw -B verify`: BUILD SUCCESS, 1 prueba, 0 `[WARNING]`.
+  - `git status --short`: 7 `D`, 16 `M` y 2 movidos; 38 líneas nuevas y 892 que salen sin contar los movidos.
+
+**Decidido por la IA en el paso 6, pendiente de confirmar**
+- `.env.example` se editó con `sed` por nombre de variable, sin abrir sus valores; para revisar el resultado solo se imprimieron los nombres.
+- El `Makefile` se editó con `sed` por patrón para no tocar los tabuladores de las recetas; el ejemplo `SVC=grafana` pasó a `SVC=frontend` y el comentario de `COMPOSE` quedó en «se cambia con COMPOSE=<archivo>».
+- En `MODELO_DOMINIO.md` las entidades que quedan se renumeraron (de 1 a 5), y la frase de composición dejó de nombrar `Payment` y `Reservation`, que no estaba en la lista pero es del mismo tipo. En `README.md`, la línea de «Tecnologías» perdió «Mercado Pago SDK» y «JavaMail»; la encontró la revisión final.
+- Los dos enlaces internos de `legado/ARQUITECTURA.md` (`BACKEND.md` y `FRONTEND.md`) pasaron a `../` para no quedar rotos.
+
+**Hallazgos del paso 6**
+- `breinLogicUrl` quedó en los dos archivos `environments/` desde el paso 5: solo la usaba el ChatBot y CA5 no la busca. Se quitó en este paso, con la aprobación de la lista.
+- En `deploy-stack.yml`, el heredoc `<<'REMOTE'` va entre comillas, así que `$URL_DB`, `$TOKEN_JWT` y las demás se expanden en el servidor, donde SSH no las lleva: el `.env` remoto quedaría con esas variables vacías. Ya pasaba antes de la poda; no se cambió, porque es de la rama de CI (D37).
+- El `.env` local del dueño puede seguir definiendo `USER_NAME_MAIL`, `APP_PASSWORD`, `ACCESS_TOKEN` o `GRAFANA_PORT`; el compose ya no las lee. La IA no lo leyó; quitarlas es del dueño.
+
+**Pruebas añadidas:** ninguna; hasta el paso 6 la poda solo quita código y configuración, cambia archivos que se quedan y anota documentos (RNF-26).
