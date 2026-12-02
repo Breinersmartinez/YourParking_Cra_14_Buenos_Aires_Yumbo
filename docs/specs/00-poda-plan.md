@@ -1,6 +1,6 @@
 # Plan de la poda de I0
 
-**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · paso 1 hecho; con las respuestas del dueño
+**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 y 2 hechos; con las respuestas del dueño
 **Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
@@ -50,6 +50,9 @@ done
   > Las mismas cifras de la línea base: `verify` en verde con 1 prueba, 0 `[WARNING]` y el jar de 71.501.894 bytes; `lint` con 0 errores y 22 avisos en 18 archivos; `build` con 543,37 kB y 1 aviso de presupuesto; `dist/` de 67 MB.
   > Bloque de CA5: 1383 líneas en bash y zsh, sin errores (222, 1106, 37, 3, 3, 1 y 11); 11 sin uso en `assets/`, los del 7.º comando; merge-base `d3fdc76`; `git status --short` vacío.
   > OJO: sin `clean`, Maven no recompiló ni rehízo el jar (es el de las 18:47, de las mismas fuentes). Por eso el paso 3 corre con `clean` (respuesta 8).
+- [x] 2. Crear la etiqueta anotada `legacy-generic` sobre `d3fdc76` y subirla (2026-12-01)
+  > Antes: merge-base y `origin/develop` en `d3fdc76`, sin etiqueta local ni en `origin`. El dueño creó y subió la etiqueta con su nombre y el mensaje «Estado genérico antes de la poda de I0 (D7)».
+  > CA6: `git ls-remote --tags origin 'legacy-generic*'` da `bad64dd…` (la etiqueta) y `d3fdc767…` en la línea `^{}`. Sin commit, como dice el plan.
 
 ## El paso más riesgoso
 

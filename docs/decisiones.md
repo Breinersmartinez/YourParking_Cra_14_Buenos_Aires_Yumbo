@@ -342,4 +342,14 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - `clean` se anotó solo en el paso 3, como lo dijo el dueño: es el único paso que borra clases del backend. Los pasos 4 a 7 siguen con `verify`: después del `clean` del paso 3, el jar que mide el paso 7 ya sale del código podado.
 - El plan sigue en v0.2: la respuesta se sumó a las del 2026-12-01 y no cambia el orden ni el alcance de los pasos.
 
+**Paso 2: etiqueta `legacy-generic`** (2026-12-01, con `ejecuta-plan`)
+- Antes: el merge-base de la rama y `origin/develop` seguían en `d3fdc76`; la etiqueta no existía ni en local ni en `origin`.
+- El dueño corrió `git tag -a` sobre `d3fdc767c0454e75f431b3040d2dd425c348f269` con el mensaje «Estado genérico antes de la poda de I0 (D7)» y `git push origin legacy-generic` (D7, D45(1); respuesta 5). La etiqueta es anotada y lleva su nombre.
+- CA6 en verde: `git ls-remote --tags origin 'legacy-generic*'` muestra el objeto de la etiqueta (`bad64dd…`) y `d3fdc767…` en la línea `^{}`.
+
+**Decidido por la IA en el paso 2, pendiente de confirmar**
+- El paso 2 se hizo en la misma sesión del paso 1, porque el dueño pidió seguir, aunque el plan dice «un paso por sesión» y `AGENTS.md`, «una tarea por sesión». Se siguió de a un paso, parando en cada aprobación.
+- La sesión no creó la etiqueta: le pasó los comandos al dueño, porque la etiqueta anotada lleva el nombre de quien la crea y los comandos git los corre el dueño.
+- No se repitieron `verify`, `lint` ni `build` al cerrar el paso 2: entre la medición del paso 1 (`7f071f9`) y `6c73601` solo cambiaron documentos (`git diff --stat` vacío en `backend/` y `frontend/`), y el paso no toca archivos.
+
 **Pruebas añadidas:** ninguna; es un documento.
