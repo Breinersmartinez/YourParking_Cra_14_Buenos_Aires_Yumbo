@@ -334,7 +334,12 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - Se midió el jar sin correr `clean`, porque el plan pide el comando tal cual. Maven no recompiló («Nothing to compile») ni rehízo el jar: el que quedó en `target/` es de una corrida anterior del mismo día (18:47), hecha con las mismas fuentes.
 - El plan sigue en v0.2: se cambió el estado de la cabecera y se agregó la sección «Avance» con el paso 1, sin tocar los pasos.
 
-**Para el dueño, antes del paso 3**
-- Propuesta, sin cambiar el plan: correr `./mvnw -B clean verify` en el paso 3. Sin `clean`, `target/` guarda las clases de antes y `target/classes` está en el classpath de la compilación, así que una clase borrada que quede ahí puede tapar un error de compilación; además, el tamaño del jar no sería el del código podado. `target/` no está versionado.
+**Propuesta del paso 1 y respuesta del dueño (2026-12-01)** (en el plan, respuesta 8)
+- Propuesta: correr `./mvnw -B clean verify` en el paso 3. Sin `clean`, `target/` guarda las clases de antes y `target/classes` está en el classpath de la compilación, así que una clase borrada que quede ahí puede tapar un error de compilación; además, el tamaño del jar no sería el del código podado. `target/` no está versionado.
+- El dueño la aceptó: el paso 3 corre con `clean verify`. Quedó en la comprobación del paso 3 y como respuesta 8 del plan.
+
+**Decidido por la IA al anotar la respuesta, pendiente de confirmar**
+- `clean` se anotó solo en el paso 3, como lo dijo el dueño: es el único paso que borra clases del backend. Los pasos 4 a 7 siguen con `verify`: después del `clean` del paso 3, el jar que mide el paso 7 ya sale del código podado.
+- El plan sigue en v0.2: la respuesta se sumó a las del 2026-12-01 y no cambia el orden ni el alcance de los pasos.
 
 **Pruebas añadidas:** ninguna; es un documento.
