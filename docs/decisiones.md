@@ -352,4 +352,24 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - La sesión no creó la etiqueta: le pasó los comandos al dueño, porque la etiqueta anotada lleva el nombre de quien la crea y los comandos git los corre el dueño.
 - No se repitieron `verify`, `lint` ni `build` al cerrar el paso 2: entre la medición del paso 1 (`7f071f9`) y `6c73601` solo cambiaron documentos (`git diff --stat` vacío en `backend/` y `frontend/`), y el paso no toca archivos.
 
-**Pruebas añadidas:** ninguna; es un documento.
+**Paso 3: quitar del backend lo que sale** (2026-12-01, con `ejecuta-plan`, sobre `92bdd20`)
+- El dueño aprobó la lista de una vez (respuesta 2): 61 archivos borrados (8 controladores, 8 servicios, 7 repositorios, 15 de `model/`, 20 DTO, `MailConfig`, `TestRest/` y `applicationPropiertires.md`); 4 dependencias fuera de `pom.xml` (`data-jdbc`, `starter-mail`, `sdk-java` con su exclusión y `micrometer-registry-prometheus`); `AuthService` sin el envío de correo (D45(4)); las dos `application.properties` sin `spring.mail.*` ni las de Mercado Pago. El comentario de `actuator` en `pom.xml` dice ahora para qué se queda (`/actuator/health`, que revisan el compose, `run.sh` y el despliegue).
+- El dueño decidió que las piezas del backend sin uso desde antes de la poda, que la spec no nombra, se quedan hasta I3 e I4 (D44(1)): `VehicleType` del backend, `SubscriptionRepository.findByEstado` y `findByVehicle_Plate`, y `RateRepository.findByFechaVigenciaInicioLessThanEqualAndFechaVigenciaFinGreaterThanEqual`.
+- Antes de borrar se comprobó que nada de lo que se queda usa algo que sale, salvo el correo de `AuthService`: `RateService.calculateCost` lo sigue usando `RateController`, `VehicleRepository.findByPlate` lo usa `VehicleService` y ningún import depende de las dependencias que salen.
+- Cifras al cerrar:
+  - `./mvnw -B clean verify` (respuesta 8): BUILD SUCCESS; 42 fuentes compiladas desde cero; 1 prueba, 0 fallos; 0 líneas `[WARNING]` y 0 `[ERROR]`. Jar de 71.501.894 a 64.987.049 bytes (6.514.845 menos, 9,1 %).
+  - `npm run lint` y `npm run build`: como en la línea base (el paso no toca el frontend).
+  - Bloque de CA5, en bash y zsh: de 1383 a 629 líneas, sin errores. Por comando: 222 → 131, 1106 → 444, 37, 3 → 2, 3, 1 y 11. En `backend/`, el 1.º solo deja `SecurityConfig.java:71-72` y `application.properties:22, 24 y 26` (paso 4); el 2.º, nada.
+  - `test -e` de `TestRest`: falso. `git status --short`: 61 `D` y 4 `M`, todos en `backend/`.
+
+**Decidido por la IA en el paso 3, pendiente de confirmar**
+- Se borró con `rm` y no con `git rm`, para que el `git add` quede en manos del dueño con el commit. Las 19 carpetas que quedaron vacías se quitaron con `find -empty -delete`; antes no había ninguna vacía en `backend/src`.
+- El bloque del correo de `AuthService` se quitó por número de línea, después de comprobar sus bordes, para no repetir su texto en ningún otro lado: traía escrito un número de WhatsApp. No se agregó un comentario sobre el correo que ya no existe (RNF-27: sin historial en comentarios).
+- La búsqueda de CA9 se corrió por adelantado sobre los 4 archivos cambiados: solo encuentra las dos líneas `# -----` del bloque de actuator de `application.properties`, que el paso 4 cambia. Queda anotado en el plan.
+
+**Hallazgos del paso 3**
+- El número de WhatsApp salió del código, pero sigue en el historial de git y en `legacy-generic`. No se propone reescribir el historial; lo decide el dueño.
+- El arranque de la prueba dice `Failed to set up a Bean Validation provider`: no hay un proveedor de Bean Validation en el classpath, así que `@Valid` no valida nada. Ya pasaba en el paso 1. Le toca a I1 (validación de entrada, RNF-13 a RNF-19), con aprobación para la dependencia.
+- En la shell de la herramienta, `grep` es una función que envuelve `ugrep`; los scripts que se corren con `bash archivo` o `zsh archivo` usan `/usr/bin/grep` (GNU grep 3.11). El bloque de CA5 se corre así para que las cifras se puedan comparar.
+
+**Pruebas añadidas:** ninguna; hasta el paso 3 la poda solo quita código y anota documentos (RNF-26).

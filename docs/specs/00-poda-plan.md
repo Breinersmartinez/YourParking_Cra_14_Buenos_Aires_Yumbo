@@ -1,6 +1,6 @@
 # Plan de la poda de I0
 
-**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 y 2 hechos; con las respuestas del dueño
+**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 3 hechos; con las respuestas del dueño
 **Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
@@ -53,6 +53,10 @@ done
 - [x] 2. Crear la etiqueta anotada `legacy-generic` sobre `d3fdc76` y subirla (2026-12-01)
   > Antes: merge-base y `origin/develop` en `d3fdc76`, sin etiqueta local ni en `origin`. El dueño creó y subió la etiqueta con su nombre y el mensaje «Estado genérico antes de la poda de I0 (D7)».
   > CA6: `git ls-remote --tags origin 'legacy-generic*'` da `bad64dd…` (la etiqueta) y `d3fdc767…` en la línea `^{}`. Sin commit, como dice el plan.
+- [x] 3. Quitar del backend lo que sale (2026-12-01, sobre `92bdd20`)
+  > 61 archivos borrados y 4 cambiados (`pom.xml` sin 4 dependencias, `AuthService` sin correo y las dos `application.properties`); quedan 42 fuentes en `main`. `clean verify` en verde con 1 prueba y 0 `[WARNING]`; jar de 71.501.894 a 64.987.049 bytes; `lint` y `build` como en la línea base.
+  > Bloque de CA5: de 1383 a 629 líneas (131, 444, 37, 2, 3, 1 y 11); en `backend/` solo quedan `SecurityConfig:71-72` y el bloque de actuator de `application.properties` (paso 4); `test -e` de `TestRest` falso.
+  > OJO para el paso 4: el bloque de actuator de `application.properties` tiene dos líneas `# -----` que la búsqueda de CA9 encuentra; se quitan al cambiar ese bloque.
 
 ## El paso más riesgoso
 
