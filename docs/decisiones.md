@@ -480,3 +480,48 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - El primer inicio de sesión contra la API local tardó más de 4 segundos.
 
 **Pruebas añadidas:** ninguna; la poda solo quita código y configuración, cambia archivos que se quedan y anota documentos (RNF-26).
+
+**Validación de la poda (2026-12-02)** con `valida-resultado`, en una sesión nueva que no ejecutó ningún paso, sobre `develop` en `c9158a8` (PR #65) y el diff `d3fdc76...c9158a8`. El PR se fusionó antes de esta revisión (plan, sección 6).
+
+Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión; CA10 no se puede saber hasta desplegar.
+
+| Condición | Cumple | En qué me baso |
+|---|---|---|
+| CA4. `./mvnw -B verify`, `npm run lint` y `npm run build` en verde al cerrar cada paso | sí | Se midieron los tres estados distintos de `backend/` y los tres de `frontend/` que dejaron los commits de los pasos. Backend con `clean verify`: `d3fdc76` (pasos 1 y 2), `33ae3a3` (paso 3) y `c9158a8` (pasos 4 a 7), todos con BUILD SUCCESS, 1 prueba y 0 fallos; jar de 71.502.203, 64.987.049 y 64.987.058 bytes. Frontend: `d3fdc76` (pasos 1 a 4), `56e2171` (paso 5) y `c9158a8` (pasos 6 y 7); `lint` con 0 errores y 22, 12 y 12 avisos; `build` en verde con 543,37, 394,31 y 394,29 kB. Los 12 avisos finales ya estaban en `d3fdc76` (comparados por archivo y regla) |
+| CA5. Las comprobaciones no devuelven nada sin justificar en el PR | sí | El bloque, copiado de la spec por número de línea y corrido con `bash` y `zsh`: la misma salida, 1 línea (`.github/labeler.yml:27`), sin errores; por comando, 1, 0, 0, 0, 0, 0 y 0. El PR la justifica con D45(8). La comprobación de `assets/` por ruta del plan: 0 en las dos shells |
+| CA6. `legacy-generic` apunta al commit de 4.3 | sí | `git ls-remote --tags origin 'legacy-generic*'`: `bad64dd…` (la etiqueta) y `d3fdc767…` en la línea `^{}`. `d3fdc76` es el primer padre de `c9158a8`, es decir, `develop` justo antes de la poda |
+| CA7. A 360 px y en escritorio, la raíz muestra solo el aviso y «Ingresar», y `/admin` abre clientes; sin enlaces `#` en `landing/` | sí | Raíz: `dist/` servido con `python3 -m http.server` en `127.0.0.1` y capturado con Chrome sin ventana a 1366 px y en un iframe de 360 px. Se ven solo el `h1` del aviso y «Ingresar». En el DOM hay además el enlace oculto «Saltar al contenido» de `app.component`, que ya estaba antes de la poda. `grep -rnE 'href="#' frontend/src/app/landing`: vacío. Sin sesión, `#/admin/espacios`, `#/portal` y `#/signup` llevan a la raíz, y `#/admin` lleva al login. `/admin` con sesión no se repitió: `app.routes.ts` redirige `admin` a `clientes` (`UsersComponent`), el login lleva a todos a `/admin`, el menú de `admin-layout` solo tiene Vehículos, Usuarios y Tarifas, y el 3.º comando de CA5 no encuentra «Nuevo usuario». El `frontend/` de `c9158a8` es el mismo árbol que el dueño revisó en el paso 7 (`237731a`) |
+| CA8. `ARQUITECTURA.md` y `METRICAS.md` en `docs/legado/` y ningún enlace a su ruta vieja | sí | Los dos están en `docs/legado/` y ya no están en `docs/`. Los únicos enlaces que nombran esos archivos son las dos filas «Legado» de `docs/README.md`, con la ruta nueva, y la fila del paso 7 del plan, que trae el patrón como texto. Los dos enlaces internos de `legado/ARQUITECTURA.md` funcionan |
+| CA9. La búsqueda de RNF-28 en los archivos tocados queda justificada | sí | Las dos búsquedas del plan (respuesta 7), copiadas por número de línea, con HEAD en `c9158a8`, en bash y zsh: 20 archivos y ningún resultado (`xargs` sale con 123 porque `grep` no encuentra nada) |
+| CA10. Desplegada, la landing no muestra datos inventados | no se puede saber | Hace falta la landing desplegada, y esta sesión no despliega ni mira Vercel. El build local solo muestra el aviso, pero no es lo desplegado |
+
+**Lo que el criterio no cubrió**
+- La línea base del backend se midió sin `clean`. Con `clean verify`, el backend de `d3fdc76` da 1 `[WARNING]` (`@Builder` de Lombok en `Level.java`, que la poda borra) y un jar de 71.502.203 bytes. El plan dice 0 avisos y 71.501.894 bytes, porque el paso 1 no recompiló (su «OJO»). Así, la comparación «de 0 a 0 avisos» del informe no se hizo en las mismas condiciones; la conclusión (0 avisos al final) se mantiene. La diferencia de 309 bytes en el jar no se explicó aquí.
+- Restos menores de la poda que ninguna búsqueda de CA5 nombra: (1) en `admin-layout`, `navClass(path, end = false)`: solo el enlace «Dashboard» pasaba `end` y ya ninguna llamada lo usa; (2) en `docs/API.md`, la fila de `/api/users/me` dice que se usa «tras login», y el login ya no lo llama (paso 5), aunque la página de usuarios sí.
+- Comentarios nuevos (RNF-27): el de `landing.component.ts` atribuye «sin animación» a D44(4) y D45(7), que no lo dicen; en la spec sale del plan, sección 5, y del Anexo C. Es la misma cita de más que la validación 1 encontró en la spec. El comentario de actuator en `pom.xml` explica el porqué, pero no cita nada. Los demás citan su decisión y no traen historial.
+- Los cambios de documentos que no solo quitan secciones son estos: la línea del registro en `API.md`, que decidió el dueño (5a); la renumeración de `MODELO_DOMINIO.md`, su frase de composición (y la fila de composición y herencia, que perdió `Payment`) y la línea «Tecnologías» del README, que decidió la IA y siguen pendientes de confirmar desde el paso 6. Solo quitan palabras de lo que salió y no agregan nada. `breinLogicUrl` ya no aparece en ningún archivo, salvo esta bitácora, las specs y `legado/`.
+- El PR #65 dice «se fusiona con squash», pero se fusionó con un commit de merge. Para deshacerlo hace falta `git revert -m 1 c9158a8`, no revertir un solo commit; quien siga la sección «Riesgos y cómo deshacerlo» se equivocaría.
+- La cabecera del plan sigue diciendo «pasos 1 a 7 hechos, falta el PR».
+- Lo que se buscó y no se encontró:
+  - Nada de lo que se queda usa algo que sale: el backend compila desde cero, los archivos Java cambiados no tienen imports sin uso y ninguna clase que se queda perdió su único uso.
+  - En el frontend, la poda no dejó sin uso ninguna exportación ni método de servicio. Lo que está sin uso ya lo estaba en `d3fdc76`, y el dueño lo dejó así en los pasos 3 y 5.
+  - `SecurityConfig`: la regla de `/api/auth/register` (línea 60) va antes de los dos `permitAll` de `/api/auth/**` (líneas 61 y 65 a 72); `/actuator/health/**` sigue público, y `/actuator/prometheus` no es público ni se expone.
+  - Ni las 645 líneas que agrega el diff ni el árbol tienen números de teléfono, correos reales ni placas (`data/` no se leyó).
+  - `db/`, `labeler.yml`, `pr-hygiene.yml` y la plantilla de PR, que la spec deja fuera, no cambiaron.
+
+**Qué se corrige, y dónde**
+- Por CA4 a CA9 no se vuelve a ningún tramo.
+- CA10 no pide cambiar el encargo: la contesta el dueño al desplegar (plan, «Después de fusionar»).
+- Los hallazgos menores no reabren la poda: se limpian cuando un incremento toque cada archivo (AGENTS.md). `navClass` y la fila de `/api/users/me` en I1 o I4, el comentario de la landing en I2, que la reescribe, y el de `pom.xml` cuando se toque. El dueño decide si corrige la nota de squash en el PR #65 y la cabecera del plan. Para la próxima línea base, medir con `clean verify` desde el paso 1.
+
+**Lo que este veredicto no puede juzgar**
+- CA10, hasta que el frontend esté desplegado en Vercel.
+- `/admin` con sesión y el registro cerrado con `curl` (paso 4) no se repitieron, porque piden la API; aquí se apoyan en la revisión del dueño, en el código y en el orden de las reglas, que sí se leyó.
+- Por qué el jar de la línea base pesa 309 bytes más en esta medición.
+
+**Decidido por la IA en la validación, sin preguntar**
+- CA4 dice «al cerrar cada paso»: se midió cada estado distinto de `backend/` y `frontend/` en los commits de los pasos. Se extrajeron con `git archive` al espacio temporal, con el `node_modules` del repo enlazado, sin tocar el árbol ni `.git`. Los commits que no cambian esas carpetas dan el mismo árbol (`git rev-parse <commit>:backend`), así que no se midieron dos veces.
+- El `frontend/` del repo se construyó sin borrar antes `dist/`: el permiso para borrarlo se negó, y `ng build` reemplaza la salida.
+- La captura a 360 px se hizo con un iframe de 360 px.
+- Las búsquedas de datos personales usaron patrones y enmascararon los números; no se copió ninguno.
+- El veredicto es «sirve con reservas» y no «sirve» por CA10; los hallazgos no cambian el veredicto (`valida-resultado`, paso 3).
