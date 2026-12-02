@@ -455,4 +455,28 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - En `deploy-stack.yml`, el heredoc `<<'REMOTE'` va entre comillas, así que `$URL_DB`, `$TOKEN_JWT` y las demás se expanden en el servidor, donde SSH no las lleva: el `.env` remoto quedaría con esas variables vacías. Ya pasaba antes de la poda; no se cambió, porque es de la rama de CI (D37).
 - El `.env` local del dueño puede seguir definiendo `USER_NAME_MAIL`, `APP_PASSWORD`, `ACCESS_TOKEN` o `GRAFANA_PORT`; el compose ya no las lee. La IA no lo leyó; quitarlas es del dueño.
 
-**Pruebas añadidas:** ninguna; hasta el paso 6 la poda solo quita código y configuración, cambia archivos que se quedan y anota documentos (RNF-26).
+**Paso 7: informe de CA4 a CA9** (2026-12-02, con `ejecuta-plan`, sobre `237731a`)
+
+| Criterio | Resultado |
+|---|---|
+| CA4 | `./mvnw -B clean verify`: BUILD SUCCESS, 42 fuentes compiladas desde cero, 1 prueba, 0 `[WARNING]` y 0 `[ERROR]`; jar de 64.987.058 bytes (línea base: 71.501.894). `npm run lint`: 0 errores y 12 avisos en 9 archivos (línea base: 22 en 18; ninguno nuevo). `npm run build`: 394,29 kB (97,77 kB transferidos; línea base: 543,37 kB), sin aviso de presupuesto |
+| CA5 | El bloque, en bash y zsh, sin errores: de 1383 líneas a 1, `.github/labeler.yml:27`, el alcance `metrics` que D45(8) deja para el cambio de CI. Por comando: 1, 0, 0, 0, 0, 0 y 0. La comprobación de `assets/` por ruta: de 11 a 0 |
+| CA6 | `git ls-remote --tags origin 'legacy-generic*'`: `bad64dd…` (la etiqueta) y `d3fdc767…` en la línea `^{}` |
+| CA7 | Raíz, con el build servido en local: solo el `h1` del aviso y «Ingresar», a 360 px y en escritorio; `grep -rnE 'href="#' frontend/src/app/landing` vacío (en el DOM el enlace sale como `#/login`, una ruta real del HashRouter). Sin sesión, `/admin` lleva al login y `/admin/espacios`, `/portal` y `/signup` llevan a la raíz. Con sesión de `ADMIN`: al entrar por el formulario se llega a `#/admin/clientes`, la página de usuarios, con el menú Vehículos, Usuarios y Tarifas y sin «Nuevo usuario», en escritorio y a 360 px, sin desborde horizontal. El dueño lo revisó en su navegador (respuesta 6) y se repitió con Chrome sin ventana |
+| CA8 | `ARQUITECTURA.md` y `METRICAS.md` en `docs/legado/`; ningún enlace a su ruta vieja |
+| CA9 | Las dos búsquedas de RNF-28, copiadas del plan y corridas en bash y zsh sobre los 20 archivos agregados o cambiados en `backend/` y `frontend/` desde `d3fdc76`: sin resultados |
+
+- El cuerpo del PR sigue la plantilla y trae este informe. Lo crea el dueño con su nombre. Título propuesto: `chore: poda de I0 sin lo que sale de la v1 BSM-04`, sin alcance, porque toca backend, frontend, docker, CI y documentos; `pr-hygiene` lo acepta (`requireScope: false`).
+
+**Decidido por la IA en el paso 7, pendiente de confirmar**
+- CA4 se corrió con `./mvnw -B clean verify`, como se propuso al cerrar el paso 6, porque el editor compila en `target/classes`; incluye el `verify` que pide CA4.
+- Para CA7, la raíz se sirvió desde `dist/` con `python3 -m http.server` en `127.0.0.1`, y `/admin` se probó contra el servidor de Angular y la API que levantó el dueño, con el usuario ficticio 900000001 de la base local. Los scripts y las capturas quedaron en el espacio temporal de la sesión, no en el repositorio.
+- La primera captura a 360 px salió cortada porque Chrome sin ventana no baja de unos 500 px de ancho y recorta la imagen; se repitió con un iframe de 360 px (la raíz) y con emulación de dispositivo por el protocolo de depuración de Chrome (`/admin`), y las dos se ven bien.
+- En la búsqueda de CA8 se excluyó `00-poda-plan.md`, cuya fila del paso 7 trae el patrón como texto y no como enlace.
+
+**Hallazgos del paso 7**
+- Para comprobar pantallas a 360 px sirve la emulación de dispositivo de Chrome (o un iframe de 360 px), no `--window-size=360`. Sirve para I2, que pide 360 px en cada pantalla.
+- A 360 px, la tabla de usuarios se desplaza dentro de su tarjeta y no muestra todas las columnas; ya era así antes de la poda.
+- El primer inicio de sesión contra la API local tardó más de 4 segundos.
+
+**Pruebas añadidas:** ninguna; la poda solo quita código y configuración, cambia archivos que se quedan y anota documentos (RNF-26).

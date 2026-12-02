@@ -1,6 +1,6 @@
 # Plan de la poda de I0
 
-**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 6 hechos; con las respuestas del dueño
+**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 7 hechos, falta el PR; con las respuestas del dueño
 **Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
@@ -67,6 +67,9 @@ done
 - [x] 6. Quitar lo que sale de la infraestructura y los documentos (2026-12-02, sobre `56e2171`)
   > `metrics/` (7 archivos) y `keycloak/` (vacía) borrados; `ARQUITECTURA.md` y `METRICAS.md` movidos a `docs/legado/` con `git mv`; 16 archivos cambiados (compose, `.env.example`, `run.sh`, `Makefile`, los dos workflows, `breinLogicUrl` de los dos `environments/`, 7 documentos y `CONTRIBUTING.md`). `lint`, `build` (394,29 kB) y `verify` en verde.
   > El bloque de CA5 deja solo `.github/labeler.yml:27` (D45(8)); `docker compose config -q` sale con 0 sin imprimir nada; `bash -n run.sh` sale con 0; `make help` funciona; CA8: los dos documentos en `docs/legado/` y ningún enlace a la ruta vieja.
+- [x] 7. Comprobar CA4 a CA9 y proponer el PR a `develop` (2026-12-02, sobre `237731a`)
+  > CA4 a CA9 en verde: `clean verify` (jar de 71.501.894 a 64.987.058 bytes), `lint` (22 a 12 avisos) y `build` (543,37 a 394,29 kB); CA5 de 1383 líneas a 1 (`labeler.yml:27`, D45(8)); CA6 en `d3fdc76`; CA7 con capturas de la raíz y de `/admin` a 360 px y en escritorio, y la revisión del dueño; CA8; CA9 sin resultados en los 20 archivos.
+  > El informe está en `docs/decisiones.md` (paso 7) y en el cuerpo del PR, que el dueño crea con su nombre. Quedan fuera de los 7 pasos la revisión en una sesión nueva y los pasos de «Después de fusionar».
 
 ## El paso más riesgoso
 
