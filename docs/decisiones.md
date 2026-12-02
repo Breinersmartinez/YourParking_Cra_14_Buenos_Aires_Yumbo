@@ -525,3 +525,43 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - La captura a 360 px se hizo con un iframe de 360 px.
 - Las búsquedas de datos personales usaron patrones y enmascararon los números; no se copió ninguno.
 - El veredicto es «sirve con reservas» y no «sirve» por CA10; los hallazgos no cambian el veredicto (`valida-resultado`, paso 3).
+
+### BSM-06 · Plan de esquemas, roles y Flyway (2026-12-02)
+
+**Pruebas del dueño en Neon (2026-12-02)**
+- D43(2): Neon usa PostgreSQL 18.7, que es 15 o más.
+- D43(12): `CREATE SCHEMA ... AUTHORIZATION migrador` falla sin permiso («must be able to SET ROLE», SQLSTATE 42501). Con `GRANT migrador TO <dueño> WITH SET TRUE`, el esquema queda a nombre de `migrador`.
+- Las dos pruebas corrieron en la rama principal y se limpiaron. Las siguientes se hacen en una rama de prueba.
+
+**Plan**
+- El plan está en [`specs/00-esquemas-bd-plan.md`](./specs/00-esquemas-bd-plan.md) v0.1: siete pasos, sin ejecutar. El más riesgoso es el 6 (producción).
+- Línea base (2026-12-02, `9c066eb`): `clean verify` en verde con 1 prueba, 0 `[WARNING]` y jar de 64.987.058 bytes; `lint` con 0 errores y 12 avisos; `build` con 394,29 kB, sin aviso de presupuesto. Son las cifras con que cerró BSM-04.
+- El número 06 lo fijó el dueño; no hay ramas ni PR con `BSM_05`.
+
+**Decidido por el dueño al planear (2026-12-02)**
+- El compose sube a `postgres:18-alpine`. La spec 4.1 dice 17, así que se vuelve a especificar (v0.4) antes del paso 4.
+- Salen los botones «Eliminar» de Vehículos, Tarifas y Usuarios, sus endpoints y `removeSubscription`; un usuario se apaga con «Deshabilitar».
+- Borrar las tablas de `public` en producción y crear los roles va dentro del plan (paso 6), aunque la API desplegada quede caída hasta el siguiente despliegue.
+
+**Decidido por la IA al planear, pendiente de confirmar**
+- La rama de prueba se llama `prueba-esquemas` y se crea desde la principal antes del paso 6. Ensaya el paso de producción: borra sus tablas de `public` antes de crear los roles, y CA5 se mira después del borrado (observación 1 de la validación 2).
+- D43(17) no alcanza a `prueba-esquemas`: cuando se crea, la principal no tiene `migrador` ni `app`, así que sus claves nacen en la rama. Rige para toda rama creada desde la principal después del paso 6 (observación 2).
+- Criterio de D43(10) en código: `grep -rnE '@ManyToMany|@ElementCollection|orphanRemoval' backend/src/main` vacío (observación 3). `CascadeType.ALL` en `User.vehicles` se queda: sin llamadas de borrado no borra nada, y la base rechaza el `DELETE` de `app`.
+- Cambiar el esquema pide una aprobación por ambiente: `V1` (paso 3), Docker (4), la rama (5) y producción (6) (observación 6).
+- `db/roles.sql` empieza sin `USAGE` en las secuencias; entra solo si el `INSERT` de `app` en `TARIFA` falla en Docker (reserva de D43(1)).
+- `db/roles.sql` usa `GRANT migrador TO CURRENT_USER WITH SET TRUE`, para no escribir el nombre del dueño de Neon. El dueño probó la forma con nombre; esta se prueba en Docker y en la rama.
+- El bloque de CA4 también intenta `CREATE TABLE` en `public` y `CREATE TEMP TABLE`. El segundo solo se anota (observación 4); CA4 no lo pide.
+- `V1` se escribe a partir del DDL que Hibernate genera para PostgreSQL, y la propiedad que lo genera no se queda en el repo.
+- En Docker, la IA corre el bloque de CA4 como `app` por el socket local del contenedor, sin clave y sin leer `.env`; en Neon lo corre el dueño.
+- `run.sh` pierde `parking123` y la `TOKEN_JWT` de omisión, como el compose: tiene las mismas claves por omisión, aunque la spec solo nombra el compose (D43(7), RNF-06). `URL_DB`, `POSTGRES_DB` y `POSTGRES_USER` conservan su valor por omisión, porque no son claves.
+- El borrado de `public` usa la lista de `\dt public.*` de la rama, sin `CASCADE`, y no la de `db/parking_management.sql`.
+- CA6 en producción se mira al desplegar, fuera de los siete pasos.
+- `db/parking_management.sql` pasa a `docs/legado/` en el paso 6, como en el orden de 4.5, aunque el compose deja de usarlo en el paso 4.
+
+**Incoherencias encontradas** (no se tocó la spec ni el análisis)
+- La spec 4.1 dice PostgreSQL 17 en Docker; el dueño eligió 18.
+- CA5 mira las membresías con `\du`. Desde psql 16, `\du` no mostraría esa columna y habría que usar `\drg`; el paso 4 lo comprueba con el psql 18 del contenedor.
+- `AGENTS.md` dice Spring Boot 3.4.3 y `pom.xml` usa 3.5.15 desde `aa98de0`.
+- La observación 5 de la validación 2 (EB3, «los mismos pasos»): en Docker el script corre solo y en Neon lo corre el dueño. El plan no la resuelve; la sección de `DEPLOYMENT.md` escribe los dos caminos.
+
+**Pruebas añadidas:** ninguna; es un documento.
