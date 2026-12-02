@@ -615,3 +615,12 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 **Incoherencias que la v0.4 no toca** (fuera de lo pedido)
 - «Depende de» y CA2 siguen en el análisis v0.27; el plan depende de la v0.31.
 - El encabezado del plan sigue en «plan de la v0.3» y dice que el paso 4 espera la v0.4, que ya existe.
+
+**Plan v0.2** (2026-12-02, con `planea-trabajo`, por los hallazgos del paso 1)
+- Decidido por el dueño: el paso 2 también quita `"DELETE"` de los métodos que permite el CORS de `SecurityConfig`, después de leer RNF-13 a RNF-19. El resto del CORS queda para I1.
+- Se corrige un error del plan v0.1: `run.sh` no tiene una `TOKEN_JWT` fija. El paso 4 le quita `parking123` y la comparación con la `TOKEN_JWT` de omisión del compose, que queda sin uso, y le deja la clave al azar de `.run/jwt.secret`. CA7 busca `parking123` y `solo-desarrollo`, en lugar de esperar que `TOKEN_JWT` solo aparezca como `${VAR}`.
+- El encabezado y los supuestos remiten a la spec v0.4; el paso 4 espera su validación en una sesión nueva.
+- `show-sql=true` en `main` no entra en el plan: el resto de RNF-19 llega en I1 (D45(3)).
+
+**Decidido por la IA en el plan v0.2, pendiente de confirmar**
+- En el paso 4, `run.sh` exige `USER_NAME`, `PASSWORD_DB`, `USER_NAME_MIGRADOR` y `PASSWORD_DB_MIGRADOR`, igual que el compose, y se detiene diciendo cuál falta. Ya no toma `POSTGRES_USER` para la API, porque así entraría como dueño de la base y no como `app` (D42(3)).
