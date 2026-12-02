@@ -1,6 +1,6 @@
 # Esquemas y roles de la base: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.3 · 2026-11-23 · spec de I0 · rama `feat/BSM_02_ESQUEMAS_Y_ROLES_BD` · corrige la validación 1 con D43
+**Estado:** borrador v0.4 · 2026-12-02 · spec de I0 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · PostgreSQL 18 en Docker y CA5 sin `\du` (BSM-06)
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.27 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
 
 ## 1. Resumen
@@ -22,7 +22,7 @@ Rol de solo lectura (el respaldo es P11), seguridad por filas, copiar datos actu
 
 ### 4.1 Ambientes y roles
 
-Desarrollo: PostgreSQL 17 en Docker o una rama de Neon, con datos ficticios. Producción: la rama principal de Neon, desde cero (D42(1), D42(4)). Igual esquema e iguales roles (D42(2)).
+Desarrollo: PostgreSQL 18 en Docker o una rama de Neon, con datos ficticios. Producción: la rama principal de Neon, desde cero (D42(1), D42(4)). Igual esquema e iguales roles (D42(2)).
 
 ```
 migrador ── dueño ──► esquema parqueadero (tablas, secuencias)
@@ -85,7 +85,7 @@ En este documento:
 Al programar en I0:
 
 - **CA4.** En Docker y en la rama de prueba, `app` recibe `permission denied` en `DELETE`, `TRUNCATE` y `CREATE TABLE`, y puede `SELECT`, `INSERT` y `UPDATE`. `db/roles.sql` concede `USAGE` en las secuencias solo si, sin él, `app` no inserta en una columna `IDENTITY` en Docker (D43(1)).
-- **CA5.** La rama de prueba de Neon es PostgreSQL 15 o más (D43(2)). `\dn+` muestra `parqueadero` con dueño `migrador`; `public`, sin tablas; `\du`, sin roles nuevos en `neon_superuser`.
+- **CA5.** La rama de prueba de Neon es PostgreSQL 15 o más (D43(2)). `\dn+` muestra `parqueadero` con dueño `migrador`; `public`, sin tablas; `migrador` y `app`, fuera de `neon_superuser`.
 - **CA6.** Desde una base vacía, Flyway aplica `V1` y Hibernate valida; otro arranque no cambia nada.
 - **CA7.** `./mvnw -B verify` en verde con las migraciones en H2; el código no tiene claves ni `delete` en servicios o repositorios.
 - **CA8.** La sección «Base de datos» de `docs/DEPLOYMENT.md` trae 4.2 y 4.4, y el dueño la sigue solo en una rama de Neon (RNF-26, D43(13)).

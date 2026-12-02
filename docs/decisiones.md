@@ -601,3 +601,17 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - No se levantó Docker ni se miró `db/parking_management.sql` más allá de sus `CREATE TABLE`: el paso 1 no lo pide.
 
 **Pruebas añadidas:** ninguna; es un documento.
+
+**Qué cambió en la v0.4 de la spec** (2026-12-02, con `especifica-encargo`; sin entrevista, sale de lo anotado arriba)
+- 4.1: «PostgreSQL 17 en Docker» pasa a 18, por el `postgres:18-alpine` que eligió el dueño al planear.
+- CA5: «`\du`, sin roles nuevos en `neon_superuser`» pasa a «`migrador` y `app`, fuera de `neon_superuser`». No nombra la orden de psql, así que vale con `\du` y con `\drg`; el paso 4 anota cuál muestra las membresías en psql 18.
+- Encabezado en v0.4, con la rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY`. Nada más cambia.
+- Mide 898 palabras con la regla de D40, igual que la v0.3.
+
+**Decidido por la IA en la v0.4, pendiente de confirmar**
+- CA5 nombra `migrador` y `app` en lugar de «roles nuevos»: son los únicos que crea `db/roles.sql` (4.2), y así la frase cabe sin sumar palabras.
+- La versión 18 de 4.1 no cita una decisión numerada, como no la citaba el 17: la elección está en BSM-06 y el encabezado lo dice.
+
+**Incoherencias que la v0.4 no toca** (fuera de lo pedido)
+- «Depende de» y CA2 siguen en el análisis v0.27; el plan depende de la v0.31.
+- El encabezado del plan sigue en «plan de la v0.3» y dice que el paso 4 espera la v0.4, que ya existe.
