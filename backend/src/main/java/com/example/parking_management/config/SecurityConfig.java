@@ -55,6 +55,9 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Enable CORS
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
+                        // D44(7): solo el ADMIN crea usuarios. Va antes de los dos permitAll de /api/auth/**
+                        // porque gana la primera regla que coincide; I1 la cambia por el permiso del módulo usuarios.
+                        .requestMatchers("/api/auth/register").hasRole("ADMIN")
                         .requestMatchers("/api/auth/**").permitAll() // Endpoints públicos
                         .requestMatchers("/api/admin/**").hasRole("ADMIN") // Solo admin
 
@@ -68,8 +71,8 @@ public class SecurityConfig {
                                 "/api/auth/**" //  endpoints públicos de autenticación
                         ).permitAll()
 
-                        // Métricas de Actuator (Prometheus hace scraping sin autenticación)
-                        .requestMatchers("/actuator/health/**", "/actuator/prometheus").permitAll()
+                        // health es público: lo revisan el compose, run.sh y el despliegue (D45(3)).
+                        .requestMatchers("/actuator/health/**").permitAll()
 
                         .anyRequest().authenticated() // Todo lo demás requiere autenticación
                 )

@@ -15,9 +15,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
   standalone: true,
   imports: [FormsModule, BadgeComponent, DataTableComponent, ModalComponent, PageHeaderComponent],
   template: `
-    <app-page-header title="Gestión de Usuarios" description="Administra los usuarios y sus roles en el sistema.">
-      <button type="button" class="btn-primary" (click)="openCreate()">Nuevo usuario</button>
-    </app-page-header>
+    <app-page-header title="Gestión de Usuarios" description="Administra los usuarios y sus roles en el sistema."></app-page-header>
 
     @if (error) {
       <div class="mb-4 rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
@@ -76,7 +74,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
     </ng-template>
 
     <app-modal
-      [title]="modal?.mode === 'edit' ? 'Editar usuario' : 'Nuevo usuario'"
+      title="Editar usuario"
       [open]="!!modal"
       [showFooter]="true"
       (onClose)="modal = null"
@@ -93,7 +91,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
           </div>
           <div>
             <label class="label">N° Identificación</label>
-            <input type="number" class="input" [(ngModel)]="form.idCard" name="idCard" required [disabled]="modal?.mode === 'edit'" />
+            <input type="number" class="input" [(ngModel)]="form.idCard" name="idCard" required [disabled]="true" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-4">
@@ -111,8 +109,8 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
           <input type="email" class="input" [(ngModel)]="form.email" name="email" required />
         </div>
         <div>
-          <label class="label">{{ modal?.mode === 'edit' ? 'Nueva contraseña (opcional)' : 'Contraseña' }}</label>
-          <input type="password" class="input" [(ngModel)]="form.password" name="password" [placeholder]="modal?.mode === 'edit' ? 'Déjalo vacío para no cambiar' : ''" [required]="modal?.mode !== 'edit'" />
+          <label class="label">Nueva contraseña (opcional)</label>
+          <input type="password" class="input" [(ngModel)]="form.password" name="password" placeholder="Déjalo vacío para no cambiar" />
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div>
@@ -157,7 +155,7 @@ export class UsersComponent implements AfterViewInit {
   error = '';
   msg = '';
   saving = false;
-  modal: { mode: 'create' | 'edit'; id?: number } | null = null;
+  modal: { id: number } | null = null;
 
   identificationTypes = ENUMS.IdentificationType;
   roles = ENUMS.Role;
@@ -234,22 +232,6 @@ export class UsersComponent implements AfterViewInit {
     });
   }
 
-  openCreate(): void {
-    this.form = {
-      idCard: '',
-      identificationType: 'CC',
-      firstName: '',
-      lastName: '',
-      email: '',
-      password: '',
-      phoneNumber: '',
-      direction: '',
-      role: 'USER',
-      active: true,
-    };
-    this.modal = { mode: 'create' };
-  }
-
   openEdit(row: User): void {
     this.form = {
       idCard: row.idCard,
@@ -263,7 +245,7 @@ export class UsersComponent implements AfterViewInit {
       role: row.role,
       active: row.active,
     };
-    this.modal = { mode: 'edit', id: row.idCard };
+    this.modal = { id: row.idCard };
   }
 
   submit($event: Event): void {
@@ -290,11 +272,9 @@ export class UsersComponent implements AfterViewInit {
       base['password'] = this.form.password;
     }
 
-    const targetId = this.modal.mode === 'edit' && this.modal.id != null ? this.modal.id : idCard;
-
-    this.api.updateUser(targetId, base as Partial<User>).subscribe({
+    this.api.updateUser(this.modal.id, base as Partial<User>).subscribe({
       next: () => {
-        this.msg = this.modal!.mode === 'edit' ? 'Usuario actualizado correctamente.' : 'Usuario creado correctamente.';
+        this.msg = 'Usuario actualizado correctamente.';
         this.modal = null;
         this.saving = false;
         this.load();

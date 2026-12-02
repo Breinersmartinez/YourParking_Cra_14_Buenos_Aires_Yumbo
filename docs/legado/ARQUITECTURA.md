@@ -101,4 +101,4 @@ YourParking-Community-Edition/
 3. El token viaja en la cabecera `Authorization: Bearer <jwt>` en peticiones protegidas.
 4. El frontend guarda el token y los datos de sesión en `localStorage` (`AuthService`) y redirige según el rol: `/admin` (staff) o `/portal` (cliente).
 
-Detalle completo en [BACKEND.md](./BACKEND.md) y [FRONTEND.md](./FRONTEND.md).
+Detalle completo en [BACKEND.md](../BACKEND.md) y [FRONTEND.md](../FRONTEND.md).

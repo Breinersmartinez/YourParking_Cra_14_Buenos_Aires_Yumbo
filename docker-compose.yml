@@ -1,6 +1,6 @@
 # =====================================================================
 #  YourParking - Community Edition
-#  Stack completo del proyecto: PostgreSQL + Backend + Frontend + Métricas.
+#  Stack completo del proyecto: PostgreSQL + Backend + Frontend.
 #
 #  Uso (ver Makefile):
 #    make up          # levanta todo el stack en segundo plano
@@ -63,10 +63,6 @@ services:
       PASSWORD_DB: ${PASSWORD_DB:-parking123}
       # TOKEN_JWT aquí es SOLO para desarrollo; en producción pásalo por ".env".
       TOKEN_JWT: ${TOKEN_JWT:-solo-desarrollo-token-jwt-reemplazar-por-variable-TOKEN_JWT}
-      # Correo y pagos son opcionales: se activan al definir sus credenciales.
-      USER_NAME_MAIL: ${USER_NAME_MAIL:-}
-      APP_PASSWORD: ${APP_PASSWORD:-}
-      ACCESS_TOKEN: ${ACCESS_TOKEN:-}
       PORT: 8080
     ports:
       - "${BACKEND_PORT:-8080}:8080"
@@ -97,55 +93,8 @@ services:
     networks:
       - yp-net
 
-  # ---------------------------------------------------------------
-  # Observabilidad: Prometheus recolecta las métricas del backend.
-  # ---------------------------------------------------------------
-  prometheus:
-    image: prom/prometheus:v2.53.0
-    container_name: yp-prometheus
-    restart: unless-stopped
-    depends_on:
-      - backend
-    ports:
-      - "${PROMETHEUS_PORT:-9090}:9090"
-    volumes:
-      - ./metrics/prometheus/prometheus.compose.yml:/etc/prometheus/prometheus.yml:ro
-      - ./metrics/prometheus/alerting-rules.yml:/etc/prometheus/alerting-rules.yml:ro
-      - prometheus-data:/prometheus
-    command:
-      - "--config.file=/etc/prometheus/prometheus.yml"
-      - "--storage.tsdb.path=/prometheus"
-      - "--storage.tsdb.retention.time=30d"
-    networks:
-      - yp-net
-
-  # ---------------------------------------------------------------
-  # Observabilidad: Grafana (dashboard "YourParking - Métricas del Backend").
-  # ---------------------------------------------------------------
-  grafana:
-    image: grafana/grafana:11.1.0
-    container_name: yp-grafana
-    restart: unless-stopped
-    depends_on:
-      - prometheus
-    environment:
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=admin
-      - GF_USERS_ALLOW_SIGN_UP=false
-      - GF_AUTH_ANONYMOUS_ENABLED=false
-    ports:
-      - "${GRAFANA_PORT:-3001}:3000"
-    volumes:
-      - ./metrics/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./metrics/grafana/dashboards:/var/lib/grafana/dashboards:ro
-      - grafana-data:/var/lib/grafana
-    networks:
-      - yp-net
-
 volumes:
   db-data:
-  prometheus-data:
-  grafana-data:
 
 networks:
   yp-net:

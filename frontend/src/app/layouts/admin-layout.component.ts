@@ -3,9 +3,7 @@ import { Component } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import {
-  MenuIconComponent, DashboardIconComponent, SpacesIconComponent,
-  LevelsIconComponent, TicketsIconComponent, ReservationsIconComponent, IncidentsIconComponent,
-  VehiclesIconComponent, UsersIconComponent, RatesIconComponent, PaymentsIconComponent, LogoutIconComponent,
+  MenuIconComponent, VehiclesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
 } from '../shared/icons/icons';
 
 import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
@@ -14,9 +12,7 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
   selector: 'app-admin-layout',
   standalone: true,
   imports: [RouterOutlet, RouterLink, NgTemplateOutlet,
-    MenuIconComponent, DashboardIconComponent, SpacesIconComponent,
-    LevelsIconComponent, TicketsIconComponent, ReservationsIconComponent, IncidentsIconComponent,
-    VehiclesIconComponent, UsersIconComponent, RatesIconComponent, PaymentsIconComponent, LogoutIconComponent,
+    MenuIconComponent, VehiclesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
     ThemeToggleComponent],
   template: `
     <div class="min-h-screen bg-ink-950">
@@ -69,28 +65,11 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
       </div>
       <nav class="flex-1 space-y-6 overflow-y-auto p-4">
         <div>
-          <p class="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-neutral-500">Principal</p>
-          <ul class="space-y-1">
-            <li><a routerLink="/admin" [class]="navClass('/admin', true)" (click)="open = false"><span class="shrink-0"><app-icon-dashboard></app-icon-dashboard></span>Dashboard</a></li>
-          </ul>
-        </div>
-        <div>
-          <p class="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-neutral-500">Operación</p>
-          <ul class="space-y-1">
-            <li><a routerLink="/admin/espacios" [class]="navClass('/admin/espacios')" (click)="open = false"><span class="shrink-0"><app-icon-spaces></app-icon-spaces></span>Espacios</a></li>
-            <li><a routerLink="/admin/niveles" [class]="navClass('/admin/niveles')" (click)="open = false"><span class="shrink-0"><app-icon-levels></app-icon-levels></span>Niveles y Zonas</a></li>
-            <li><a routerLink="/admin/tickets" [class]="navClass('/admin/tickets')" (click)="open = false"><span class="shrink-0"><app-icon-tickets></app-icon-tickets></span>Tickets</a></li>
-            <li><a routerLink="/admin/reservas" [class]="navClass('/admin/reservas')" (click)="open = false"><span class="shrink-0"><app-icon-reservations></app-icon-reservations></span>Reservas</a></li>
-            <li><a routerLink="/admin/incidentes" [class]="navClass('/admin/incidentes')" (click)="open = false"><span class="shrink-0"><app-icon-incidents></app-icon-incidents></span>Incidentes</a></li>
-          </ul>
-        </div>
-        <div>
           <p class="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-neutral-500">Gestión</p>
           <ul class="space-y-1">
             <li><a routerLink="/admin/vehiculos" [class]="navClass('/admin/vehiculos')" (click)="open = false"><span class="shrink-0"><app-icon-vehicles></app-icon-vehicles></span>Vehículos</a></li>
             <li><a routerLink="/admin/clientes" [class]="navClass('/admin/clientes')" (click)="open = false"><span class="shrink-0"><app-icon-users></app-icon-users></span>Usuarios</a></li>
             <li><a routerLink="/admin/tarifas" [class]="navClass('/admin/tarifas')" (click)="open = false"><span class="shrink-0"><app-icon-rates></app-icon-rates></span>Tarifas</a></li>
-            <li><a routerLink="/admin/pagos" [class]="navClass('/admin/pagos')" (click)="open = false"><span class="shrink-0"><app-icon-payments></app-icon-payments></span>Pagos</a></li>
           </ul>
         </div>
       </nav>

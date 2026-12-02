@@ -7,7 +7,6 @@ const SESSION_KEYS = {
   firstName: 'firstName',
   lastName: 'lastName',
   role: 'role',
-  idCard: 'idCard',
 } as const;
 
 @Injectable({ providedIn: 'root' })
@@ -25,10 +24,6 @@ export class AuthService {
     return localStorage.getItem(SESSION_KEYS.token);
   }
 
-  getEmail(): string | null {
-    return localStorage.getItem(SESSION_KEYS.email);
-  }
-
   getFirstName(): string | null {
     return localStorage.getItem(SESSION_KEYS.firstName);
   }
@@ -39,15 +34,6 @@ export class AuthService {
 
   getRole(): string | null {
     return localStorage.getItem(SESSION_KEYS.role);
-  }
-
-  getUserIdCard(): number | null {
-    const value = localStorage.getItem(SESSION_KEYS.idCard);
-    return value ? Number(value) : null;
-  }
-
-  setUserIdCard(idCard: number): void {
-    if (idCard != null) localStorage.setItem(SESSION_KEYS.idCard, String(idCard));
   }
 
   getFullName(): string {

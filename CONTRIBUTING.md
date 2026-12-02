@@ -8,7 +8,7 @@ la verificación mínima antes de abrir un pull request.
 - Java 17 y el Maven wrapper (`backend/mvnw`).
 - Node.js 20 y npm.
 - PostgreSQL 17, o Docker para levantar la base local.
-- Lee el [índice de documentación](./docs/README.md) y, al menos, [ARQUITECTURA.md](./docs/ARQUITECTURA.md).
+- Lee el [índice de documentación](./docs/README.md) y, al menos, [00-arquitectura.md](./docs/specs/00-arquitectura.md).
 
 ## Entorno local
 
