@@ -76,10 +76,7 @@ import type { AuthResponse } from '../../core/models';
               {{ isLoading ? 'Iniciando sesión...' : 'Iniciar sesión' }}
             </button>
 
-            <div class="flex items-center justify-between text-sm">
-              <button type="button" (click)="goSignup()" class="text-primary-400 hover:text-primary-300">
-                ¿No tienes cuenta? Crear cuenta
-              </button>
+            <div class="flex items-center justify-center text-sm">
               <button type="button" (click)="goHome()" class="text-neutral-400 hover:text-neutral-200">
                 Volver al inicio
               </button>
@@ -122,35 +119,15 @@ export class LoginComponent {
           role: data.role,
         });
 
-        this.api.getUserMe().subscribe({
-          next: (me) => {
-            if (me) this.auth.setUserIdCard(me.idCard);
-            this.isLoading = false;
-            this.redirectByRole(data.role);
-          },
-          error: () => {
-            this.isLoading = false;
-            this.redirectByRole(data.role);
-          },
-        });
+        this.isLoading = false;
+        // D44(5): todos entran al panel, sin importar el rol.
+        this.router.navigate(['/admin'], { replaceUrl: true });
       },
       error: (err) => {
         this.error = err?.error?.message || err?.message || 'Error de conexión con el servidor.';
         this.isLoading = false;
       },
     });
-  }
-
-  private redirectByRole(role: string): void {
-    if (role === 'ADMIN' || role === 'OPERATOR' || role === 'SUPERVISOR' || role === 'VIGILANTE') {
-      this.router.navigate(['/admin'], { replaceUrl: true });
-    } else {
-      this.router.navigate(['/portal'], { replaceUrl: true });
-    }
-  }
-
-  goSignup(): void {
-    this.router.navigate(['/signup']);
   }
 
   goHome(): void {

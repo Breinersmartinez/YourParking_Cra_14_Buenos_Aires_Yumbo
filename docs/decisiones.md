@@ -406,4 +406,27 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - El valor por defecto de `TOKEN_JWT` en `docker-compose.yml` (`solo-desarrollo-token-jwt-…`) no es Base64, y `JwtService` lo decodifica con `Decoders.BASE64`: con él, el registro guarda al usuario y responde 400 (el registro no es transaccional y el error del token se convierte en 400), y el login nunca funciona. No se arregla en la poda; queda para I1 o para quien toque el compose, con aprobación.
 - La extensión de Java del editor compila al guardar en `backend/target/classes` (la clase cambió 1,7 s después que el fuente), así que `verify` dijo «Nothing to compile». La prueba con `curl` no depende de eso, porque el `Dockerfile` corre `./mvnw clean package`. Propuesta para el paso 7: `./mvnw -B clean verify`.
 
-**Pruebas añadidas:** ninguna; hasta el paso 4 la poda solo quita código, cambia dos archivos de configuración y anota documentos (RNF-26).
+**Paso 5: quitar del frontend lo que sale** (2026-12-01, con `ejecuta-plan`, sobre `a8a9355`)
+- Se leyeron RF-35 a RF-37, RNF-21, RNF-22 y el Anexo C antes de tocar `landing/`. El dueño aprobó la lista de una vez (1a): 39 archivos borrados (9 páginas, `client-layout`, `signup`, 7 secciones de la landing, `landing-data.ts`, `stat-card`, `spinner` y 18 imágenes y videos de `assets/`) y 13 cambiados (rutas, aviso, login, menú, usuarios, modelos, enums, `api.service`, `auth.service`, `format.ts`, íconos, `badge` e `index.html`).
+- Para armar la lista se simuló la poda y se buscó quién usa cada método, ícono, tipo, enum y componente entre lo que se queda, y quién lo usaba antes. Salió lo que nombra CA5 y lo que la poda deja sin uso (por ejemplo, los íconos X y Check que usaba la landing). Lo que ya estaba sin uso antes se quedó, por decisión del dueño (2a), como en el paso 3: en `api.service`, `getUserById`, `getUsersActive`, `getUsersByRole`, `getVehicleByPlate`, `getRateById`, `calculateRate`, `getSubscriptions`, `getSubscriptionById` y `removeSubscription`; en `auth.service`, `isAdmin`, `isUser`, `isStaff` y `getAuthHeaders`; `FeatureIconComponent`, la función `baseAttrs` de `icons.ts` y `ENUMS.SubscriptionState`.
+- El dueño decidió (3a) que `index.html` deje de anunciar lo que no existe: el título pasa a «YourParking · Parqueadero de motos» y la descripción y `og:description`, al texto del aviso. La spec no lo nombraba; lo piden PO3 y CA10.
+- Cifras al cerrar:
+  - `npm run lint`: 0 errores y 12 avisos (3 corregibles) en 9 archivos, antes 22 en 18; ninguno nuevo (comparados uno por uno).
+  - `npm run build`: sin errores; inicial 394,31 kB (97,75 kB transferidos), antes 543,37 kB; ya no hay aviso de presupuesto; `dist/` de 67 MB a 528 KB.
+  - `./mvnw -B verify`: BUILD SUCCESS, 1 prueba, 0 `[WARNING]` (el backend no cambió).
+  - Bloque de CA5 en bash y zsh: de 624 a 100 líneas, sin errores. Por comando: 126 → 98, 444 → 0, 37 → 0, 2, 3 → 0, 1 → 0 y 11 → 0. Nada en `frontend/`; las 98 del 1.º son de `docker-compose.yml`, `.env.example`, `Makefile`, `run.sh` y `.github/` (paso 6).
+  - Comprobación de `assets/` por ruta: de 11 a 0. `grep -rnE 'href="#' frontend/src/app/landing`: vacío. CA9 sobre los 13 archivos cambiados: sin resultados.
+  - `git status --short`: 39 `D` y 13 `M`; en `frontend/`, 31 líneas nuevas y 3644 que salen.
+
+**Decidido por la IA en el paso 5, pendiente de confirmar**
+- El aviso usa un `h1` con el texto de D45(7) y un enlace con la clase `btn-primary` hacia `/login`, sobre el mismo fondo del login. Lleva un comentario que cita D44(4), D45(7) y RF-36; las rutas citan D44(6) y el login, D44(5).
+- En el login, «Volver al inicio» quedó centrado al salir el botón de crear cuenta.
+- En la página de usuarios, al salir el modo «crear», la cédula queda siempre desactivada y la contraseña, opcional, como ya estaban al editar.
+- El primer comentario del login decía «portal» y el 1.º comando de CA5 lo encontró; se reescribió sin esa palabra.
+- Se borró con `rm`, no con `git rm`, como en el paso 3; las 19 carpetas que quedaron vacías se quitaron con `find -empty -delete`.
+
+**Hallazgos del paso 5**
+- `app.component.spec.ts` es la prueba por defecto de Angular: espera una propiedad `title` y un `h1` «Hello, parking-frontend» que `AppComponent` no tiene, así que no puede pasar. No se corrió; `npm test` sigue «por verificar en I0» (AGENTS.md).
+- Con la poda, el tamaño inicial del frontend quedó por debajo del presupuesto de 500 kB.
+
+**Pruebas añadidas:** ninguna; hasta el paso 5 la poda solo quita código, cambia archivos que se quedan y anota documentos (RNF-26).

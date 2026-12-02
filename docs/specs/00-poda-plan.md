@@ -1,6 +1,6 @@
 # Plan de la poda de I0
 
-**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 4 hechos; con las respuestas del dueño
+**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 5 hechos; con las respuestas del dueño
 **Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
@@ -61,6 +61,9 @@ done
   > `/api/auth/register` exige `ADMIN` antes de los dos `permitAll` (D44(7)); `/actuator/prometheus` ya no es público ni se expone. `verify` en verde (1 prueba, 0 `[WARNING]`); `lint` y `build` como en la línea base; CA5 en 624 líneas (126, 444, 37, 2, 3, 1 y 11), nada en `backend/`; CA9 sin resultados en los archivos tocados.
   > Con `curl` contra la API local (base del compose, confirmada por el dueño): el `ADMIN` registra (200); sin token, con token de `USER` y con barra final, 403, y no aparecen en `GET /api/users`; `/actuator/health` 200 y `/actuator/prometheus` 403.
   > OJO para el paso 7: la API local pide `POSTGRES_PORT=5434`, `make build` antes de `make up` y una `TOKEN_JWT` en Base64 válido; y conviene `clean verify`, porque el editor compila en `target/classes` (ver `docs/decisiones.md`, paso 4).
+- [x] 5. Quitar del frontend lo que sale (2026-12-01, sobre `a8a9355`)
+  > 39 archivos borrados (21 de código y 18 de `assets/`, 66 MB) y 13 cambiados; la raíz queda en el aviso de D45(7) con «Ingresar», `/admin` redirige a clientes y el login lleva a todos a `/admin`. `lint`: de 22 a 12 avisos, ninguno nuevo; `build`: de 543,37 a 394,31 kB, sin aviso de presupuesto; `dist/` de 67 MB a 528 KB; `verify` en verde.
+  > Bloque de CA5: de 624 a 100 líneas (98, 0, 0, 2, 0, 0 y 0), nada en `frontend/`; `assets/` por ruta y `href="#` en `landing/` sin resultados. Lo que queda es del paso 6: el 1.º comando en compose, `.env.example`, `Makefile`, `run.sh` y `.github/`, y el 4.º con `keycloak` y `metrics`.
 
 ## El paso más riesgoso
 
