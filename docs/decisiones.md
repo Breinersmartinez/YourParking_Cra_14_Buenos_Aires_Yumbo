@@ -222,9 +222,9 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - (5) Crear usuarios lo hace el `ADMIN` o el rol con permiso de crear en el módulo usuarios (RF-33): la página `/signup` sale y el login lleva a todos a `/admin`.
 - (6) El panel `admin-dashboard` sale y `/admin` abre la página de clientes hasta el cuaderno digital de I4.
 
-**Decidido por la IA en la v0.2, pendiente de confirmar**
-- E8: el registro de la API (`POST /api/auth/register`) sigue hasta I1. A la pregunta de si se quitaba, el dueño respondió con el principio de D44(5) y no eligió ninguna opción. La IA lo leyó así: hoy es la única forma de crear usuarios, y convertirlo en un alta con permiso necesita el punto de verificación de I1, leer RNF-13 a RNF-19 antes de tocar `SecurityConfig` y decidir cómo nace el primer `ADMIN`. Mientras tanto sigue abierto, como hoy.
-- E9: el alcance `metrics` de `labeler.yml`, `pr-hygiene.yml` y la plantilla de PR queda fuera, como cambio de CI aparte (D37).
+**Decidido por la IA en la v0.2** (resueltas después: el dueño descartó E8 y la reemplazó D44(7); E9 es D45(8); la tercera se deduce de D44(4) y sigue en la spec)
+- E8 (descartada después de la validación 2; la reemplaza D44(7), que exige `ADMIN` para registrar): el registro de la API (`POST /api/auth/register`) sigue hasta I1. A la pregunta de si se quitaba, el dueño respondió con el principio de D44(5) y no eligió ninguna opción. La IA lo leyó así: hoy es la única forma de crear usuarios, y convertirlo en un alta con permiso necesita el punto de verificación de I1, leer RNF-13 a RNF-19 antes de tocar `SecurityConfig` y decidir cómo nace el primer `ADMIN`. Mientras tanto sigue abierto, como hoy.
+- E9 (confirmada después de la validación 2 como D45(8), que suma `CONTRIBUTING.md`): el alcance `metrics` de `labeler.yml`, `pr-hygiene.yml` y la plantilla de PR queda fuera, como cambio de CI aparte (D37).
 - `navbar`, `footer` y `hero` salen con el resto de `landing/` porque la raíz queda solo en el aviso (D44(4)). Con ellos salen los números de WhatsApp escritos en el código, sin copiarlos a ningún documento.
 
 **Qué cambió en la v0.2** (corrige la validación 1)
@@ -303,5 +303,19 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - Las comprobaciones de los pasos usan solo herramientas que ya existen: `curl`, `docker compose config -q`, `bash -n` y `make help`. No se agregan dependencias ni pruebas (RNF-26).
 - El paso 3 quita las dependencias junto con su código, y la propiedad de exportación de prometheus queda para el paso 4, junto a `SecurityConfig`, como la agrupa 4.2 de la spec.
 - Esta sesión hizo las validaciones 2 a 4 y no escribió ninguna versión de la spec.
+
+**Respuestas del dueño a las preguntas del plan (2026-12-01)** (en el plan v0.2, sección «Respuestas del dueño»)
+- (1) El dueño levanta la base y la API locales y confirma que no apuntan a Neon. (2) Una aprobación por la lista de borrados de cada paso. (3) Mover a `docs/legado/` con `git mv` no cuenta como borrar. (4) `README.md` entra en D45(6). (5) Etiqueta anotada. (6) La sesión toma capturas de la raíz con Chrome sin ventana, y el dueño revisa `/admin` en su navegador. (7) Sirve la búsqueda de RNF-28 propuesta.
+- Las respuestas se anotan en el plan y no en el análisis: deciden cómo se ejecuta la poda, no cambian ningún requisito ni decisión. La (4) aclara el alcance de D45(6) sin cambiar su texto.
+
+**Decidido por la IA al anotar las respuestas (2026-12-01), pendiente de confirmar**
+- La búsqueda de CA9 quedó escrita en el plan: solo los archivos agregados o cambiados en `backend/` y `frontend/` (`--diff-filter=AM`); `-I` para ignorar binarios, porque sin él `grep` reportaba imágenes, videos y el jar de Maven; y un patrón para emojis y comentarios separadores, que la propuesta nombraba sin escribir. Probada en `bash` y `zsh`: hoy no devuelve nada, porque la rama todavía no cambia código.
+- El mensaje de la etiqueta anotada es «Estado genérico antes de la poda de I0 (D7)».
+
+**Verificación antes de ejecutar (2026-12-01)**
+- La línea base se repitió sobre `646918b`, con las mismas cifras del plan: `verify` en verde con 1 prueba y el jar de 71.501.894 bytes; `lint` con 0 errores y 22 avisos; `build` en verde con 543,37 kB; el bloque de CA5 con 1383 líneas en `bash` y `zsh`; 11 archivos sin uso en `assets/`.
+- `develop` sigue en `d3fdc76` y la etiqueta `legacy-generic` no existe.
+- `docker` no responde: el cliente apunta al socket de Docker Desktop, que no está abierto, aunque el servicio del sistema está activo. Frena el paso 4 hasta que el dueño abra Docker Desktop o use `docker context use default`.
+- Al fusionar en `develop`, `deploy.yml` correrá «Deploy a dev» y fallará, como el 2026-11-23, porque el repo no tiene secretos de despliegue. Queda anotado en el plan, en «Después de fusionar».
 
 **Pruebas añadidas:** ninguna; es un documento.
