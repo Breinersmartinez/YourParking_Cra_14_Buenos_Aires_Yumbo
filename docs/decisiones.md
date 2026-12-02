@@ -645,3 +645,19 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 **Hallazgos del paso 2** (no se tocaron)
 - `docs/API.md` no lista `PUT /api/vehicles/{plate}`, que existe, y su nota final remite a `frontend/src/services/index.js`, que ya no existe (hoy es `core/services/api.service.ts`).
 - El CORS sigue con `setAllowCredentials(true)` y cabeceras `*`; RNF-15 pide lo contrario, y queda para I1.
+
+**Validación 3 de la spec v0.4** (2026-12-02, con `valida-resultado`, en sesión nueva, que no escribió la v0.4; sobre `31fe45e`, donde la spec es la de `ce827e0`). Veredicto: "sirve". Las tres condiciones de «En este documento» se cumplen.
+- Los dos cambios de la v0.4 (`git diff 48c08f5 ce827e0`): solo cambian la línea de 4.1, la de CA5 y el encabezado, como dice «Qué cambió en la v0.4».
+  - 4.1, «PostgreSQL 18 en Docker»: es lo que eligió el dueño al planear (respuesta 1 del plan) y cumple D43(2), que pide 15 o más. Ni el análisis v0.27 (`git show 5ad1e03`), ni el actual v0.31, ni la spec de arquitectura v0.4, ni `AGENTS.md` fijan una versión de PostgreSQL; solo D43 nombra 15 y 16, y 18 no los contradice.
+  - CA5, «`migrador` y `app`, fuera de `neon_superuser`»: dice lo mismo que la v0.3 con los dos únicos roles que crea `db/roles.sql` (4.2), sigue a la viñeta 3 de 4.1 y a la razón de D42 (la consola de Neon mete sus roles en `neon_superuser`), y se comprueba sin discutir con `\du`, con `\drg` o con una consulta, sin nombrar la orden.
+- CA1 sí: EB1 a EB4, las viñetas de 4.1 y 4.3, los pasos de 4.2 y 4.5, la tabla y el párrafo de 4.4 y los siete casos borde citan, igual que en la validación 2. La frase de 4.1 que ahora dice 18 conserva sus citas (D42(1), D42(4), D42(2)); el número de versión no tiene una decisión numerada propia, como no la tenía el 17.
+- CA2 sí: sin claves, hosts ni datos reales (las únicas URL son las dos páginas de la documentación de Neon, que ya estaban); no contradice el análisis v0.27, la spec de arquitectura v0.4 ni `AGENTS.md`.
+- CA3 sí: 898 palabras con la regla de D40 (`wc -w` sin la línea `**Estado:**` ni los bloques de código); diagrama de 62 columnas.
+- Lo que el criterio no cubrió (no cambia el veredicto): (1) la elección de PostgreSQL 18 vive solo en esta bitácora y en el plan; si alguien busca su origen en el análisis, no la encuentra. (2) `docker-compose.yml` y la fila del compose en `docs/DEPLOYMENT.md` siguen en `postgres:17-alpine`; el plan los cambia en los pasos 4 y 5. (3) El encabezado de la spec explica el cambio de CA5 («CA5 sin `\du`»), y esa línea no cuenta palabras; siguen quedando 2 de margen. (4) Siguen abiertos «Depende de» y CA2 en el análisis v0.27.
+- Sigue: ejecutar el paso 4 del plan v0.2, sin cambiar la spec. Lo que se mira de CA5 con `\du` o `\drg` se anota en ese paso.
+- No se puede juzgar aquí: CA4 a CA8, que son de cuando se programe, y si `\du` del psql 18 muestra las membresías (no se consultó la documentación de psql ni se levantó Docker).
+
+**Decidido por la IA en la validación 3, pendiente de confirmar**
+- «Mecanismo» de CA1 se toma como en las validaciones 1 y 2, para que las tres midan lo mismo; los CA no se cuentan como mecanismos.
+- CA2 se midió contra el análisis v0.27, como dice la condición, y además contra el v0.31, para que el veredicto no dependa de esa diferencia.
+- No se consultó documentación externa ni Neon: los dos cambios se comprueban con los documentos del repo y con las pruebas del dueño anotadas arriba.
