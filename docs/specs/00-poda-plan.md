@@ -1,6 +1,6 @@
 # Plan de la poda de I0
 
-**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · sin ejecutar; con las respuestas del dueño
+**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · paso 1 hecho; con las respuestas del dueño
 **Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
@@ -43,6 +43,13 @@ done
 | 5 | Quitar del frontend lo que sale: páginas, rutas, menús e íconos de lo que sale, portal, `/signup` y su enlace, `admin-dashboard` (con `/admin` abriendo clientes, D44(6)), el botón «Nuevo usuario» (D44(8)), lo que queda sin uso (3.º comando del bloque, `openCreate`, «Usuario creado» y `getUserMe` del login), estados de `badge`, tipos de `core/`, métodos de `api.service.ts`, el resto de `landing/` y `landing-data.ts`, y las imágenes sin uso; la raíz queda en el aviso de D45(7) y «Ingresar» | Frontend podado | CA4 en verde; los comandos 1.º, 2.º, 3.º, 5.º, 6.º y 7.º del bloque sin resultados en `frontend/`; la comprobación de `assets/` por ruta sin resultados | Una aprobación para la lista de borrados del paso (respuesta 2) |
 | 6 | Quitar lo que sale de compose, `.env.example` (por nombre de variable, sin leer valores), `run.sh` y `Makefile`; borrar `metrics/` y `keycloak/`; quitar las tres variables de `deploy.yml` y `deploy-stack.yml` (D44(3)); mover `docs/ARQUITECTURA.md` y `docs/METRICAS.md` a `docs/legado/`, ajustar sus enlaces y quitar de los demás documentos, `README.md` incluido, las secciones de lo que salió (D39(9), D45(5), D45(6); respuesta 4) | Infraestructura y documentos sin lo que sale | CA4 en verde; `docker compose config -q` sale con 0 (no imprime valores); `bash -n run.sh` sale con 0; `make help` funciona; el bloque entero solo deja `.github/labeler.yml:27` (D45(8)); CA8 | Una aprobación para tocar `.github/workflows/` y otra para la lista de borrados (`metrics/` y `keycloak/`). Mover a `docs/legado/` con `git mv` no pide aprobación; la sesión lo dice (respuesta 3) |
 | 7 | Comprobar CA4 a CA9 uno por uno y proponer el PR a `develop` | El informe de CA4 a CA9 en el PR y en `docs/decisiones.md` | CA4: los tres comandos en verde, comparados con la línea base. CA5: el bloque y la comprobación de `assets/` por ruta, cada resultado que quede justificado en el PR. CA6: como en el paso 2. CA7: capturas de la raíz a 360 px y en escritorio con `google-chrome --headless`, y el dueño revisa `/admin` en su navegador porque pide iniciar sesión (respuesta 6); `grep -rnE 'href="#' frontend/src/app/landing` vacío. CA8: los dos archivos en `docs/legado/` y ningún enlace `](…ARQUITECTURA.md)` ni `](…METRICAS.md)` fuera de `legado`. CA9: la búsqueda de RNF-28 de abajo (respuesta 7) | `git push` de la rama |
+
+## Avance
+
+- [x] 1. Medir el punto de partida sin cambiar nada (2026-12-01, sobre `7f071f9`)
+  > Las mismas cifras de la línea base: `verify` en verde con 1 prueba, 0 `[WARNING]` y el jar de 71.501.894 bytes; `lint` con 0 errores y 22 avisos en 18 archivos; `build` con 543,37 kB y 1 aviso de presupuesto; `dist/` de 67 MB.
+  > Bloque de CA5: 1383 líneas en bash y zsh, sin errores (222, 1106, 37, 3, 3, 1 y 11); 11 sin uso en `assets/`, los del 7.º comando; merge-base `d3fdc76`; `git status --short` vacío.
+  > OJO: sin `clean`, Maven no recompiló ni rehízo el jar (es el de las 18:47, de las mismas fuentes). Ver la propuesta para el paso 3 en `docs/decisiones.md`.
 
 ## El paso más riesgoso
 

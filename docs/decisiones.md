@@ -318,4 +318,23 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 - `docker` no responde: el cliente apunta al socket de Docker Desktop, que no está abierto, aunque el servicio del sistema está activo. Frena el paso 4 hasta que el dueño abra Docker Desktop o use `docker context use default`.
 - Al fusionar en `develop`, `deploy.yml` correrá «Deploy a dev» y fallará, como el 2026-11-23, porque el repo no tiene secretos de despliegue. Queda anotado en el plan, en «Después de fusionar».
 
+**Paso 1: medir el punto de partida** (2026-12-01, con `ejecuta-plan`, sobre `7f071f9`)
+- Todas las cifras coinciden con la línea base del plan; no hay diferencia que explicar:
+  - `./mvnw -B verify`: BUILD SUCCESS; 1 prueba (`contextLoads`), 0 fallos; 0 líneas `[WARNING]` y 0 `[ERROR]`; jar de 71.501.894 bytes.
+  - `npm run lint`: 0 errores y 22 avisos (12 corregibles con `--fix`) en 18 archivos.
+  - `npm run build`: sin errores; inicial 543,37 kB (120,29 kB transferidos); 1 aviso de presupuesto (500 kB, excedido en 43,37 kB); `dist/` de 67 MB.
+  - Bloque de CA5: 1383 líneas en bash y en zsh, con la misma salida en las dos y nada en la salida de errores. Por comando, del 1.º al 7.º: 222, 1106, 37, 3, 3, 1 y 11.
+  - Comprobación de `assets/` por ruta: 11 archivos sin uso en bash y zsh, los mismos 11 del 7.º comando.
+  - `git merge-base HEAD origin/develop`: `d3fdc76`. `legacy-generic` todavía no existe en `origin`. `git status --short` vacío al terminar.
+- Las cifras no podían moverse: entre `d3fdc76` y `7f071f9` no cambió ningún archivo de `backend/` ni de `frontend/`, solo documentos (`git diff --stat`).
+
+**Decidido por la IA en el paso 1, pendiente de confirmar**
+- El bloque de CA5 y la comprobación de `assets/` se copiaron con `sed`, por número de línea, de la spec y del plan a archivos del espacio temporal de la sesión, sin reescribirlos. El bloque se corrió entero y, para contar, partido en sus 7 comandos.
+- `verify` corrió al mismo tiempo que `lint` y `build`. Eso solo cambia el tiempo (`contextLoads` tardó 195 s, repartidos en el arranque, sin ninguna espera de red), que la línea base no mide.
+- Se midió el jar sin correr `clean`, porque el plan pide el comando tal cual. Maven no recompiló («Nothing to compile») ni rehízo el jar: el que quedó en `target/` es de una corrida anterior del mismo día (18:47), hecha con las mismas fuentes.
+- El plan sigue en v0.2: se cambió el estado de la cabecera y se agregó la sección «Avance» con el paso 1, sin tocar los pasos.
+
+**Para el dueño, antes del paso 3**
+- Propuesta, sin cambiar el plan: correr `./mvnw -B clean verify` en el paso 3. Sin `clean`, `target/` guarda las clases de antes y `target/classes` está en el classpath de la compilación, así que una clase borrada que quede ahí puede tapar un error de compilación; además, el tamaño del jar no sería el del código podado. `target/` no está versionado.
+
 **Pruebas añadidas:** ninguna; es un documento.
