@@ -1,6 +1,6 @@
 # Plan de la poda de I0
 
-**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 3 hechos; con las respuestas del dueño
+**Estado:** v0.2 · 2026-12-01 · plan de [`00-poda.md`](./00-poda.md) v0.5 · rama `chore/BSM_04_PODA` · pasos 1 a 4 hechos; con las respuestas del dueño
 **Depende de:** [`00-poda.md`](./00-poda.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (D44, D45, RNF-13 a RNF-19 y RNF-28) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B verify`, `npm run lint` y `npm run build` en verde (CA4). Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md).
@@ -57,6 +57,10 @@ done
   > 61 archivos borrados y 4 cambiados (`pom.xml` sin 4 dependencias, `AuthService` sin correo y las dos `application.properties`); quedan 42 fuentes en `main`. `clean verify` en verde con 1 prueba y 0 `[WARNING]`; jar de 71.501.894 a 64.987.049 bytes; `lint` y `build` como en la línea base.
   > Bloque de CA5: de 1383 a 629 líneas (131, 444, 37, 2, 3, 1 y 11); en `backend/` solo quedan `SecurityConfig:71-72` y el bloque de actuator de `application.properties` (paso 4); `test -e` de `TestRest` falso.
   > OJO para el paso 4: el bloque de actuator de `application.properties` tiene dos líneas `# -----` que la búsqueda de CA9 encuentra; se quitan al cambiar ese bloque.
+- [x] 4. Cerrar el registro y la ruta de prometheus (2026-12-01, sobre `33ae3a3`)
+  > `/api/auth/register` exige `ADMIN` antes de los dos `permitAll` (D44(7)); `/actuator/prometheus` ya no es público ni se expone. `verify` en verde (1 prueba, 0 `[WARNING]`); `lint` y `build` como en la línea base; CA5 en 624 líneas (126, 444, 37, 2, 3, 1 y 11), nada en `backend/`; CA9 sin resultados en los archivos tocados.
+  > Con `curl` contra la API local (base del compose, confirmada por el dueño): el `ADMIN` registra (200); sin token, con token de `USER` y con barra final, 403, y no aparecen en `GET /api/users`; `/actuator/health` 200 y `/actuator/prometheus` 403.
+  > OJO para el paso 7: la API local pide `POSTGRES_PORT=5434`, `make build` antes de `make up` y una `TOKEN_JWT` en Base64 válido; y conviene `clean verify`, porque el editor compila en `target/classes` (ver `docs/decisiones.md`, paso 4).
 
 ## El paso más riesgoso
 

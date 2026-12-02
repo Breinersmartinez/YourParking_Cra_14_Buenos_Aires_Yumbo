@@ -369,7 +369,41 @@ Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijera
 
 **Hallazgos del paso 3**
 - El número de WhatsApp salió del código, pero sigue en el historial de git y en `legacy-generic`. No se propone reescribir el historial; lo decide el dueño.
-- El arranque de la prueba dice `Failed to set up a Bean Validation provider`: no hay un proveedor de Bean Validation en el classpath, así que `@Valid` no valida nada. Ya pasaba en el paso 1. Le toca a I1 (validación de entrada, RNF-13 a RNF-19), con aprobación para la dependencia.
+- El arranque de la prueba dice `Failed to set up a Bean Validation provider`: no hay un proveedor de Bean Validation en el classpath, así que `@Valid` no valida nada. Ya pasaba en el paso 1 y RNF-16 ya lo dice («hoy no hay `spring-boot-starter-validation`»); le toca a I1, con aprobación para la dependencia.
 - En la shell de la herramienta, `grep` es una función que envuelve `ugrep`; los scripts que se corren con `bash archivo` o `zsh archivo` usan `/usr/bin/grep` (GNU grep 3.11). El bloque de CA5 se corre así para que las cifras se puedan comparar.
 
-**Pruebas añadidas:** ninguna; hasta el paso 3 la poda solo quita código y anota documentos (RNF-26).
+**Paso 4: cerrar el registro y la ruta de prometheus** (2026-12-01, con `ejecuta-plan`, sobre `33ae3a3`)
+- Se leyeron RNF-13 a RNF-19 antes de tocar `SecurityConfig`. Cambios: la regla `requestMatchers("/api/auth/register").hasRole("ADMIN")` va antes de los dos `permitAll` de `/api/auth/**`, con un comentario que cita D44(7) y dice por qué va primero; `/actuator/health/**` queda público y `/actuator/prometheus` sale (D45(3)); en `application.properties`, `prometheus` sale de `exposure.include`, sale `management.metrics.export.prometheus.enabled` y el encabezado con líneas `# -----` queda en una línea. El resto de RNF-19 (Swagger, `metrics`, perfil `prod`) sigue para I1.
+- Antes de la regla, con el registro abierto y sin token, se crearon dos usuarios ficticios en la base local (identificaciones 900000001 y 900000002, correos en el dominio reservado `.invalid`) y el 900000001 pasó a `ADMIN` con `UPDATE usuario SET rol = 'ADMIN'` (respuesta 1a del paso).
+- Pruebas con `curl` contra la API local, reconstruida con el cambio; el dueño confirmó que el backend usa la base del compose (`db:5432`):
+
+| Caso | Esperado | Obtenido |
+|---|---|---|
+| Login del `ADMIN` sin token | 200, rol `ADMIN` | 200, `ADMIN` |
+| El `ADMIN` registra 900000003 | 2xx | 200 |
+| Sin token registra 900000004 | no 2xx | 403 |
+| Con token de `USER` registra 900000005 | no 2xx | 403 |
+| Sin token, `/api/auth/register/` con barra final, 900000006 | no 2xx | 403 |
+| `GET /api/users` con token de `ADMIN` | ni 900000004 ni 900000005 | de 900000003 a 900000006 solo aparece 900000003; la base lo confirma |
+| `/actuator/health` | 200 | 200 |
+| `/actuator/prometheus` (sin token y con token de `ADMIN`) | no 200 | 403 y 403 |
+
+- Cifras: `./mvnw -B verify` en verde (1 prueba, 0 `[WARNING]` y 0 `[ERROR]`; jar de 64.987.122 bytes); `npm run lint` con 0 errores y 22 avisos; `npm run build` con 543,37 kB y 1 aviso de presupuesto. Bloque de CA5 en bash y zsh: 624 líneas, sin errores (126, 444, 37, 2, 3, 1 y 11); el 1.º y el 2.º ya no dejan nada en `backend/`. CA9 sobre los dos archivos tocados: sin resultados.
+- Sin pruebas ni dependencias nuevas (RNF-26).
+
+**Decidido en el paso 4 (respuestas del dueño: 1a, 2a y 3a)**
+- (1a) El `UPDATE` a `ADMIN` se corrió con `docker compose exec -T db psql`, con el usuario y la base del propio contenedor: el mismo `psql` de `make db-shell`, sin ventana interactiva.
+- (2a) El dueño reconstruyó y reinició la API.
+- (3a) Los usuarios 900000001 a 900000003 se quedan en la base local para el paso 7.
+
+**Decidido por la IA en el paso 4, pendiente de confirmar**
+- La API local se levantó con una `TOKEN_JWT` de desarrollo al azar (`openssl rand -base64 32`, puesta por el dueño en la línea de comandos), porque la que recibía el contenedor no es Base64 válido. No quedó en ningún archivo.
+- Se probó además la ruta con barra final y que el login sigue público, para descartar que la regla dejara un hueco o cerrara de más.
+- `management.metrics.tags.application` se quedó: no es de prometheus y el resto de `metrics` lo decide I1 (RNF-19).
+
+**Hallazgos del paso 4**
+- Para levantar la API local: los PostgreSQL 14 y 16 del sistema ocupan 5432 y 5433, así que la base del compose va con `POSTGRES_PORT=5434`; `make up` reutiliza la imagen `yourparking-backend` si existe (la que había era del 2026-09-01, de antes de la poda), así que primero va `make build SVC=backend`; y un `make up` que falla por el puerto deja `yp-db` «running» sin red, lo que se arregla con `make down`.
+- El valor por defecto de `TOKEN_JWT` en `docker-compose.yml` (`solo-desarrollo-token-jwt-…`) no es Base64, y `JwtService` lo decodifica con `Decoders.BASE64`: con él, el registro guarda al usuario y responde 400 (el registro no es transaccional y el error del token se convierte en 400), y el login nunca funciona. No se arregla en la poda; queda para I1 o para quien toque el compose, con aprobación.
+- La extensión de Java del editor compila al guardar en `backend/target/classes` (la clase cambió 1,7 s después que el fuente), así que `verify` dijo «Nothing to compile». La prueba con `curl` no depende de eso, porque el `Dockerfile` corre `./mvnw clean package`. Propuesta para el paso 7: `./mvnw -B clean verify`.
+
+**Pruebas añadidas:** ninguna; hasta el paso 4 la poda solo quita código, cambia dos archivos de configuración y anota documentos (RNF-26).
