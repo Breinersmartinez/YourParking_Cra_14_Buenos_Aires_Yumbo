@@ -624,3 +624,24 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 
 **Decidido por la IA en el plan v0.2, pendiente de confirmar**
 - En el paso 4, `run.sh` exige `USER_NAME`, `PASSWORD_DB`, `USER_NAME_MIGRADOR` y `PASSWORD_DB_MIGRADOR`, igual que el compose, y se detiene diciendo cuál falta. Ya no toma `POSTGRES_USER` para la API, porque así entraría como dueño de la base y no como `app` (D42(3)).
+
+**Paso 2: quitar los `DELETE` físicos** (2026-12-02, con `ejecuta-plan`, sobre `31fe45e`)
+- Se leyeron RNF-13 a RNF-19 antes de tocar `SecurityConfig`. Quitar `"DELETE"` del CORS cumple RNF-15 (métodos explícitos); lo demás del CORS (orígenes fijos, `*` en cabeceras, credenciales) queda para I1 (respuesta 4).
+- Backend: salen los cuatro `@DeleteMapping` (`UserController`, `VehicleController`, `RateController`, `SubscriptionController`), `UserService.deleteUser`, `RateService.deleteRate`, `SubscriptionService.deleteSubscription`, `VehicleService.delete` y `VehicleRepository.deleteByPlate`; `"DELETE"` sale de `setAllowedMethods`.
+- Frontend: salen el botón «Eliminar» y su `remove` en Vehículos, Tarifas y Usuarios, y `removeUser`, `removeVehicle`, `removeRate` y `removeSubscription` de `api.service.ts`. En Usuarios quedan «Deshabilitar» y «Habilitar».
+- `docs/API.md`: salen las cuatro filas `DELETE` (78 a 74 líneas).
+- `git diff --stat`: 15 archivos, 1 línea agregada y 114 quitadas.
+- Comprobación:
+  - `./mvnw -B clean verify`: BUILD SUCCESS; 1 prueba (`contextLoads`), 0 fallos; 0 `[WARNING]` y 0 `[ERROR]`; jar de 64.986.263 bytes (795 menos que la línea base).
+  - `npm run lint`: 0 errores y 12 avisos, los mismos de la línea base; ninguno cae en las líneas tocadas.
+  - `npm run build`: sin errores; inicial 392,82 kB (97,60 kB transferidos), 1,47 kB menos; sin aviso de presupuesto.
+  - `grep -rnE '\.delete\(|deleteBy|deleteAll|@DeleteMapping|"DELETE"' backend/src/main`, `grep -rnE 'http\.delete|remove(User|Vehicle|Rate|Subscription)|Eliminar' frontend/src/app` y `grep -rnE '@ManyToMany|@ElementCollection|orphanRemoval' backend/src/main`: 0 líneas cada una.
+- Queda para el paso 4: que el dueño vea en la app que no hay «Eliminar» y que «Deshabilitar» funciona.
+
+**Decidido por la IA en el paso 2, pendiente de confirmar**
+- Salen también los comentarios de `deleteUser` en el controlador y el servicio («Eliminar usuario físicamente…»), que describían el código quitado, y la línea en blanco que quedaba antes de la llave final de `VehicleController`.
+- En Vehículos y Tarifas, el `<div class="flex gap-2">` de acciones se queda con un solo botón («Editar»); no se cambia el marcado para no tocar más de lo pedido.
+
+**Hallazgos del paso 2** (no se tocaron)
+- `docs/API.md` no lista `PUT /api/vehicles/{plate}`, que existe, y su nota final remite a `frontend/src/services/index.js`, que ya no existe (hoy es `core/services/api.service.ts`).
+- El CORS sigue con `setAllowCredentials(true)` y cabeceras `*`; RNF-15 pide lo contrario, y queda para I1.

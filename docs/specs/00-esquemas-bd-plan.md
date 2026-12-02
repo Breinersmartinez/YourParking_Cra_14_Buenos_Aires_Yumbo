@@ -1,6 +1,6 @@
 # Plan de esquemas, roles y Flyway de I0
 
-**Estado:** v0.2 · 2026-12-02 · plan de [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.4 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · paso 1 hecho; corrige `run.sh` y agrega el CORS con lo que encontró el paso 1 (respuesta 4); el paso 4 espera la validación de la v0.4
+**Estado:** v0.2 · 2026-12-02 · plan de [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.4 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · pasos 1 y 2 hechos; corrige `run.sh` y agrega el CORS con lo que encontró el paso 1 (respuesta 4); el paso 4 espera la validación de la v0.4
 **Depende de:** [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.4, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (RN-10, RNF-16, RNF-19, RNF-25, RNF-26, D39, D42 y D43), [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22 y las pruebas del dueño en Neon (`docs/decisiones.md`, BSM-06).
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde. Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md). La IA no se conecta a Neon: lo que pasa en Neon lo hace y lo cuenta el dueño.
@@ -64,7 +64,10 @@ Se espera: `app`; `INSERT 0 1`; la fila con su `ID_TARIFA`; `UPDATE 1`; y `permi
   > 2026-12-02, sobre `0b142b8`. Igual a la línea base: `clean verify` con 1 prueba, 0 `[WARNING]` y jar de 64.987.058 bytes; `lint` con 0 errores y 12 avisos; `build` con 394,29 kB, sin aviso. Flyway 11.7.2 en el padre 3.5.15. El inventario de `delete` coincide con la respuesta 2. `git status --short` vacío.
   > OJO para el paso 2: CORS permite `DELETE` (`SecurityConfig.java:98`). Para el paso 4: `run.sh` no tiene `TOKEN_JWT` fija (la genera en `.run/jwt.secret`) y conecta la API con `POSTGRES_USER`, no con `app`. Detalle en `docs/decisiones.md`, BSM-06, paso 1.
   > Plan v0.2 (2026-12-02): el paso 2 agrega el CORS (respuesta 4) y el paso 4 corrige lo de `run.sh`.
-- [ ] 2. Quitar los `DELETE` físicos
+- [x] 2. Quitar los `DELETE` físicos
+  > 2026-12-02, sobre `31fe45e`. 15 archivos, 1 línea agregada y 114 quitadas: 4 `@DeleteMapping`, 5 métodos de servicio y repositorio, `"DELETE"` del CORS, 3 botones «Eliminar» con su `remove`, 4 `remove…` de `api.service.ts` y 4 filas de `docs/API.md`. Las tres búsquedas del paso dan 0 líneas.
+  > `clean verify`: 1 prueba, 0 `[WARNING]`, jar de 64.986.263 bytes (795 menos). `lint`: 0 errores y 12 avisos, los mismos. `build`: 392,82 kB (1,47 kB menos), sin aviso.
+  > Falta mirar en la app que «Eliminar» no aparece y «Deshabilitar» funciona: lo hace el dueño en el paso 4.
 - [ ] 3. Agregar Flyway y `V1` probados en H2
 - [ ] 4. Escribir `db/roles.sql` y probar todo en Docker
 - [ ] 5. Escribir la sección «Base de datos» y seguirla en la rama de prueba

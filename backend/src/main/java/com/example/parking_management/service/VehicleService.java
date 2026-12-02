@@ -100,11 +100,6 @@ public class VehicleService {
         return convertToResponse(vehicle);
     }
 
-    @Transactional
-    public void delete(String plate) {
-        vehicleRepository.deleteByPlate(plate);
-    }
-
     // Convertir Vehicle a VehicleResponse
     private VehicleResponse convertToResponse(Vehicle vehicle) {
         return VehicleResponse.builder()

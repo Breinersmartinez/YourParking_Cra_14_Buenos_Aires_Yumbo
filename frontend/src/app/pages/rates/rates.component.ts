@@ -83,7 +83,6 @@ interface RateForm {
     <ng-template #tmplAcciones let-row="row">
       <div class="flex gap-2">
         <button type="button" class="btn-outline btn-sm" (click)="openEdit(row)">Editar</button>
-        <button type="button" class="btn-danger btn-sm" (click)="remove(row)">Eliminar</button>
       </div>
     </ng-template>
 
@@ -261,15 +260,6 @@ export class RatesComponent implements AfterViewInit {
         this.error = err?.error?.message || err?.message || 'Error al guardar.';
         this.saving = false;
       },
-    });
-  }
-
-  remove(row: Rate): void {
-    if (!window.confirm(`¿Eliminar la tarifa ${row.tipoVehiculo}?`)) return;
-    this.error = '';
-    this.api.removeRate(row.idTarifa).subscribe({
-      next: () => { this.msg = 'Tarifa eliminada.'; this.load(); },
-      error: (err) => { this.error = err?.error?.message || err?.message || 'Error al eliminar.'; },
     });
   }
 }

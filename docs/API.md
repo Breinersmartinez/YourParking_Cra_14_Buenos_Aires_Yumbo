@@ -31,7 +31,6 @@ Formato de cuerpo y respuestas: `application/json`.
 | GET | `/api/users/active` | Lista usuarios activos. |
 | GET | `/api/users/role/{role}` | Lista usuarios por rol (`ADMIN`, `OPERATOR`, `SUPERVISOR`, `VIGILANTE`, `USER`). |
 | PUT | `/api/users/{idCard}` | Actualiza un usuario. |
-| DELETE | `/api/users/{idCard}` | Elimina un usuario. |
 | PATCH | `/api/users/{idCard}/activate` | Activa un usuario. |
 | PATCH | `/api/users/{idCard}/deactivate` | Desactiva un usuario. |
 
@@ -45,7 +44,6 @@ Formato de cuerpo y respuestas: `application/json`.
 | GET | `/api/vehicles/{plate}` | Obtiene por placa. |
 | GET | `/api/vehicles/owner/{idCard}` | Vehículos de un propietario. |
 | POST | `/api/vehicles` | Registra un vehículo. |
-| DELETE | `/api/vehicles/{plate}` | Elimina un vehículo. |
 
 ---
 
@@ -58,7 +56,6 @@ Formato de cuerpo y respuestas: `application/json`.
 | GET | `/api/rates/calculate?tipoVehiculo=&entry=&exit=` | Calcula el costo según tipo y horario. |
 | POST | `/api/rates` | Crea una tarifa. |
 | PUT | `/api/rates/{id}` | Actualiza una tarifa. |
-| DELETE | `/api/rates/{id}` | Elimina una tarifa. |
 
 ---
 
@@ -71,7 +68,6 @@ Formato de cuerpo y respuestas: `application/json`.
 | GET | `/api/subscriptions/user/{idCard}` | Suscripciones de un usuario. |
 | POST | `/api/subscriptions` | Crea una suscripción. |
 | PATCH | `/api/subscriptions/{id}/state?estado={estado}` | Cambia el estado (`ACTIVO`, `VENCIDO`, `CANCELADO`). |
-| DELETE | `/api/subscriptions/{id}` | Elimina una suscripción. |
 
 ---
 
