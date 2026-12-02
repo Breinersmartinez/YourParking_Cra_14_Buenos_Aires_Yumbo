@@ -564,4 +564,40 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - `AGENTS.md` dice Spring Boot 3.4.3 y `pom.xml` usa 3.5.15 desde `aa98de0`.
 - La observación 5 de la validación 2 (EB3, «los mismos pasos»): en Docker el script corre solo y en Neon lo corre el dueño. El plan no la resuelve; la sección de `DEPLOYMENT.md` escribe los dos caminos.
 
+**Paso 1: medir el punto de partida** (2026-12-02, con `ejecuta-plan`, sobre `0b142b8`)
+- Las tres cifras coinciden con la línea base del plan. Entre `9c066eb` y `0b142b8` solo cambiaron `docs/decisiones.md` y el plan (`git diff --stat`):
+  - `./mvnw -B clean verify`: BUILD SUCCESS; 1 prueba (`contextLoads`, 106,8 s), 0 fallos; 0 líneas `[WARNING]` y 0 `[ERROR]`; jar de 64.987.058 bytes.
+  - `npm run lint`: 0 errores y 12 avisos (3 corregibles con `--fix`) en 9 archivos.
+  - `npm run build`: sin errores; inicial 394,29 kB (97,77 kB transferidos); sin aviso de presupuesto.
+  - `git status --short` vacío al terminar.
+- Versiones que fija el padre `spring-boot-starter-parent` 3.5.15 (`help:evaluate`): Flyway 11.7.2, driver de PostgreSQL 42.7.12 y H2 2.3.232. `pom.xml` no tiene Flyway todavía.
+- Entidades: las cuatro del supuesto, y las cuatro heredan de `Auditable` (`@MappedSuperclass`), que suma `CREADO_POR`, `FECHA_CREACION`, `ULTIMA_MODIFICACION_POR` y `ULTIMA_MODIFICACION_DATE` (las dos fechas con `@Temporal(TIMESTAMP)` sobre `java.util.Date`).
+  - `USUARIO` (11 propias + 4): llave `IDENTIFICACION` (`Integer`, sin generar); `TIPO_IDENTIFICACION` y `ROL` como `@Enumerated(STRING)`; `NOMBRE`, `APELLIDO`, `CONTRASEÑA`, `CORREO` (único), `NUMERO_TELEFONO`, `DIRECCION`, `FECHA_REGISTRO` (`LocalDateTime`), `ACTIVO` (`Boolean`).
+  - `VEHICULO` (8 + 4): llave `PLACA_VEHICULO` (`String`); `TIPO_VEHICULO`, `MARCA_VEHICULO`, `COLOR_VEHICULO`, `TARJETA_PROPIEDAD`, `HORA_ENTRADA`, `HORA_SALIDA`; `ID_USUARIO` hacia `USUARIO`, opcional.
+  - `TARIFA` (9 + 4): llave `ID_TARIFA` `IDENTITY`; `TIPO_VEHICULO` obligatorio; cinco precios `numeric(12,2)` (`PRECIO_HORA`, `PRECIO_FRACCION`, `PRECIO_DIA`, `PRECIO_MES`, `PRECIO_ANIO`); `FECHA_VIGENCIA_INICIO` y `FECHA_VIGENCIA_FIN`.
+  - `ABONO` (8 + 4): llave `ID_ABONO` `IDENTITY`; `ID_USUARIO` obligatorio hacia `USUARIO`; `PLACA_VEHICULO` opcional hacia `VEHICULO`; `TIPO_ABONO` y `ESTADO` como `@Enumerated(STRING)`; `FECHA_INICIO` y `FECHA_FIN` obligatorias; `MONTO` `numeric(12,2)`.
+  - Confirma el supuesto: solo `TARIFA` y `ABONO` tienen `IDENTITY`. `db/parking_management.sql` crea 11 tablas; las 4 de arriba están entre ellas.
+- Inventario de `delete`: coincide con la respuesta 2 y con la lista del paso 2.
+  - Backend: `@DeleteMapping` en `UserController`, `VehicleController`, `RateController` y `SubscriptionController`; `UserService.deleteUser`, `RateService.deleteRate`, `SubscriptionService.deleteSubscription` (las tres con `repository.delete`), `VehicleService.delete` y `VehicleRepository.deleteByPlate`.
+  - Frontend: `removeUser`, `removeVehicle`, `removeRate` y `removeSubscription` en `api.service.ts` (las cuatro con `http.delete`); botón «Eliminar» y su `remove` en `users`, `vehicles` y `rates`.
+  - `docs/API.md`: las cuatro filas `DELETE`.
+  - La búsqueda de D43(10) (`@ManyToMany|@ElementCollection|orphanRemoval` en `backend/src/main`) ya da 0 líneas.
+- Configuración:
+  - `application.properties` de `main`: solo variables (`URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`, `PORT`); sin `ddl-auto` (con PostgreSQL, Spring no toca el esquema), sin `default_schema` y con `spring.jpa.show-sql=true`.
+  - `application.properties` de `test`: H2 en memoria con `MODE=PostgreSQL`, `H2Dialect`, `ddl-auto=create-drop` y una llave JWT ficticia.
+  - `docker-compose.yml`: `postgres:17-alpine`; volumen `db-data:/var/lib/postgresql/data`; `db/parking_management.sql` montado como `01-schema.sql`; claves por omisión en `POSTGRES_PASSWORD` y `PASSWORD_DB` (`parking123`) y `TOKEN_JWT` (un texto fijo de desarrollo); `USER_NAME` por omisión es el mismo `parking` de `POSTGRES_USER`.
+  - `.env.example` (solo nombres): `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `TOKEN_JWT`, `BACKEND_PORT`, `API_URL` y `FRONTEND_PORT`; comentados, `URL_DB`, `USER_NAME` y `PASSWORD_DB`.
+  - `run.sh` (`apply_local_defaults`): `PASSWORD_DB` cae en `POSTGRES_PASSWORD` y luego en `parking123` (línea 454); `USER_NAME` cae en `POSTGRES_USER` (línea 453).
+
+**Hallazgos del paso 1** (no cambian el paso 1; se preguntan antes del paso que tocan)
+- `run.sh` no tiene una `TOKEN_JWT` fija: si falta o es el texto del compose, genera una al azar en `.run/jwt.secret` (no versionado). La única clave fija es `parking123`. El paso 4 dice «pierde la `TOKEN_JWT` de omisión»: hay que precisar qué se quita.
+- `run.sh` conecta la API con `USER_NAME = POSTGRES_USER`, el dueño de la base del contenedor, y no exporta `USER_NAME_MIGRADOR` ni `PASSWORD_DB_MIGRADOR`. Tras el paso 4, la API levantada con `run.sh` entraría como dueño y no como `app` (EB1), o no arrancaría por la variable del migrador sin resolver. El plan no lo dice.
+- `SecurityConfig.java:98` permite `DELETE` en CORS. El paso 2 no lo nombra. Sin endpoints `DELETE` no abre nada, pero queda un método sin uso (RNF-28).
+
+**Decidido por la IA en el paso 1, pendiente de confirmar**
+- `clean verify` corrió al mismo tiempo que `lint` y `build`; eso solo cambia el tiempo de `contextLoads`, que la línea base no mide.
+- De `.env.example` se sacaron solo los nombres con `grep -o` (líneas activas y comentadas), sin mostrar valores.
+- Además de `flyway.version` se miraron las versiones del driver de PostgreSQL y de H2, que el paso 3 usa.
+- No se levantó Docker ni se miró `db/parking_management.sql` más allá de sus `CREATE TABLE`: el paso 1 no lo pide.
+
 **Pruebas añadidas:** ninguna; es un documento.

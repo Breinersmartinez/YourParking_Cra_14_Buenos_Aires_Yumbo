@@ -1,6 +1,6 @@
 # Plan de esquemas, roles y Flyway de I0
 
-**Estado:** v0.1 · 2026-12-02 · plan de [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · sin ejecutar; el paso 4 espera la v0.4 de la spec (respuesta 1)
+**Estado:** v0.1 · 2026-12-02 · plan de [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · paso 1 ejecutado; el paso 4 espera la v0.4 de la spec (respuesta 1)
 **Depende de:** [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (RN-10, RNF-16, RNF-19, RNF-25, RNF-26, D39, D42 y D43), [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22 y las pruebas del dueño en Neon (`docs/decisiones.md`, BSM-06).
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde. Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md). La IA no se conecta a Neon: lo que pasa en Neon lo hace y lo cuenta el dueño.
@@ -60,7 +60,9 @@ Se espera: `app`; `INSERT 0 1`; la fila con su `ID_TARIFA`; `UPDATE 1`; y `permi
 
 ## Avance
 
-- [ ] 1. Medir el punto de partida sin cambiar nada
+- [x] 1. Medir el punto de partida sin cambiar nada
+  > 2026-12-02, sobre `0b142b8`. Igual a la línea base: `clean verify` con 1 prueba, 0 `[WARNING]` y jar de 64.987.058 bytes; `lint` con 0 errores y 12 avisos; `build` con 394,29 kB, sin aviso. Flyway 11.7.2 en el padre 3.5.15. El inventario de `delete` coincide con la respuesta 2. `git status --short` vacío.
+  > OJO para el paso 2: CORS permite `DELETE` (`SecurityConfig.java:98`). Para el paso 4: `run.sh` no tiene `TOKEN_JWT` fija (la genera en `.run/jwt.secret`) y conecta la API con `POSTGRES_USER`, no con `app`. Detalle en `docs/decisiones.md`, BSM-06, paso 1.
 - [ ] 2. Quitar los `DELETE` físicos
 - [ ] 3. Agregar Flyway y `V1` probados en H2
 - [ ] 4. Escribir `db/roles.sql` y probar todo en Docker
