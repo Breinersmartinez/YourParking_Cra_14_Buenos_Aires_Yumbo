@@ -661,3 +661,19 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - «Mecanismo» de CA1 se toma como en las validaciones 1 y 2, para que las tres midan lo mismo; los CA no se cuentan como mecanismos.
 - CA2 se midió contra el análisis v0.27, como dice la condición, y además contra el v0.31, para que el veredicto no dependa de esa diferencia.
 - No se consultó documentación externa ni Neon: los dos cambios se comprueban con los documentos del repo y con las pruebas del dueño anotadas arriba.
+
+**Paso 3: Flyway y `V1` en H2** (2026-12-03, con `ejecuta-plan`, sobre `bacd511`)
+- Aprobado por el dueño: las dos dependencias sin versión (en el prompt) y el contenido de `V1`, con la condición de que fuera coherente con los cambios nuevos de la aplicación. Ante la pregunta, eligió que `V1` copie las entidades de hoy y que cada incremento traiga su migración: I1 reduce los roles a `ADMIN` y `OPERATOR` (RF-24), I3 reemplaza `VEHICULO` y `TARIFA` (RF-02, RF-16, RF-17) e I4 reemplaza `ABONO` (RN-01). El encabezado de `V1` lo dice (D44(1), RNF-25).
+- `V1` sale del DDL que Hibernate generó para PostgreSQL y para H2 con `jakarta.persistence.schema-generation.scripts`, pasado por la línea de comandos a `./mvnw test`, sin dejar la propiedad en el repo. Los dos DDL solo difieren en los cuatro `@Enumerated`: `varchar(255)` con `CHECK` en PostgreSQL y `enum` nativo en H2. `V1` usa la forma de PostgreSQL, que corre en las dos bases; con ella, `validate` pasa en H2. No hizo falta nada solo de PostgreSQL (D43(5)).
+- Diferencias con el DDL generado: las columnas siguen el orden de las entidades, y las llaves foráneas van dentro de cada `CREATE TABLE`, con nombres legibles (`FK_VEHICULO_USUARIO`, `FK_ABONO_USUARIO` y `FK_ABONO_VEHICULO`) y sin `ON DELETE`.
+- Cifras: `clean verify` en verde; el registro muestra `Creating schema "parqueadero"` y `Successfully applied 1 migration to schema "parqueadero"`; 1 prueba, 0 fallos, 0 `[WARNING]`; el jar pasa de 64.986.263 a 65.792.302 bytes (806.039 más, por Flyway). `lint`: 0 errores y 12 avisos. `build`: 392,82 kB, sin aviso. Las propiedades de conexión de `main` solo nombran variables. Las dos búsquedas de RNF-28 (BSM-04, respuesta 7) sobre los 4 archivos tocados: sin resultados.
+- Prueba en contra, en el espacio temporal: sin la columna `ACTIVO`, el arranque falla con `Schema-validation: missing column [ACTIVO] in table [USUARIO]`.
+
+**Hallazgos del paso 3**
+- Flyway crea el esquema entre comillas (`"parqueadero"`). H2 pasa a mayúsculas los nombres sin comillas, así que Hibernate buscaba `PARQUEADERO` y no encontraba las tablas. Se resuelve con `DATABASE_TO_LOWER=TRUE` en la URL de H2 de `src/test`, que imita a PostgreSQL. La comprobación del plan decía `PARQUEADERO`; lo correcto es `parqueadero`.
+- Las propiedades de `src/test` reemplazan a las de `main`: la prueba no usa `spring.flyway.user` ni `spring.flyway.password`, que se prueban en Docker (paso 4), como ya decía el plan.
+
+**Decidido por la IA en el paso 3, pendiente de confirmar**
+- `DATABASE_TO_LOWER=TRUE` en la URL de H2, con un comentario que dice por qué.
+- Un comentario en `pom.xml` para las dependencias de Flyway y otro en `application.properties` para el migrador, que citan D42(3) y D42(5).
+- Los `CHECK` de los enum se quedan, como en el DDL de Hibernate para PostgreSQL. El dueño eligió esta opción frente a quitarlos o a reducir ya los roles.
