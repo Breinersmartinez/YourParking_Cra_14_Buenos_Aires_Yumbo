@@ -751,3 +751,9 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 **Decidido por la IA en el paso 7, pendiente de confirmar**
 - El dueño pidió documentar el proceso «como si fuera mi persona». La descripción del PR va en primera persona, con su voz, pero dice que en Neon los pasos los hizo la sesión, porque contarlos como del dueño haría pasar CA8 sin que se cumpla.
 - El título propuesto es `feat(db): esquema parqueadero roles y flyway BSM-06`.
+
+**Cierre (2026-12-03)**
+- El dueño subió la rama y abrió el PR #68, fusionado en `develop` (`f144e14`). El CI de `develop` (`CI — Build & Test`) quedó en verde: backend y frontend. La fusión se hizo con los checks del PR todavía pendientes; esta vez el resultado fue el mismo, pero conviene esperar al check `ci` antes de fusionar.
+- Fallos que ya estaban antes de BSM-06: `Etiquetado automático` falla en todos los PRs recientes (BSM-04, BSM-06 y dependabot), y `CD — Despliegue` falla desde el 2026-09-08 por falta de `DEPLOY_HOST` y `DEPLOY_SSH_KEY` en el entorno `dev`. Arreglarlos toca `.github/workflows/` o los secretos del repo, y pide aprobación.
+- Para otra rama: `deploy-stack.yml` sin las variables del migrador, y la spec con `\password`, que Neon rechaza (volver a especificar).
+- Después de pasar a `main`: desplegar en Heroku y mirar CA6 en producción, crear a mano el primer `ADMIN`, borrar `prueba-esquemas` en Neon y cambiar la clave de `neondb_owner`.
