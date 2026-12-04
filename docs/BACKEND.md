@@ -68,8 +68,10 @@ El backend se configura mediante **variables de entorno** (para no exponer crede
 | Propiedad | Variable de entorno | Descripción |
 | --------- | ------------------- | ----------- |
 | `spring.datasource.url` | `URL_DB` | URL JDBC de PostgreSQL. |
-| `spring.datasource.username` | `USER_NAME` | Usuario de la BD. |
-| `spring.datasource.password` | `PASSWORD_DB` | Contraseña de la BD. |
+| `spring.datasource.username` | `USER_NAME` | Rol `app` de la BD. |
+| `spring.datasource.password` | `PASSWORD_DB` | Clave de `app`. |
+| `spring.flyway.user` | `USER_NAME_MIGRADOR` | Rol `migrador`, dueño del esquema `parqueadero`; solo para Flyway. |
+| `spring.flyway.password` | `PASSWORD_DB_MIGRADOR` | Clave de `migrador`. |
 | `jwt.secret.key` | `TOKEN_JWT` | Clave secreta para firmar JWT. |
 | `server.port` | `PORT` | Puerto HTTP (por defecto 8080). |
 

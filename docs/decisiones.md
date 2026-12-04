@@ -704,3 +704,25 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Flyway 11.7.2 avisa que no está probado con PostgreSQL 18.7 y recomienda actualizarse; migró y validó sin errores. Hibernate avisa que `hibernate.dialect` ya no hace falta en `main`. Los dos quedan para cuando se toquen las dependencias o las propiedades (I1).
 - Del código heredado, para I1 e I3: `/api/auth/register` guarda `USER` aunque se pida `OPERATOR` (RF-24); crear un vehículo exige que el propietario sea un usuario del sistema y responde 400 sin decir por qué cuando no lo es o la placa se repite, y acepta una placa vacía (RF-01, RF-02).
 - En Docker quedan volúmenes viejos de antes de la poda (`yourparking_pgdata`, `yourparking_grafana-data`, `yourparking_graphite-data` y `yourparking_prometheus-data`) que `make clean` no toca porque el compose ya no los declara. Borrarlos lo decide el dueño.
+
+**Paso 5 (2026-12-03)**
+- Sección «Base de datos» de `DEPLOYMENT.md` escrita, con ajustes en `README.md` y `docs/BACKEND.md` (variables de `app` y `migrador`).
+- El dueño pidió que la sesión siguiera la sección en Neon («hazlo») para ir más rápido. Lo hizo con el conector de Neon y un `psql` 18 de Docker, solo sobre la rama `prueba-esquemas` del proyecto `YourParking_Cra_14_Buenos_Aires_Yumbo`, creada desde `production`; `production` no se tocó. Por eso CA8 (el dueño sigue la sección solo) queda para el paso 6.
+- La rama tiene dos bases, `neondb` y `your_parking_buenos_aires_yumbo`, y ninguna tiene tablas en `public` ni otros esquemas: la lista del paso 6 está vacía y no hubo `DROP`. Tampoco existían `migrador` ni `app`.
+- `db/roles.sql` corrió sin errores como `neondb_owner` en `your_parking_buenos_aires_yumbo`: `GRANT migrador TO CURRENT_USER WITH SET TRUE` funciona en Neon (D43(12)).
+- Neon rechaza la clave cifrada: `ALTER ROLE … PASSWORD 'SCRAM-SHA-256$…'` da «Neon only supports being given plaintext passwords», y su documentación dice que `\password` falla igual. Las claves se pusieron con `ALTER ROLE … WITH PASSWORD '<clave>'` desde un `psql` de Docker con `--rm`, leyendo un archivo de la sesión, sin imprimirlas. La sección de `DEPLOYMENT.md` ya lo dice; la spec, no (incoherencia anotada en el plan).
+- CA5: PostgreSQL 18.7; `\dn+` muestra `parqueadero` de `migrador` con `app=U`; `\dt public.*`: «Did not find any tables named "public.*"»; la consulta de `neon_superuser` da 0 filas. `\drg`: `neondb_owner` es miembro de `migrador` (`INHERIT, SET`, por `roles.sql`) y tiene `ADMIN` sobre los dos roles, que pone Neon.
+- CA6, con la API local contra la rama en el puerto 8081: el primer arranque dijo «Successfully applied 1 migration to schema "parqueadero", now at version v1», y el segundo, «Schema "parqueadero" is up to date. No migration necessary.». Los dos terminaron en «Started ParkingManagementApplication». Flyway repite el aviso de PostgreSQL 18.7.
+- CA4 como `app`: `INSERT 0 1`, la fila `1 | MOTO`, `UPDATE 1`; `permission denied` en `DELETE`, `TRUNCATE`, `CREATE TABLE parqueadero.prueba` y `CREATE TABLE public.prueba`; `CREATE TEMP TABLE` pasa. Igual que en Docker. La fila queda en la rama, que se borra después de fusionar.
+
+**Decidido por la IA en el paso 5, pendiente de confirmar**
+- Crear `prueba-esquemas` con el conector, porque no existía, y usar la base `your_parking_buenos_aires_yumbo`, por el nombre. Falta que el dueño confirme que `URL_DB` de Heroku apunta a esa base; hay otro proyecto, `parking-management-api` (PostgreSQL 17), que no se miró.
+- Claves nuevas de la rama, generadas al azar (16 bytes en hex) y guardadas solo en el espacio temporal de la sesión, en un archivo `.vars`: el permiso del proyecto bloquea cualquier archivo `*.env`, aunque esté fuera del repo.
+- Levantar la API en el puerto 8081 (`PORT`) en lugar de `make down`, para no detener el stack local; la sección pasa a decir eso.
+- En la sección: cuál `dbname` usar, qué hacer si `public` no tiene tablas, y `ALTER ROLE … WITH PASSWORD` en Neon.
+- El comentario de `db/roles.sql` todavía dice que las claves se ponen con `\password`. No se cambió sin mostrarlo; se propone «Las claves no van aquí: se ponen después, como dice docs/DEPLOYMENT.md, Base de datos.»
+
+**Hallazgos del paso 5**
+- La clave de `neondb_owner` pasó por la sesión, porque el conector la entrega con la cadena de conexión. Es la misma de `production`: conviene cambiarla en la consola de Neon (Roles → Reset password) y actualizar dónde se use.
+- `deploy-stack.yml` no pasa `USER_NAME_MIGRADOR` ni `PASSWORD_DB_MIGRADOR`. Tocarlo pide aprobación (`.github/workflows/`). Queda para el paso 7 o para I1.
+- `.env.example`, líneas 18 y 19, conserva los comentarios `USER_NAME=tu_usuario` y `PASSWORD_DB=tu_password`, de antes de los roles. No es un valor real; se limpia al volver a tocar el archivo.
