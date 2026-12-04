@@ -815,3 +815,59 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 **Decidido por la IA después de fusionar, pendiente de confirmar**
 - Documentar las ramas de Neon en `DEPLOYMENT.md`, debajo de «En Neon», y no en un documento aparte: es donde se lee antes de tocar la base.
 - Escribir en esa sección que, en una rama creada desde `production`, los pasos 2 y 3 de «En Neon» no se repiten. Lo había encontrado la validación del resultado.
+
+### BSM-07 · Spec del despliegue continuo a Heroku (2026-12-03)
+
+**Especificar** (con `especifica-encargo`; sin entrevista: el dueño fijó tres decisiones al abrir la tarea)
+- La spec es [`specs/00-cd-heroku.md`](./specs/00-cd-heroku.md) v0.1: 900 palabras, contadas como en BSM-04 (sin la línea `**Estado:**` ni bloques de código). Lleva las siete secciones de las otras specs y no la plantilla del skill, como la v0.4 de BSM-06.
+- Lo que se comprobó sin conectarse a Heroku, Neon ni Vercel:
+  - `gh repo view` dice que la rama por omisión es `main`. Un workflow que se dispara al terminar otro se lee desde esa rama: el despliegue automático empieza a funcionar cuando el workflow llega a `main` con el release.
+  - La documentación pública de Heroku (Releases, Preboot, Platform API y Git; consultada el 2026-12-03) dice cuatro cosas. El rollback crea una release nueva y copia el código y las variables de la release elegida. No devuelve lo guardado fuera de Heroku (la base de Neon) ni su repositorio git. No se puede volver a una release `expired`. Preboot solo existe en dynos Standard y Performance.
+  - Sobre Git: Heroku acepta la API key como contraseña, con usuario vacío, y limita a 75 las peticiones git por hora por app. Que el dyno informe su `state` y su `release.version`, y que la release tenga `current` y `status`, sale de un resumen de la referencia de la API y no del texto literal: el plan lo comprueba.
+- Que Flyway ignore por omisión las migraciones que no conoce (`ignoreMigrationPatterns`, `*:future` desde Flyway 9) no se comprobó: CA7 lo prueba en Docker antes de confiar en el rollback.
+- `ci.yml` solo corre si cambian `backend/`, `frontend/` o el propio `ci.yml`. Un release solo de documentos no despliega, y uno solo de frontend no cambia el subárbol `backend/`, así que Heroku no crea release (casos borde 1 y 2).
+
+**Decidido por la IA al especificar, pendiente de confirmar**
+- (a) Un workflow aparte, que empieza cuando termina el CI, y no un job dentro de `ci.yml`. `ci.yml` corre en los PR y cancela la corrida anterior de la misma rama (`cancel-in-progress: true`): un despliegue cortado entre la subida y la comprobación quedaría sin rollback.
+- (b) Un despliegue a la vez, sin cancelar ninguno. Si `main` ya avanzó, la corrida del commit viejo no despliega: así un despliegue lento nunca deja en servicio un commit anterior al último.
+- (c) Si Heroku rechaza el push por historia distinta, el workflow queda en rojo y no fuerza. Forzar reescribe el git de la app, y eso lo decide el dueño con el script y `--force-subtree`.
+- (d) `HEROKU_API_KEY` es un token creado solo para el workflow, no la API key de la cuenta: se revoca sin cerrar la sesión del dueño en la CLI. Vive en un entorno de GitHub, `produccion`, limitado a `main` y sin aprobación (el dueño no quiere pasos manuales). Un secreto del repositorio lo podría leer el workflow de cualquier rama.
+- (e) La comprobación pide dos cosas: el dyno `web` `up` en la release nueva y health 200. Sin Preboot, Heroku apaga el dyno viejo antes de arrancar el nuevo; un 200 que llega justo después de subir puede ser todavía de la release anterior. Espera 240 s, los mismos del script.
+- (f) El rollback vuelve a la release anotada antes de subir, por su número, y no «una atrás»: un cambio de variables durante el despliegue también crea una release. Después comprueba la restaurada y no reintenta: un segundo intento automático sobre una base ya migrada puede empeorar lo que haya que revisar a mano.
+- CA5 es un ensayo con una versión que no arranca, antes del piloto (I6), mientras la base solo tiene datos de prueba (D42(4)). Cómo se provoca el fallo lo decide el plan.
+- La regla de 4.4 se escribió para PostgreSQL y `ddl-auto=validate`: a Hibernate le sobran tablas o columnas nuevas, pero no le pueden faltar las que usa.
+- La spec dice «de infraestructura, antes de I1»: el despliegue continuo no está en ningún incremento de `PLAN_DESARROLLO.md`, y I6 da por hecho que Heroku ya está configurado.
+- El `grep` de CA8 excluye `VERCEL_DEPLOY_HOOK_URL`, que se queda en `DEPLOYMENT.md`.
+
+**Preguntas al dueño en la v0.1** (respondidas abajo)
+- `heroku.yml`: `AGENTS.md` (Stack) dice que el backend se despliega con `heroku.yml`, y `DEPLOYMENT.md` dice que la app no lo usa. ¿Se borra `heroku.yml` y se corrige esa línea de `AGENTS.md`?
+- `docker-compose.prod.yml` solo lo usan `deploy-stack.yml` y `DEPLOYMENT.md`: queda sin uso al borrar los workflows. ¿Se borra con ellos?
+- ¿Se borran los secretos `DEPLOY_*`, los entornos `dev`, `staging` y `prod` de GitHub y el entorno `yourparking-cra14-buenos-aires` que dejó la integración?
+- ¿La regla de 4.4 entra también en `AGENTS.md` («Reglas que no se rompen»), que hoy tiene 60 líneas, y como casilla en «Impacto → Base de datos» de la plantilla del PR? Sin eso, solo la recuerda quien lea `DEPLOYMENT.md`.
+- La sección de Heroku de `DEPLOYMENT.md`, en «Requisitos», muestra el correo de la cuenta de Heroku del dueño junto a `heroku auth:whoami`. ¿Se quita al reescribirla?
+
+**Riesgos del resultado**
+- Lo que el CI no prueba llega solo a producción: hoy hay una prueba. El rollback solo cubre una API que no arranca o un health caído, no un error de negocio.
+- El rollback no protege la base: depende de que cada migración cumpla 4.4. Fuera de CA7, nada lo comprueba solo.
+
+**Hallazgos** (no se tocaron)
+- `backend/` no tiene `system.properties`: la versión de Java con que compila Heroku la elige el buildpack, mientras el CI usa la 17. Si difieren, Heroku puede fallar donde el CI pasa (caso borde 3).
+
+**Pruebas añadidas:** ninguna; es un documento.
+
+**Respuestas del dueño (2026-12-03):** sí a las cinco. La spec pasa a v0.2 y las cita como dueño(4) a dueño(8): (4) borrar `heroku.yml` y corregir `AGENTS.md`; (5) borrar `docker-compose.prod.yml`; (6) borrar los secretos `DEPLOY_*` y los entornos `dev`, `staging`, `prod` y `yourparking-cra14-buenos-aires`; (7) la regla de migraciones en `AGENTS.md` y en la plantilla del PR; (8) quitar el correo de `DEPLOYMENT.md`.
+
+**Qué cambió en la v0.2** (con `especifica-encargo`, en la misma sesión)
+- 4.5 lista los cuatro archivos que se borran, los documentos que dejan de nombrar `heroku.yml`, dónde entra la regla y lo que hace el dueño fuera del repo. `heroku.yml` sale de «Fuera de alcance».
+- `git grep` encontró `heroku.yml` en dos sitios más de los que nombraba la pregunta: `docs/PLANIFICACION.md`, línea 87 («Backend en contenedor (`heroku.yml`)», que ya no era cierto) y `docs/PLAN_DESARROLLO.md`, línea 125 (I6). También en el comentario de la línea 7 del script. Entran en 4.5 y en CA8.
+- CA8 busca también `docker-compose.prod` y `heroku.yml`, y no confunde `heroku.yml` con un workflow nuevo llamado, por ejemplo, `deploy-heroku.yml`. CA9 pasa a «se cumple cada punto de 4.5».
+- Para seguir en 900 palabras, las razones de (a) a (f) se quedan solo en esta bitácora. La spec conserva la letra de cada propuesta, y «permisos `contents: read`» pasa a (d).
+
+**Decidido por la IA en la v0.2, pendiente de confirmar**
+- (g) El script pierde solo la frase «El archivo heroku.yml NO se usa en esta app»: sin `heroku.yml`, nombra un archivo que no existe. Su comportamiento no cambia (dueño(3)). Por eso CA9 ya no dice «`scripts/` no cambia».
+- Textos que se proponen para el paso que los escriba (se muestran al dueño antes de escribirlos):
+  - `AGENTS.md`, Stack: «Despliegue: backend en Heroku (dyno Eco o Basic; el subárbol `backend/` se despliega solo cuando el CI de `main` sale en verde), frontend en Vercel, PostgreSQL en Neon.»
+  - `AGENTS.md`, Reglas: «Una migración deja la base de modo que la versión anterior arranca y trabaja, porque el rollback de Heroku no devuelve la base: renombrar, quitar o volver obligatorio va en dos releases (`docs/specs/00-cd-heroku.md`, 4.4).»
+  - Plantilla del PR: «**Base de datos:** ninguno / migración `____` (¿la versión anterior arranca con ella? 4.4 de `00-cd-heroku.md`)».
+- Con la regla nueva, `AGENTS.md` pasa de 60 a 61 líneas. `PLAN_DESARROLLO.md` (sección 2) dice «máximo unas 60»: se acepta una de más en lugar de juntar dos reglas que no tienen que ver.
+- `PLAN_DESARROLLO.md`, I6, queda: «Heroku y Vercel ya están configurados en el repo: el despliegue automático del backend, `frontend/vercel.json` y `docs/DEPLOYMENT.md`». `PLANIFICACION.md`, línea 87, dice «Backend con el buildpack de Java (subárbol `backend/`)».
