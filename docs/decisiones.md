@@ -1118,3 +1118,41 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Flyway se probó en local, con un programa de Java en una carpeta temporal fuera del repo, el classpath del backend (`./mvnw -o dependency:build-classpath`) y migraciones de prueba. No se leyó documentación en línea ni se conectó a ninguna plataforma. El repo no cambió.
 - «Sirve con reservas» y no «sirve»: las seis condiciones se cumplen y las reservas quedan fuera del criterio, como en las validaciones 2 y 3. Por eso se propone el PR.
 - La diferencia entre las 898 palabras medidas y las 899 que anota «Qué cambió en la v0.5» no se corrige: la bitácora de versiones anteriores no se toca.
+
+**Plan** (2026-12-04, con `planea-trabajo`, en una sesión nueva que no escribió la spec ni sus validaciones; sobre `dc142ef`, rama `ci/BSM_07_CD_HEROKU`, creada desde `develop` después de fusionar el PR #76). El plan es [`specs/00-cd-heroku-plan.md`](./specs/00-cd-heroku-plan.md) v0.1: siete pasos, y el 6 es el más riesgoso (el ensayo de CA5 en producción, antes del piloto).
+- Línea base: `./mvnw -B clean verify` en verde, con 1 prueba, 0 `[WARNING]` y un jar de 65.792.242 bytes; `npm run lint` con 0 errores y 12 avisos; `npm run build` con 392,82 kB, sin aviso. Son las cifras con que cerró BSM-06.
+- Lo que se midió sin conectarse a Heroku, Neon ni Vercel:
+  - `main` y `develop` no difieren en `backend/`, `frontend/` ni `.github/`. La release que lleve el workflow a `main` no corre `ci.yml` y no despliega.
+  - Con la historia completa, `git subtree split --prefix backend origin/main` da `58d483b`, el mismo commit de la referencia local `heroku/main`.
+  - El `grep` de CA8 da las mismas 42 líneas que en las validaciones 2 a 4.
+  - En GitHub (solo nombres, con `gh`) no hay ningún secreto, ni en el repositorio ni en los entornos: los `DEPLOY_*` que dueño(6) manda borrar no existen. Los entornos son `dev`, `Preview`, `Production`, `yourparking-buenos-aires` y `yourparking-cra14-buenos-aires`; `staging` y `prod` no existen.
+- La documentación pública, leída con un agente de lectura web:
+  - La referencia de la Platform API confirma, en su texto literal, lo que la validación 1 dejó para el plan. El dyno trae `state` (`crashed`, `down`, `idle`, `starting` o `up`), `release:id` y `release:version`. La release trae `current` y `status`. El rollback es `POST /apps/{app}/releases` con el `id` de la release.
+  - El buildpack de Java arranca Spring Boot con `java -Dserver.port=$PORT …` y un `Procfile` lo reemplaza. Por eso romper `server.port` no sirve para el ensayo, y un `Procfile` sí.
+  - Los tokens de autorización directa no vencen si no se pide; la API acepta `expires_in`.
+  - Lo que esas páginas no dicen: qué alcance del token basta para el `git push`; si volver a correr un workflow emite otro `workflow_run` `completed`; y qué rama evalúa la regla de un entorno en un `workflow_run`. GitHub sí dice que en ese evento `GITHUB_REF` es la rama por omisión. Los pasos 5 y 6 lo comprueban.
+
+**Respuestas del dueño al planear (2026-12-04)**
+1. El ensayo de CA5 va primero. Un `backend/Procfile` con `web: java -jar target/ensayo-ca5-no-existe.jar` no arranca: el CI pasa, Heroku compila y ni Spring ni Flyway tocan la base. Lo borra otro PR, que es el primer despliegue sano (CA4). No entra `system.properties`.
+2. Se borra también el entorno `yourparking-buenos-aires`, que dueño(6) no nombraba. `Preview` y `Production` son de Vercel y se quedan.
+3. El token vence en un año (`--expires-in 31536000`), y `DEPLOYMENT.md` trae la rotación anual.
+4. Se confirman las propuestas (a) a (h) tal como están en la spec v0.5. A (c) se agrega un detalle: si Heroku rechaza la subida porque ya tiene ese commit o uno más nuevo, la corrida termina en verde sin desplegar, y solo la historia distinta queda en rojo.
+
+**Decidido por la IA al planear, pendiente de confirmar**
+- El workflow se llama `deploy-heroku.yml` (`CD — Heroku`). Habla con la Platform API usando `curl` y `jq`, que ya vienen en el runner, en lugar de instalar la CLI de Heroku (RNF-26). El rollback va por `id`. El nombre de la app va como variable del workflow, porque no es un secreto.
+- El token entra al `git push` por `GIT_ASKPASS`, nunca en la URL ni en la línea de comandos, para que no aparezca en el registro aunque git muestre la URL (CA6).
+- La corrida clasifica por la salida del `git push`, no por si apareció una release (validación 3):
+  - `Everything up-to-date`: verde, sin release nueva.
+  - `[remote rejected]` o fallo de autenticación: rojo sin rollback.
+  - `[rejected]`: el detalle de (c) (respuesta 4).
+- Si la corrida no puede anotar la release en servicio, termina en rojo antes de subir.
+- T0 es el momento en que vuelve el `git push`, cuando Heroku ya compiló. Desde ahí se cuentan los 240 s, los 10 minutos de CA5 y la medida del arranque. La comprobación de la restaurada también espera 240 s (validación 2): 240 + 240 s caben en los 10 minutos.
+- El arranque se mide en el registro del workflow (segundos desde T0 hasta el primer 200 y hasta `up`), que la IA lee con `gh`. Si pasa de 90 s, el plan se detiene (validación 1). El dueño puede confirmarlo en Heroku, entre `Starting process` y `State changed from starting to up`.
+- CA7 se prueba en un contenedor desechable en el puerto 5435, no en la base del compose (5434), con claves de prueba que se generan en el espacio temporal de la sesión, sin leer `.env`. Se agrega el caso de `V2` borrada con `V3` nueva, para ver en PostgreSQL lo que la validación 4 probó en H2.
+- La lógica de la subida se prueba en local contra un repo desnudo hecho desde `heroku/main`, con cinco casos, uno de ellos un `pre-receive` que rechaza en lugar de la compilación de Heroku.
+- El caso sin cambios en `backend/` (validación 3) se comprueba volviendo a correr el CI del último commit de `main` (6c), y el de un CI viejo, con el del commit del ensayo (6d). Si volver a correr un CI no emite `workflow_run`, el caso sin cambios queda para la primera release solo de frontend.
+- Los pasos del dueño fuera del repo van después de fusionar en `develop` el PR de los pasos 3 y 4, y antes de la release A. Un job que nombra un entorno lo vuelve a crear, así que `dev` se borra cuando `deploy.yml` ya no está en `develop`. La integración se desconecta antes de borrar su entorno. El token tiene que existir antes de la release del ensayo.
+- Este plan va en su propio PR («ci(ci): plan del despliegue continuo a heroku BSM-07»). Los pasos 3 y 4 van en otro PR a `develop`, desde `ci/BSM_07_CD_HEROKU` creada otra vez desde `develop` después de fusionar el plan. El ensayo usa dos ramas cortas, `ci/BSM_07_ENSAYO_CA5` y `ci/BSM_07_FIN_ENSAYO_CA5`, con el mismo número porque es el mismo trabajo.
+- Los textos para `AGENTS.md` y la plantilla del PR (en el plan, «Textos propuestos») juntan la v0.2 y la v0.5 con las tres correcciones de la validación 4 y la versión 3.5.15 de Spring Boot. Se muestran al dueño antes de escribirlos.
+- `Production` (Vercel) y `produccion` (este workflow) van a convivir con nombres parecidos. No se renombra ninguno: `Production` no es de este trabajo.
+- `system.properties` sigue como hallazgo abierto (respuesta 1).
