@@ -109,18 +109,6 @@ public class UserController {
         }
     }
 
-    // Eliminar usuario físicamente (solo admin)
-    @DeleteMapping("/{idCard}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteUser(@PathVariable Integer idCard) {
-        try {
-            userService.deleteUser(idCard);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
-
     // Desactivar usuario (eliminación lógica - solo admin)
     @PatchMapping("/{idCard}/deactivate")
     @PreAuthorize("hasRole('ADMIN')")

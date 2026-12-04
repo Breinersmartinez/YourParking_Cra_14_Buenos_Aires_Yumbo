@@ -59,10 +59,10 @@ Definidas en el contenedor (ver `application.properties` y `docs/BACKEND.md`):
 
 | Variable | Descripción |
 | -------- | ----------- |
-| `URL_DB` | URL JDBC de PostgreSQL. |
-| `USER_NAME` | Usuario de la BD. |
-| `PASSWORD_DB` | Contraseña de la BD. |
-| `TOKEN_JWT` | Clave secreta para firmar JWT. |
+| `URL_DB` | URL JDBC de PostgreSQL (conexión directa). |
+| `USER_NAME`, `PASSWORD_DB` | Rol `app` y su clave: con él trabaja la API. |
+| `USER_NAME_MIGRADOR`, `PASSWORD_DB_MIGRADOR` | Rol `migrador` y su clave: solo para Flyway al arrancar. |
+| `TOKEN_JWT` | Clave para firmar JWT, en Base64 de 32 bytes o más. |
 | `PORT` | Puerto del servidor (default 8080). |
 
 ---
@@ -91,7 +91,7 @@ En la raíz del repo hay un `docker-compose.yml` que levanta **todo el proyecto*
 
 | Servicio | Imagen / build | Puertos (default) |
 | -------- | -------------- | ----------------- |
-| `db` | `postgres:17-alpine` (inicializada con `db/parking_management.sql`) | `5432` |
+| `db` | `postgres:18-alpine` (roles y esquema con `db/roles.sql`, ver «Base de datos») | `5432` |
 | `backend` | `backend/Dockerfile` (Spring Boot, Java 17) | `8080` |
 | `frontend` | `frontend/Dockerfile` (Angular 19 servido con Nginx) | `3000` |
 
@@ -112,9 +112,89 @@ make db-shell        # abre psql en el contenedor de la BD
 
 **Configuración (`docker-compose.yml`):**
 
-- Por defecto el stack usa la **PostgreSQL local** del compose (`parking`/`parking123`, BD `parking_management`).
-- Para apuntar a una BD externa (p. ej. Neon) o definir credenciales reales, copia `.env.example` a `.env` en la raíz del repo y ajusta `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`, etc.
+- El compose no trae claves: sin `.env` (o con una clave vacía) se detiene y dice cuál falta. La primera vez se sigue «Base de datos», abajo.
+- Por omisión, la API usa la PostgreSQL local del compose (`URL_DB` apunta a `db:5432`); para otra base, `URL_DB` en `.env`.
 - El frontend se construye con el build-arg `API_URL` (default `http://localhost:8080`); lo cambia la variable `API_URL` del `.env` raíz.
+
+---
+
+## Base de datos
+
+Cada ambiente tiene su base, con el mismo esquema `parqueadero` y dos roles (D42): `migrador`, dueño del esquema, que solo usa Flyway al arrancar la API, y `app`, con el que la API lee, inserta y actualiza, sin poder borrar ni cambiar tablas (RN-10). Las tablas las crea Flyway con `backend/src/main/resources/db/migration/`; nadie las crea a mano.
+
+### Variables
+
+| Variable (Heroku y `.env`) | Valor |
+| -------- | ----- |
+| `URL_DB` | Conexión directa, en formato JDBC y sin usuario ni clave. En Neon: `jdbc:postgresql://<host sin -pooler>/<base>?sslmode=require` |
+| `USER_NAME`, `PASSWORD_DB` | `app` y su clave |
+| `USER_NAME_MIGRADOR`, `PASSWORD_DB_MIGRADOR` | `migrador` y su clave |
+| `TOKEN_JWT` | Clave para firmar los JWT, en Base64 de 32 bytes o más |
+
+Cada clave se genera con `openssl rand -hex 16` (la de JWT, con `openssl rand -base64 32`) y es distinta en cada ambiente. Las claves no se pegan en chats, issues ni commits.
+
+### Cómo se crean los roles (una vez por ambiente)
+
+1. Como dueño de la base, con el esquema vacío, se corre `db/roles.sql`: crea `migrador` y `app` sin clave, el esquema y los privilegios.
+2. Las claves, las mismas que están en `.env` o en Heroku. En Docker, en `psql`, `\password migrador` y `\password app`: la clave se escribe dos veces, viaja cifrada y no queda en el historial. En Neon, `\password` falla con `Neon only supports being given plaintext passwords`, porque Neon solo recibe la clave en claro ([Neon](https://neon.com/docs/manage/roles)); allá va `ALTER ROLE … WITH PASSWORD` desde el `psql` de Docker con `--rm`, cuyo historial se borra al salir.
+
+### En Docker (desarrollo)
+
+1. En `.env` (nombres en `.env.example`): `POSTGRES_PASSWORD`, `USER_NAME=app`, `PASSWORD_DB`, `USER_NAME_MIGRADOR=migrador`, `PASSWORD_DB_MIGRADOR` y `TOKEN_JWT`. Si el puerto 5432 está ocupado, `POSTGRES_PORT`. Se comprueba sin mostrar valores:
+   ```bash
+   docker compose config -q; echo $?
+   ```
+   Tiene que dar `0`.
+2. `db/roles.sql` corre solo, pero únicamente con el volumen vacío. Si hay una base de antes, `make clean` la borra con sus datos.
+   ```bash
+   make clean
+   make up SVC=db
+   docker logs yp-db 2>&1 | grep -E '01-roles.sql|ERROR'
+   ```
+   Tiene que aparecer `01-roles.sql` y ningún `ERROR`.
+3. `make db-shell`, y dentro `\password migrador`, `\password app` y `\q`, con los valores de `.env`.
+4. `make build` y `make up`. En el primer arranque, `make logs SVC=backend` muestra `Successfully applied 1 migration to schema "parqueadero"`.
+
+Cuidado:
+- Después de cambiar `.env`, `make up` (recrea el contenedor); `docker restart` sigue con los valores viejos.
+- `POSTGRES_PASSWORD` solo se usa al crear la base; para cambiarla después, `\password` del superusuario con el valor nuevo.
+- `password authentication failed for user "migrador"` (o `"app"`): la clave de `\password` no es la de `.env`; se repite `\password`.
+- Si el login responde «Credenciales inválidas» con la clave correcta, la `TOKEN_JWT` no es Base64 válido.
+
+### En Neon
+
+Primero en una rama de prueba (`prueba-esquemas`), y solo cuando todo da lo esperado, en la rama principal (producción), con aprobación. La rama de prueba se crea en la consola de Neon desde la principal y trae sus tablas viejas: así ensaya exactamente lo que se hará en producción. Una rama creada después de pasar producción copia también las claves de `migrador` y `app`: se cambian con `ALTER ROLE … WITH PASSWORD` antes de usarla (D43(17)).
+
+1. Conectarse como dueño de la base, con el `psql` 18 de Docker, desde la raíz del repo. Los datos salen de la cadena directa de la rama en la consola de Neon; la clave la pide `psql`. El proyecto tiene dos bases, `neondb` y `your_parking_buenos_aires_yumbo`: `dbname` es la misma de `URL_DB`.
+   ```bash
+   docker run --rm -it -v "$PWD/db:/db:ro" postgres:18-alpine psql "host=<host sin -pooler> dbname=<base> user=<dueño> sslmode=require"
+   ```
+2. Ver y borrar las tablas viejas de `public` (D43(8)). Se anota la lista; en producción tiene que ser la misma que en la rama de prueba. Sin `CASCADE`: si algo depende de ellas, falla y lo dice. Si `\dt public.*` dice `Did not find any tables named "public.*"`, no hay nada que borrar (así estaba producción el 2026-12-03).
+   ```sql
+   \dt public.*
+   DROP TABLE public.<tabla1>, public.<tabla2>;
+   ```
+3. Crear los roles y sus claves, cada una en lugar de su `<clave …>`:
+   ```sql
+   \i /db/roles.sql
+   ALTER ROLE migrador WITH PASSWORD '<clave de migrador>';
+   ALTER ROLE app WITH PASSWORD '<clave de app>';
+   ```
+4. Comprobar (CA5): versión 15 o más; `parqueadero` a nombre de `migrador`; `public` sin tablas; `migrador` y `app` fuera de `neon_superuser` (la consulta no devuelve filas). En `psql` 18, las membresías se ven con `\drg`, no con `\du`.
+   ```sql
+   SELECT version();
+   \dn+
+   \dt public.*
+   SELECT r.rolname FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member JOIN pg_roles g ON g.oid = m.roleid WHERE g.rolname = 'neon_superuser' AND r.rolname IN ('migrador', 'app');
+   ```
+5. En la rama de prueba, levantar la API local contra ella dos veces. Las variables de la tabla, más `PORT=8081` para no chocar con el backend de Docker, van en `prueba-neon.env`, en la raíz (git lo ignora), y se cargan en una terminal nueva que después se cierra:
+   ```bash
+   set -a; . ./prueba-neon.env; set +a
+   cd backend && ./mvnw spring-boot:run
+   ```
+   El primer arranque dice `Successfully applied 1 migration to schema "parqueadero"`; se detiene con Ctrl+C y el segundo dice `Schema "parqueadero" is up to date. No migration necessary.`
+6. En la rama de prueba, conectarse como `app` (`user=app` en el paso 1) y pegar el bloque de CA4 de `docs/specs/00-esquemas-bd-plan.md`: `INSERT`, `SELECT` y `UPDATE` funcionan; `DELETE`, `TRUNCATE` y `CREATE TABLE` dan `permission denied`. En producción no se corre, porque deja una fila de prueba.
+7. En producción, las variables de la tabla van en Heroku (sección «Variables de entorno en Heroku») y la API se despliega después: el primer arranque aplica las migraciones.
 
 ---
 
@@ -162,7 +242,7 @@ En el servidor se suben `docker-compose.yml` + `docker-compose.prod.yml` (que ha
 ## Puesta en producción (resumen)
 
 1. Desplegar el **backend** en cualquier proveedor compatible con Docker (Render, Railway, Fly.io, un VPS, etc.) pasando las variables de entorno.
-2. Crear/actualizar la base **PostgreSQL** y apuntar `URL_DB`.
+2. Crear los roles y el esquema de la base **PostgreSQL** como dice «Base de datos» y apuntar `URL_DB`; las tablas las crea Flyway al arrancar.
 3. Construir y servir el **frontend** como estático (Vercel, Netlify, GitHub Pages, S3 + CDN).
 4. Configurar la URL del backend apuntando al dominio del backend desplegado — en Docker el build-arg `API_URL`, en Vercel la variable `VITE_API_URL` — y habilitar el **CORS** del backend para ese dominio.
 
@@ -269,18 +349,9 @@ con `heroku config:set`.
 
 ### Variables de entorno en Heroku
 
-Configuradas una sola vez (no se borran al re-desplegar):
+Configuradas una sola vez (no se borran al re-desplegar). Son las de «Base de datos»: `URL_DB` (cadena directa de Neon, sin `-pooler`), `USER_NAME=app`, `PASSWORD_DB`, `USER_NAME_MIGRADOR=migrador`, `PASSWORD_DB_MIGRADOR` y `TOKEN_JWT`. Se ponen en el panel de Heroku (Settings → Config Vars), para que las claves no queden en el historial de la terminal.
 
-```bash
-heroku config:set \
-  URL_DB='jdbc:postgresql://<host>:5432/<db>?sslmode=require' \
-  USER_NAME='<usuario_db>' \
-  PASSWORD_DB='<password_db>' \
-  TOKEN_JWT='<clave_256_bits> ' \
-  --app yourparking-cra14-buenos-aires
-```
-
-Ver en caliente: `heroku config --app yourparking-cra14-buenos-aires`.
+Ver solo los nombres: `heroku config --app yourparking-cra14-buenos-aires --json | python3 -c 'import json,sys; print(*json.load(sys.stdin))'`.
 
 ### CORS para el frontend de Vercel
 

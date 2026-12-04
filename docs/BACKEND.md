@@ -68,8 +68,10 @@ El backend se configura mediante **variables de entorno** (para no exponer crede
 | Propiedad | Variable de entorno | Descripción |
 | --------- | ------------------- | ----------- |
 | `spring.datasource.url` | `URL_DB` | URL JDBC de PostgreSQL. |
-| `spring.datasource.username` | `USER_NAME` | Usuario de la BD. |
-| `spring.datasource.password` | `PASSWORD_DB` | Contraseña de la BD. |
+| `spring.datasource.username` | `USER_NAME` | Rol `app` de la BD. |
+| `spring.datasource.password` | `PASSWORD_DB` | Clave de `app`. |
+| `spring.flyway.user` | `USER_NAME_MIGRADOR` | Rol `migrador`, dueño del esquema `parqueadero`; solo para Flyway. |
+| `spring.flyway.password` | `PASSWORD_DB_MIGRADOR` | Clave de `migrador`. |
 | `jwt.secret.key` | `TOKEN_JWT` | Clave secreta para firmar JWT. |
 | `server.port` | `PORT` | Puerto HTTP (por defecto 8080). |
 
@@ -93,5 +95,6 @@ cd backend
 ## Base de datos
 
 - Motor: **PostgreSQL** (driver `org.postgresql`).
-- Script base / esquema de referencia: `db/parking_management.sql`.
+- Las tablas las crea Flyway con `src/main/resources/db/migration/` en el esquema `parqueadero`; los roles y el esquema, `db/roles.sql` (ver `docs/DEPLOYMENT.md`, «Base de datos»).
+- El script del sistema anterior quedó en `docs/legado/parking_management.sql`.
 - En pruebas automáticas se usa **H2** en memoria (`src/test/resources/application.properties`).

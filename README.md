@@ -29,7 +29,7 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
 .
 ├── backend/       # API Spring Boot (Java 17, Maven)
 ├── frontend/      # SPA Angular 19 + Tailwind CSS (servida por Nginx)
-├── db/            # Esquema SQL de referencia
+├── db/            # Roles y esquema de la base (roles.sql)
 ├── scripts/       # Despliegue y preparación de release
 ├── docs/          # Documentación (índice en docs/README.md)
 ├── run.sh         # Arranque local en frío
@@ -95,8 +95,8 @@ npm start
 | Variable | Descripción |
 | -------- | ----------- |
 | `URL_DB` | URL JDBC de PostgreSQL |
-| `USER_NAME` | Usuario de la base de datos |
-| `PASSWORD_DB` | Contraseña de la base de datos |
+| `USER_NAME`, `PASSWORD_DB` | Rol `app` de la base y su clave (con él trabaja la API) |
+| `USER_NAME_MIGRADOR`, `PASSWORD_DB_MIGRADOR` | Rol `migrador` y su clave (solo Flyway; ver `docs/DEPLOYMENT.md`, «Base de datos») |
 | `TOKEN_JWT` | Clave secreta para firmar JWT |
 | `PORT` | Puerto HTTP (default 8080) |
 

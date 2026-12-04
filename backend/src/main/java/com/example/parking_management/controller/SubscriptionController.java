@@ -62,15 +62,4 @@ public class SubscriptionController {
             return ResponseEntity.badRequest().build();
         }
     }
-
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteSubscription(@PathVariable Long id) {
-        try {
-            subscriptionService.deleteSubscription(id);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
 }

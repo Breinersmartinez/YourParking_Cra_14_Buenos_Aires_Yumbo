@@ -94,13 +94,6 @@ public class RateService {
         return convertToResponse(updated);
     }
 
-    @Transactional
-    public void deleteRate(Long id) {
-        Rate rate = rateRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Tarifa no encontrada con ID: " + id));
-        rateRepository.delete(rate);
-    }
-
     // Calcula el costo de un registro de parqueo según la tarifa activa del tipo de vehículo
     public BigDecimal calculateCost(String tipoVehiculo, LocalDateTime entry, LocalDateTime exit) {
         Rate rate = getRateActiveByType(tipoVehiculo);

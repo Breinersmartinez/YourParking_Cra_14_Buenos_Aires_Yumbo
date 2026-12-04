@@ -69,7 +69,6 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
         } @else {
           <button type="button" class="btn-success btn-sm" (click)="toggleActive(row)">Habilitar</button>
         }
-        <button type="button" class="btn-danger btn-sm" (click)="remove(row)">Eliminar</button>
       </div>
     </ng-template>
 
@@ -298,20 +297,6 @@ export class UsersComponent implements AfterViewInit {
       },
       error: (err) => {
         this.error = err?.error?.message || err?.message || 'Error al actualizar.';
-      },
-    });
-  }
-
-  remove(row: User): void {
-    if (!window.confirm(`¿Eliminar al usuario ${row.firstName} ${row.lastName}?`)) return;
-    this.error = '';
-    this.api.removeUser(row.idCard).subscribe({
-      next: () => {
-        this.msg = 'Usuario eliminado.';
-        this.load();
-      },
-      error: (err) => {
-        this.error = err?.error?.message || err?.message || 'Error al eliminar.';
       },
     });
   }

@@ -17,7 +17,7 @@ SHELL := /bin/bash
 COMPOSE ?= docker-compose.yml
 
 # Variables de entorno opcionales en la raíz del repo (".env").
-# Si no existe, se usan los valores por defecto del compose (stack local).
+# Si no existe o le faltan claves, el compose se detiene y dice cuál falta (D43(7)).
 ENV_FILE ?= .env
 
 COMPOSE_CMD := docker compose -f $(COMPOSE)

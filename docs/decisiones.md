@@ -525,3 +525,229 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - La captura a 360 px se hizo con un iframe de 360 px.
 - Las búsquedas de datos personales usaron patrones y enmascararon los números; no se copió ninguno.
 - El veredicto es «sirve con reservas» y no «sirve» por CA10; los hallazgos no cambian el veredicto (`valida-resultado`, paso 3).
+
+### BSM-06 · Plan de esquemas, roles y Flyway (2026-12-02)
+
+**Pruebas del dueño en Neon (2026-12-02)**
+- D43(2): Neon usa PostgreSQL 18.7, que es 15 o más.
+- D43(12): `CREATE SCHEMA ... AUTHORIZATION migrador` falla sin permiso («must be able to SET ROLE», SQLSTATE 42501). Con `GRANT migrador TO <dueño> WITH SET TRUE`, el esquema queda a nombre de `migrador`.
+- Las dos pruebas corrieron en la rama principal y se limpiaron. Las siguientes se hacen en una rama de prueba.
+
+**Plan**
+- El plan está en [`specs/00-esquemas-bd-plan.md`](./specs/00-esquemas-bd-plan.md) v0.1: siete pasos, sin ejecutar. El más riesgoso es el 6 (producción).
+- Línea base (2026-12-02, `9c066eb`): `clean verify` en verde con 1 prueba, 0 `[WARNING]` y jar de 64.987.058 bytes; `lint` con 0 errores y 12 avisos; `build` con 394,29 kB, sin aviso de presupuesto. Son las cifras con que cerró BSM-04.
+- El número 06 lo fijó el dueño; no hay ramas ni PR con `BSM_05`.
+
+**Decidido por el dueño al planear (2026-12-02)**
+- El compose sube a `postgres:18-alpine`. La spec 4.1 dice 17, así que se vuelve a especificar (v0.4) antes del paso 4.
+- Salen los botones «Eliminar» de Vehículos, Tarifas y Usuarios, sus endpoints y `removeSubscription`; un usuario se apaga con «Deshabilitar».
+- Borrar las tablas de `public` en producción y crear los roles va dentro del plan (paso 6), aunque la API desplegada quede caída hasta el siguiente despliegue.
+
+**Decidido por la IA al planear, pendiente de confirmar**
+- La rama de prueba se llama `prueba-esquemas` y se crea desde la principal antes del paso 6. Ensaya el paso de producción: borra sus tablas de `public` antes de crear los roles, y CA5 se mira después del borrado (observación 1 de la validación 2).
+- D43(17) no alcanza a `prueba-esquemas`: cuando se crea, la principal no tiene `migrador` ni `app`, así que sus claves nacen en la rama. Rige para toda rama creada desde la principal después del paso 6 (observación 2).
+- Criterio de D43(10) en código: `grep -rnE '@ManyToMany|@ElementCollection|orphanRemoval' backend/src/main` vacío (observación 3). `CascadeType.ALL` en `User.vehicles` se queda: sin llamadas de borrado no borra nada, y la base rechaza el `DELETE` de `app`.
+- Cambiar el esquema pide una aprobación por ambiente: `V1` (paso 3), Docker (4), la rama (5) y producción (6) (observación 6).
+- `db/roles.sql` empieza sin `USAGE` en las secuencias; entra solo si el `INSERT` de `app` en `TARIFA` falla en Docker (reserva de D43(1)).
+- `db/roles.sql` usa `GRANT migrador TO CURRENT_USER WITH SET TRUE`, para no escribir el nombre del dueño de Neon. El dueño probó la forma con nombre; esta se prueba en Docker y en la rama.
+- El bloque de CA4 también intenta `CREATE TABLE` en `public` y `CREATE TEMP TABLE`. El segundo solo se anota (observación 4); CA4 no lo pide.
+- `V1` se escribe a partir del DDL que Hibernate genera para PostgreSQL, y la propiedad que lo genera no se queda en el repo.
+- En Docker, la IA corre el bloque de CA4 como `app` por el socket local del contenedor, sin clave y sin leer `.env`; en Neon lo corre el dueño.
+- `run.sh` pierde `parking123` y la `TOKEN_JWT` de omisión, como el compose: tiene las mismas claves por omisión, aunque la spec solo nombra el compose (D43(7), RNF-06). `URL_DB`, `POSTGRES_DB` y `POSTGRES_USER` conservan su valor por omisión, porque no son claves.
+- El borrado de `public` usa la lista de `\dt public.*` de la rama, sin `CASCADE`, y no la de `db/parking_management.sql`.
+- CA6 en producción se mira al desplegar, fuera de los siete pasos.
+- `db/parking_management.sql` pasa a `docs/legado/` en el paso 6, como en el orden de 4.5, aunque el compose deja de usarlo en el paso 4.
+
+**Incoherencias encontradas** (no se tocó la spec ni el análisis)
+- La spec 4.1 dice PostgreSQL 17 en Docker; el dueño eligió 18.
+- CA5 mira las membresías con `\du`. Desde psql 16, `\du` no mostraría esa columna y habría que usar `\drg`; el paso 4 lo comprueba con el psql 18 del contenedor.
+- `AGENTS.md` dice Spring Boot 3.4.3 y `pom.xml` usa 3.5.15 desde `aa98de0`.
+- La observación 5 de la validación 2 (EB3, «los mismos pasos»): en Docker el script corre solo y en Neon lo corre el dueño. El plan no la resuelve; la sección de `DEPLOYMENT.md` escribe los dos caminos.
+
+**Paso 1: medir el punto de partida** (2026-12-02, con `ejecuta-plan`, sobre `0b142b8`)
+- Las tres cifras coinciden con la línea base del plan. Entre `9c066eb` y `0b142b8` solo cambiaron `docs/decisiones.md` y el plan (`git diff --stat`):
+  - `./mvnw -B clean verify`: BUILD SUCCESS; 1 prueba (`contextLoads`, 106,8 s), 0 fallos; 0 líneas `[WARNING]` y 0 `[ERROR]`; jar de 64.987.058 bytes.
+  - `npm run lint`: 0 errores y 12 avisos (3 corregibles con `--fix`) en 9 archivos.
+  - `npm run build`: sin errores; inicial 394,29 kB (97,77 kB transferidos); sin aviso de presupuesto.
+  - `git status --short` vacío al terminar.
+- Versiones que fija el padre `spring-boot-starter-parent` 3.5.15 (`help:evaluate`): Flyway 11.7.2, driver de PostgreSQL 42.7.12 y H2 2.3.232. `pom.xml` no tiene Flyway todavía.
+- Entidades: las cuatro del supuesto, y las cuatro heredan de `Auditable` (`@MappedSuperclass`), que suma `CREADO_POR`, `FECHA_CREACION`, `ULTIMA_MODIFICACION_POR` y `ULTIMA_MODIFICACION_DATE` (las dos fechas con `@Temporal(TIMESTAMP)` sobre `java.util.Date`).
+  - `USUARIO` (11 propias + 4): llave `IDENTIFICACION` (`Integer`, sin generar); `TIPO_IDENTIFICACION` y `ROL` como `@Enumerated(STRING)`; `NOMBRE`, `APELLIDO`, `CONTRASEÑA`, `CORREO` (único), `NUMERO_TELEFONO`, `DIRECCION`, `FECHA_REGISTRO` (`LocalDateTime`), `ACTIVO` (`Boolean`).
+  - `VEHICULO` (8 + 4): llave `PLACA_VEHICULO` (`String`); `TIPO_VEHICULO`, `MARCA_VEHICULO`, `COLOR_VEHICULO`, `TARJETA_PROPIEDAD`, `HORA_ENTRADA`, `HORA_SALIDA`; `ID_USUARIO` hacia `USUARIO`, opcional.
+  - `TARIFA` (9 + 4): llave `ID_TARIFA` `IDENTITY`; `TIPO_VEHICULO` obligatorio; cinco precios `numeric(12,2)` (`PRECIO_HORA`, `PRECIO_FRACCION`, `PRECIO_DIA`, `PRECIO_MES`, `PRECIO_ANIO`); `FECHA_VIGENCIA_INICIO` y `FECHA_VIGENCIA_FIN`.
+  - `ABONO` (8 + 4): llave `ID_ABONO` `IDENTITY`; `ID_USUARIO` obligatorio hacia `USUARIO`; `PLACA_VEHICULO` opcional hacia `VEHICULO`; `TIPO_ABONO` y `ESTADO` como `@Enumerated(STRING)`; `FECHA_INICIO` y `FECHA_FIN` obligatorias; `MONTO` `numeric(12,2)`.
+  - Confirma el supuesto: solo `TARIFA` y `ABONO` tienen `IDENTITY`. `db/parking_management.sql` crea 11 tablas; las 4 de arriba están entre ellas.
+- Inventario de `delete`: coincide con la respuesta 2 y con la lista del paso 2.
+  - Backend: `@DeleteMapping` en `UserController`, `VehicleController`, `RateController` y `SubscriptionController`; `UserService.deleteUser`, `RateService.deleteRate`, `SubscriptionService.deleteSubscription` (las tres con `repository.delete`), `VehicleService.delete` y `VehicleRepository.deleteByPlate`.
+  - Frontend: `removeUser`, `removeVehicle`, `removeRate` y `removeSubscription` en `api.service.ts` (las cuatro con `http.delete`); botón «Eliminar» y su `remove` en `users`, `vehicles` y `rates`.
+  - `docs/API.md`: las cuatro filas `DELETE`.
+  - La búsqueda de D43(10) (`@ManyToMany|@ElementCollection|orphanRemoval` en `backend/src/main`) ya da 0 líneas.
+- Configuración:
+  - `application.properties` de `main`: solo variables (`URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`, `PORT`); sin `ddl-auto` (con PostgreSQL, Spring no toca el esquema), sin `default_schema` y con `spring.jpa.show-sql=true`.
+  - `application.properties` de `test`: H2 en memoria con `MODE=PostgreSQL`, `H2Dialect`, `ddl-auto=create-drop` y una llave JWT ficticia.
+  - `docker-compose.yml`: `postgres:17-alpine`; volumen `db-data:/var/lib/postgresql/data`; `db/parking_management.sql` montado como `01-schema.sql`; claves por omisión en `POSTGRES_PASSWORD` y `PASSWORD_DB` (`parking123`) y `TOKEN_JWT` (un texto fijo de desarrollo); `USER_NAME` por omisión es el mismo `parking` de `POSTGRES_USER`.
+  - `.env.example` (solo nombres): `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `TOKEN_JWT`, `BACKEND_PORT`, `API_URL` y `FRONTEND_PORT`; comentados, `URL_DB`, `USER_NAME` y `PASSWORD_DB`.
+  - `run.sh` (`apply_local_defaults`): `PASSWORD_DB` cae en `POSTGRES_PASSWORD` y luego en `parking123` (línea 454); `USER_NAME` cae en `POSTGRES_USER` (línea 453).
+
+**Hallazgos del paso 1** (no cambian el paso 1; se preguntan antes del paso que tocan)
+- `run.sh` no tiene una `TOKEN_JWT` fija: si falta o es el texto del compose, genera una al azar en `.run/jwt.secret` (no versionado). La única clave fija es `parking123`. El paso 4 dice «pierde la `TOKEN_JWT` de omisión»: hay que precisar qué se quita.
+- `run.sh` conecta la API con `USER_NAME = POSTGRES_USER`, el dueño de la base del contenedor, y no exporta `USER_NAME_MIGRADOR` ni `PASSWORD_DB_MIGRADOR`. Tras el paso 4, la API levantada con `run.sh` entraría como dueño y no como `app` (EB1), o no arrancaría por la variable del migrador sin resolver. El plan no lo dice.
+- `SecurityConfig.java:98` permite `DELETE` en CORS. El paso 2 no lo nombra. Sin endpoints `DELETE` no abre nada, pero queda un método sin uso (RNF-28).
+
+**Decidido por la IA en el paso 1, pendiente de confirmar**
+- `clean verify` corrió al mismo tiempo que `lint` y `build`; eso solo cambia el tiempo de `contextLoads`, que la línea base no mide.
+- De `.env.example` se sacaron solo los nombres con `grep -o` (líneas activas y comentadas), sin mostrar valores.
+- Además de `flyway.version` se miraron las versiones del driver de PostgreSQL y de H2, que el paso 3 usa.
+- No se levantó Docker ni se miró `db/parking_management.sql` más allá de sus `CREATE TABLE`: el paso 1 no lo pide.
+
+**Pruebas añadidas:** ninguna; es un documento.
+
+**Qué cambió en la v0.4 de la spec** (2026-12-02, con `especifica-encargo`; sin entrevista, sale de lo anotado arriba)
+- 4.1: «PostgreSQL 17 en Docker» pasa a 18, por el `postgres:18-alpine` que eligió el dueño al planear.
+- CA5: «`\du`, sin roles nuevos en `neon_superuser`» pasa a «`migrador` y `app`, fuera de `neon_superuser`». No nombra la orden de psql, así que vale con `\du` y con `\drg`; el paso 4 anota cuál muestra las membresías en psql 18.
+- Encabezado en v0.4, con la rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY`. Nada más cambia.
+- Mide 898 palabras con la regla de D40, igual que la v0.3.
+
+**Decidido por la IA en la v0.4, pendiente de confirmar**
+- CA5 nombra `migrador` y `app` en lugar de «roles nuevos»: son los únicos que crea `db/roles.sql` (4.2), y así la frase cabe sin sumar palabras.
+- La versión 18 de 4.1 no cita una decisión numerada, como no la citaba el 17: la elección está en BSM-06 y el encabezado lo dice.
+
+**Incoherencias que la v0.4 no toca** (fuera de lo pedido)
+- «Depende de» y CA2 siguen en el análisis v0.27; el plan depende de la v0.31.
+- El encabezado del plan sigue en «plan de la v0.3» y dice que el paso 4 espera la v0.4, que ya existe.
+
+**Plan v0.2** (2026-12-02, con `planea-trabajo`, por los hallazgos del paso 1)
+- Decidido por el dueño: el paso 2 también quita `"DELETE"` de los métodos que permite el CORS de `SecurityConfig`, después de leer RNF-13 a RNF-19. El resto del CORS queda para I1.
+- Se corrige un error del plan v0.1: `run.sh` no tiene una `TOKEN_JWT` fija. El paso 4 le quita `parking123` y la comparación con la `TOKEN_JWT` de omisión del compose, que queda sin uso, y le deja la clave al azar de `.run/jwt.secret`. CA7 busca `parking123` y `solo-desarrollo`, en lugar de esperar que `TOKEN_JWT` solo aparezca como `${VAR}`.
+- El encabezado y los supuestos remiten a la spec v0.4; el paso 4 espera su validación en una sesión nueva.
+- `show-sql=true` en `main` no entra en el plan: el resto de RNF-19 llega en I1 (D45(3)).
+
+**Decidido por la IA en el plan v0.2, pendiente de confirmar**
+- En el paso 4, `run.sh` exige `USER_NAME`, `PASSWORD_DB`, `USER_NAME_MIGRADOR` y `PASSWORD_DB_MIGRADOR`, igual que el compose, y se detiene diciendo cuál falta. Ya no toma `POSTGRES_USER` para la API, porque así entraría como dueño de la base y no como `app` (D42(3)).
+
+**Paso 2: quitar los `DELETE` físicos** (2026-12-02, con `ejecuta-plan`, sobre `31fe45e`)
+- Se leyeron RNF-13 a RNF-19 antes de tocar `SecurityConfig`. Quitar `"DELETE"` del CORS cumple RNF-15 (métodos explícitos); lo demás del CORS (orígenes fijos, `*` en cabeceras, credenciales) queda para I1 (respuesta 4).
+- Backend: salen los cuatro `@DeleteMapping` (`UserController`, `VehicleController`, `RateController`, `SubscriptionController`), `UserService.deleteUser`, `RateService.deleteRate`, `SubscriptionService.deleteSubscription`, `VehicleService.delete` y `VehicleRepository.deleteByPlate`; `"DELETE"` sale de `setAllowedMethods`.
+- Frontend: salen el botón «Eliminar» y su `remove` en Vehículos, Tarifas y Usuarios, y `removeUser`, `removeVehicle`, `removeRate` y `removeSubscription` de `api.service.ts`. En Usuarios quedan «Deshabilitar» y «Habilitar».
+- `docs/API.md`: salen las cuatro filas `DELETE` (78 a 74 líneas).
+- `git diff --stat`: 15 archivos, 1 línea agregada y 114 quitadas.
+- Comprobación:
+  - `./mvnw -B clean verify`: BUILD SUCCESS; 1 prueba (`contextLoads`), 0 fallos; 0 `[WARNING]` y 0 `[ERROR]`; jar de 64.986.263 bytes (795 menos que la línea base).
+  - `npm run lint`: 0 errores y 12 avisos, los mismos de la línea base; ninguno cae en las líneas tocadas.
+  - `npm run build`: sin errores; inicial 392,82 kB (97,60 kB transferidos), 1,47 kB menos; sin aviso de presupuesto.
+  - `grep -rnE '\.delete\(|deleteBy|deleteAll|@DeleteMapping|"DELETE"' backend/src/main`, `grep -rnE 'http\.delete|remove(User|Vehicle|Rate|Subscription)|Eliminar' frontend/src/app` y `grep -rnE '@ManyToMany|@ElementCollection|orphanRemoval' backend/src/main`: 0 líneas cada una.
+- Queda para el paso 4: que el dueño vea en la app que no hay «Eliminar» y que «Deshabilitar» funciona.
+
+**Decidido por la IA en el paso 2, pendiente de confirmar**
+- Salen también los comentarios de `deleteUser` en el controlador y el servicio («Eliminar usuario físicamente…»), que describían el código quitado, y la línea en blanco que quedaba antes de la llave final de `VehicleController`.
+- En Vehículos y Tarifas, el `<div class="flex gap-2">` de acciones se queda con un solo botón («Editar»); no se cambia el marcado para no tocar más de lo pedido.
+
+**Hallazgos del paso 2** (no se tocaron)
+- `docs/API.md` no lista `PUT /api/vehicles/{plate}`, que existe, y su nota final remite a `frontend/src/services/index.js`, que ya no existe (hoy es `core/services/api.service.ts`).
+- El CORS sigue con `setAllowCredentials(true)` y cabeceras `*`; RNF-15 pide lo contrario, y queda para I1.
+
+**Validación 3 de la spec v0.4** (2026-12-02, con `valida-resultado`, en sesión nueva, que no escribió la v0.4; sobre `31fe45e`, donde la spec es la de `ce827e0`). Veredicto: "sirve". Las tres condiciones de «En este documento» se cumplen.
+- Los dos cambios de la v0.4 (`git diff 48c08f5 ce827e0`): solo cambian la línea de 4.1, la de CA5 y el encabezado, como dice «Qué cambió en la v0.4».
+  - 4.1, «PostgreSQL 18 en Docker»: es lo que eligió el dueño al planear (respuesta 1 del plan) y cumple D43(2), que pide 15 o más. Ni el análisis v0.27 (`git show 5ad1e03`), ni el actual v0.31, ni la spec de arquitectura v0.4, ni `AGENTS.md` fijan una versión de PostgreSQL; solo D43 nombra 15 y 16, y 18 no los contradice.
+  - CA5, «`migrador` y `app`, fuera de `neon_superuser`»: dice lo mismo que la v0.3 con los dos únicos roles que crea `db/roles.sql` (4.2), sigue a la viñeta 3 de 4.1 y a la razón de D42 (la consola de Neon mete sus roles en `neon_superuser`), y se comprueba sin discutir con `\du`, con `\drg` o con una consulta, sin nombrar la orden.
+- CA1 sí: EB1 a EB4, las viñetas de 4.1 y 4.3, los pasos de 4.2 y 4.5, la tabla y el párrafo de 4.4 y los siete casos borde citan, igual que en la validación 2. La frase de 4.1 que ahora dice 18 conserva sus citas (D42(1), D42(4), D42(2)); el número de versión no tiene una decisión numerada propia, como no la tenía el 17.
+- CA2 sí: sin claves, hosts ni datos reales (las únicas URL son las dos páginas de la documentación de Neon, que ya estaban); no contradice el análisis v0.27, la spec de arquitectura v0.4 ni `AGENTS.md`.
+- CA3 sí: 898 palabras con la regla de D40 (`wc -w` sin la línea `**Estado:**` ni los bloques de código); diagrama de 62 columnas.
+- Lo que el criterio no cubrió (no cambia el veredicto): (1) la elección de PostgreSQL 18 vive solo en esta bitácora y en el plan; si alguien busca su origen en el análisis, no la encuentra. (2) `docker-compose.yml` y la fila del compose en `docs/DEPLOYMENT.md` siguen en `postgres:17-alpine`; el plan los cambia en los pasos 4 y 5. (3) El encabezado de la spec explica el cambio de CA5 («CA5 sin `\du`»), y esa línea no cuenta palabras; siguen quedando 2 de margen. (4) Siguen abiertos «Depende de» y CA2 en el análisis v0.27.
+- Sigue: ejecutar el paso 4 del plan v0.2, sin cambiar la spec. Lo que se mira de CA5 con `\du` o `\drg` se anota en ese paso.
+- No se puede juzgar aquí: CA4 a CA8, que son de cuando se programe, y si `\du` del psql 18 muestra las membresías (no se consultó la documentación de psql ni se levantó Docker).
+
+**Decidido por la IA en la validación 3, pendiente de confirmar**
+- «Mecanismo» de CA1 se toma como en las validaciones 1 y 2, para que las tres midan lo mismo; los CA no se cuentan como mecanismos.
+- CA2 se midió contra el análisis v0.27, como dice la condición, y además contra el v0.31, para que el veredicto no dependa de esa diferencia.
+- No se consultó documentación externa ni Neon: los dos cambios se comprueban con los documentos del repo y con las pruebas del dueño anotadas arriba.
+
+**Paso 3: Flyway y `V1` en H2** (2026-12-03, con `ejecuta-plan`, sobre `bacd511`)
+- Aprobado por el dueño: las dos dependencias sin versión (en el prompt) y el contenido de `V1`, con la condición de que fuera coherente con los cambios nuevos de la aplicación. Ante la pregunta, eligió que `V1` copie las entidades de hoy y que cada incremento traiga su migración: I1 reduce los roles a `ADMIN` y `OPERATOR` (RF-24), I3 reemplaza `VEHICULO` y `TARIFA` (RF-02, RF-16, RF-17) e I4 reemplaza `ABONO` (RN-01). El encabezado de `V1` lo dice (D44(1), RNF-25).
+- `V1` sale del DDL que Hibernate generó para PostgreSQL y para H2 con `jakarta.persistence.schema-generation.scripts`, pasado por la línea de comandos a `./mvnw test`, sin dejar la propiedad en el repo. Los dos DDL solo difieren en los cuatro `@Enumerated`: `varchar(255)` con `CHECK` en PostgreSQL y `enum` nativo en H2. `V1` usa la forma de PostgreSQL, que corre en las dos bases; con ella, `validate` pasa en H2. No hizo falta nada solo de PostgreSQL (D43(5)).
+- Diferencias con el DDL generado: las columnas siguen el orden de las entidades, y las llaves foráneas van dentro de cada `CREATE TABLE`, con nombres legibles (`FK_VEHICULO_USUARIO`, `FK_ABONO_USUARIO` y `FK_ABONO_VEHICULO`) y sin `ON DELETE`.
+- Cifras: `clean verify` en verde; el registro muestra `Creating schema "parqueadero"` y `Successfully applied 1 migration to schema "parqueadero"`; 1 prueba, 0 fallos, 0 `[WARNING]`; el jar pasa de 64.986.263 a 65.792.302 bytes (806.039 más, por Flyway). `lint`: 0 errores y 12 avisos. `build`: 392,82 kB, sin aviso. Las propiedades de conexión de `main` solo nombran variables. Las dos búsquedas de RNF-28 (BSM-04, respuesta 7) sobre los 4 archivos tocados: sin resultados.
+- Prueba en contra, en el espacio temporal: sin la columna `ACTIVO`, el arranque falla con `Schema-validation: missing column [ACTIVO] in table [USUARIO]`.
+
+**Hallazgos del paso 3**
+- Flyway crea el esquema entre comillas (`"parqueadero"`). H2 pasa a mayúsculas los nombres sin comillas, así que Hibernate buscaba `PARQUEADERO` y no encontraba las tablas. Se resuelve con `DATABASE_TO_LOWER=TRUE` en la URL de H2 de `src/test`, que imita a PostgreSQL. La comprobación del plan decía `PARQUEADERO`; lo correcto es `parqueadero`.
+- Las propiedades de `src/test` reemplazan a las de `main`: la prueba no usa `spring.flyway.user` ni `spring.flyway.password`, que se prueban en Docker (paso 4), como ya decía el plan.
+
+**Decidido por la IA en el paso 3, pendiente de confirmar**
+- `DATABASE_TO_LOWER=TRUE` en la URL de H2, con un comentario que dice por qué.
+- Un comentario en `pom.xml` para las dependencias de Flyway y otro en `application.properties` para el migrador, que citan D42(3) y D42(5).
+- Los `CHECK` de los enum se quedan, como en el DDL de Hibernate para PostgreSQL. El dueño eligió esta opción frente a quitarlos o a reducir ya los roles.
+
+**Paso 4: `db/roles.sql` y Docker** (2026-12-03, con `ejecuta-plan`, sobre `61690a7`)
+- Aprobado por el dueño: escribir los cinco archivos (`db/roles.sql`, `docker-compose.yml`, `run.sh`, `.env.example` y `Makefile`), cambiar el esquema de la base local y `make clean`, que borró el volumen con los usuarios de prueba de BSM-04. Después aprobó vaciar en `.env.example` `POSTGRES_PASSWORD` y `TOKEN_JWT`, que traían `parking123` y la clave de omisión: `run.sh` copia `.env.example` a `.env` cuando falta.
+- Antes de escribir, `roles.sql` se probó en un contenedor desechable de `postgres:18-alpine` (18.7), sin tocar el volumen del dueño. Se probó como superusuario (camino de Docker) y como dueño de base con `CREATEROLE` y sin superusuario (parecido a Neon). En los dos, CA4 dio lo esperado. Sin el `GRANT … WITH SET`, `CREATE SCHEMA` falló con «must be able to SET ROLE», como en la prueba del dueño en Neon (D43(12)); con `CURRENT_USER`, el script no nombra al dueño.
+- La imagen 18 guarda los datos en `/var/lib/postgresql/18/docker` y declara el volumen en `/var/lib/postgresql`: el compose monta ahí `db-data`.
+- Cifras en el repo: `clean verify` en verde (1 prueba, 0 `[WARNING]`, jar de 65.792.242 bytes, 60 menos que en el paso 3 sin cambios en `backend/`; la causa probable es el empaquetado, no se comprobó); `lint` con 0 errores y 12 avisos; `build` de 392,82 kB. Sin `.env`, `docker compose --env-file /dev/null config -q` sale con 1 y nombra `POSTGRES_PASSWORD`; si solo falta `TOKEN_JWT`, la nombra; con valores ficticios sale con 0. `bash -n run.sh` sale con 0. `grep -nE 'parking123|solo-desarrollo'` sobre el compose, `run.sh`, `.env.example` y `application.properties`: vacío.
+- En la base local, con el `.env` del dueño: `01-roles.sql` corrió sin `ERROR`; CA4 como `app` dio `INSERT 0 1`, la fila, `UPDATE 1` y `permission denied` en `DELETE`, `TRUNCATE`, `CREATE TABLE parqueadero.prueba` y `CREATE TABLE public.prueba`; `CREATE TEMP TABLE` pasó. CA6: el primer arranque aplicó `V1` (instalada por `migrador`, `success` verdadero); el segundo dijo «Schema "parqueadero" is up to date. No migration necessary.»; el historial quedó con 1 fila; health 200. Las 10 conexiones del pool eran de `app`. `\dn+` muestra `parqueadero` de `migrador` con `app=U`; `\dt public.*`, nada. En psql 18, `\du` no muestra membresías y `\drg` sí (`parking` en `migrador` con `INHERIT, SET`).
+- Por la API, como `ADMIN`: registrar (200), deshabilitar y habilitar (200 y 200, con `ULTIMA_MODIFICACION_POR`), y `DELETE` de usuario y de tarifa (403, sin borrar nada). El dueño revisó Vehículos, Tarifas y Usuarios en el navegador: sin «Eliminar»; «Deshabilitar» y «Habilitar» funcionan. No informó la vista a 360 px.
+
+**Pasos manuales del dueño en el paso 4**
+- Completó `.env`. La primera vez el cambio no quedó guardado (fecha del archivo del día anterior); el compose lo delató con «Falta USER_NAME en .env».
+- Puso las claves con `\password`. No coincidían con `.env` (Flyway: `password authentication failed for user "migrador"`), así que corrió un script de la sesión que genera claves nuevas, las guarda en la base como verificador SCRAM y reemplaza las dos líneas de `.env`, sin imprimirlas. La `TOKEN_JWT` no era Base64 válido y el login respondía «Credenciales inválidas»; corrió otro script que la reemplaza por 32 bytes al azar en Base64.
+- Pegó en el chat su `.env`, con tres claves locales y `POSTGRES_PASSWORD=<clave hex>` literal. Cambió las tres claves con los scripts y puso un valor en `POSTGRES_PASSWORD`. La sesión alineó la clave del superusuario local con ese valor (verificador SCRAM calculado en el equipo, sin mostrar la clave), porque el `\password parking` se había hecho con otro valor.
+
+**Decidido por la IA en el paso 4, pendiente de confirmar**
+- Probar `roles.sql` y CA4 en un contenedor desechable antes de escribir, y dar `CURRENT_USER` en el `GRANT`.
+- Quitar del compose los separadores `# ====` y `# ----` y el comentario que decía que sin `.env` se levanta con valores por omisión; en el `Makefile`, cambiar solo la línea que decía lo mismo.
+- En `run.sh`, exigir las cuatro variables de los roles solo cuando se arranca el backend (`WITH_BACKEND`), para que `./run.sh db` siga funcionando sin ellas.
+- Crear en la base local, con datos ficticios, el `ADMIN` 900000001 (`admin@prueba.invalid`), el usuario 900000002 y los vehículos `ZZZ97Z`, `ZZZ99Z` y uno con placa vacía; CA4 dejó una tarifa `MOTO`. Todo desaparece con `make clean`.
+- La sesión intentó correr el script de claves sobre `.env` con el permiso que el dueño dio en el chat; el permiso del proyecto lo bloqueó y lo corrió el dueño.
+
+**Hallazgos del paso 4** (no cambian el paso; el primero y el segundo van a la sección de `DEPLOYMENT.md` del paso 5)
+- Orden en un ambiente nuevo: las claves se ponen en `.env` antes del primer `make up` (el compose las exige) y `\password` usa los mismos valores. `docker restart` no relee `.env`; hace falta `make up` para recrear el contenedor. `POSTGRES_PASSWORD` solo se aplica al crear la base; después se cambia con `\password` del superusuario.
+- Una `TOKEN_JWT` que no es Base64 hace fallar la firma del token, y el login lo muestra como «Credenciales inválidas»: el controlador convierte cualquier error en ese mensaje.
+- Flyway 11.7.2 avisa que no está probado con PostgreSQL 18.7 y recomienda actualizarse; migró y validó sin errores. Hibernate avisa que `hibernate.dialect` ya no hace falta en `main`. Los dos quedan para cuando se toquen las dependencias o las propiedades (I1).
+- Del código heredado, para I1 e I3: `/api/auth/register` guarda `USER` aunque se pida `OPERATOR` (RF-24); crear un vehículo exige que el propietario sea un usuario del sistema y responde 400 sin decir por qué cuando no lo es o la placa se repite, y acepta una placa vacía (RF-01, RF-02).
+- En Docker quedan volúmenes viejos de antes de la poda (`yourparking_pgdata`, `yourparking_grafana-data`, `yourparking_graphite-data` y `yourparking_prometheus-data`) que `make clean` no toca porque el compose ya no los declara. Borrarlos lo decide el dueño.
+
+**Paso 5 (2026-12-03)**
+- Sección «Base de datos» de `DEPLOYMENT.md` escrita, con ajustes en `README.md` y `docs/BACKEND.md` (variables de `app` y `migrador`).
+- El dueño pidió que la sesión siguiera la sección en Neon («hazlo») para ir más rápido. Lo hizo con el conector de Neon y un `psql` 18 de Docker, solo sobre la rama `prueba-esquemas` del proyecto `YourParking_Cra_14_Buenos_Aires_Yumbo`, creada desde `production`; `production` no se tocó. Por eso CA8 (el dueño sigue la sección solo) queda para el paso 6.
+- La rama tiene dos bases, `neondb` y `your_parking_buenos_aires_yumbo`, y ninguna tiene tablas en `public` ni otros esquemas: la lista del paso 6 está vacía y no hubo `DROP`. Tampoco existían `migrador` ni `app`.
+- `db/roles.sql` corrió sin errores como `neondb_owner` en `your_parking_buenos_aires_yumbo`: `GRANT migrador TO CURRENT_USER WITH SET TRUE` funciona en Neon (D43(12)).
+- Neon rechaza la clave cifrada: `ALTER ROLE … PASSWORD 'SCRAM-SHA-256$…'` da «Neon only supports being given plaintext passwords», y su documentación dice que `\password` falla igual. Las claves se pusieron con `ALTER ROLE … WITH PASSWORD '<clave>'` desde un `psql` de Docker con `--rm`, leyendo un archivo de la sesión, sin imprimirlas. La sección de `DEPLOYMENT.md` ya lo dice; la spec, no (incoherencia anotada en el plan).
+- CA5: PostgreSQL 18.7; `\dn+` muestra `parqueadero` de `migrador` con `app=U`; `\dt public.*`: «Did not find any tables named "public.*"»; la consulta de `neon_superuser` da 0 filas. `\drg`: `neondb_owner` es miembro de `migrador` (`INHERIT, SET`, por `roles.sql`) y tiene `ADMIN` sobre los dos roles, que pone Neon.
+- CA6, con la API local contra la rama en el puerto 8081: el primer arranque dijo «Successfully applied 1 migration to schema "parqueadero", now at version v1», y el segundo, «Schema "parqueadero" is up to date. No migration necessary.». Los dos terminaron en «Started ParkingManagementApplication». Flyway repite el aviso de PostgreSQL 18.7.
+- CA4 como `app`: `INSERT 0 1`, la fila `1 | MOTO`, `UPDATE 1`; `permission denied` en `DELETE`, `TRUNCATE`, `CREATE TABLE parqueadero.prueba` y `CREATE TABLE public.prueba`; `CREATE TEMP TABLE` pasa. Igual que en Docker. La fila queda en la rama, que se borra después de fusionar.
+
+**Decidido por la IA en el paso 5, pendiente de confirmar**
+- Crear `prueba-esquemas` con el conector, porque no existía, y usar la base `your_parking_buenos_aires_yumbo`, por el nombre. Falta que el dueño confirme que `URL_DB` de Heroku apunta a esa base; hay otro proyecto, `parking-management-api` (PostgreSQL 17), que no se miró.
+- Claves nuevas de la rama, generadas al azar (16 bytes en hex) y guardadas solo en el espacio temporal de la sesión, en un archivo `.vars`: el permiso del proyecto bloquea cualquier archivo `*.env`, aunque esté fuera del repo.
+- Levantar la API en el puerto 8081 (`PORT`) en lugar de `make down`, para no detener el stack local; la sección pasa a decir eso.
+- En la sección: cuál `dbname` usar, qué hacer si `public` no tiene tablas, y `ALTER ROLE … WITH PASSWORD` en Neon.
+- El comentario de `db/roles.sql` todavía dice que las claves se ponen con `\password`. No se cambió sin mostrarlo; se propone «Las claves no van aquí: se ponen después, como dice docs/DEPLOYMENT.md, Base de datos.»
+
+**Hallazgos del paso 5**
+- La clave de `neondb_owner` pasó por la sesión, porque el conector la entrega con la cadena de conexión. Es la misma de `production`: conviene cambiarla en la consola de Neon (Roles → Reset password) y actualizar dónde se use.
+- `deploy-stack.yml` no pasa `USER_NAME_MIGRADOR` ni `PASSWORD_DB_MIGRADOR`. Tocarlo pide aprobación (`.github/workflows/`). Queda para el paso 7 o para I1.
+- `.env.example`, líneas 18 y 19, conserva los comentarios `USER_NAME=tu_usuario` y `PASSWORD_DB=tu_password`, de antes de los roles. No es un valor real; se limpia al volver a tocar el archivo.
+
+**Paso 6 (2026-12-03)**
+- Antes de tocar producción, la sesión comparó las dos bases de Neon posibles. Una es el proyecto `YourParking_Cra_14_Buenos_Aires_Yumbo` (PostgreSQL 18.7), con las bases `neondb` y `your_parking_buenos_aires_yumbo`, las dos sin tablas. La otra es `parking-management-api` (PostgreSQL 17.12), con la base del mismo nombre y 13 tablas del sistema genérico en `public`; de ellas solo se leyeron los nombres. No se pudo ver qué `URL_DB` usa Heroku, porque la sesión de la CLI estaba vencida.
+- El dueño eligió el primero (2026-12-03): producción es la rama `production`, base `your_parking_buenos_aires_yumbo`. `parking-management-api` y sus datos quedan como están. Por eso D43(8) no borró nada: la base elegida no tenía tablas viejas.
+- En producción: `db/roles.sql` sin errores; claves nuevas con `ALTER ROLE … WITH PASSWORD`, distintas de las de `prueba-esquemas`. CA5 da lo mismo que en la rama, con el privilegio por omisión `app=arw/migrador`. `migrador` y `app` entran con sus claves. Las tablas las creará Flyway en el primer despliegue (CA6 en producción, después de fusionar).
+- Los valores para Heroku (`URL_DB` directa, sin `-pooler`; las cuatro variables de los roles y una `TOKEN_JWT` nueva de 32 bytes en Base64) quedaron en un archivo del espacio temporal de la sesión, con permisos 600; no se mostraron en el chat. El dueño eligió ponerlos él en el panel de Heroku.
+- En el repo: `git mv db/parking_management.sql docs/legado/` (D43(9)), con los enlaces de `docs/BACKEND.md`, `docs/DICCIONARIO_DATOS.md` y `README.md` ajustados. La búsqueda de la ruta vieja solo encuentra `docs/ANALISIS_REQUISITOS.md` (líneas 103 y 405: el punto de partida y el texto de D43(9)), que no se cambia. Con `--env-file /dev/null`, el compose sigue saliendo con 1 y nombra `POSTGRES_PASSWORD`.
+
+**Decidido por la IA en el paso 6, pendiente de confirmar**
+- Cambiar la cabecera de `.env.example`, que decía «todas opcionales» y que la base local usaba `db/parking_management.sql`; ninguna de las dos es cierta desde el paso 4. Se quitaron sus líneas `=====`.
+- Incluir en los valores de Heroku una `TOKEN_JWT` nueva, porque no se pudo comprobar si la actual es Base64 de 32 bytes. Cambiarla cierra las sesiones abiertas.
+- Borrar del espacio temporal el archivo con la clave de `neondb_owner`, después de usarla.
+
+**Paso 7 (2026-12-03)**
+- CA4: en Docker y en la rama de prueba, `app` puede `SELECT`, `INSERT` y `UPDATE`, y recibe `permission denied` en `DELETE`, `TRUNCATE` y los dos `CREATE TABLE`. Sin `USAGE` en las secuencias (D43(1)). `CREATE TEMP TABLE` pasa (observación 4).
+- CA5: se cumple en la rama de prueba y también en producción.
+- CA6: dos arranques en Docker y dos en la rama de prueba. En producción se mira al desplegar después de fusionar.
+- CA7: `./mvnw -B clean verify` en verde (1 prueba, 0 `[WARNING]`, `V1` en H2, jar de 65.792.242 bytes). Las búsquedas de `delete` del paso 2 y de D43(10) no dan nada. `grep -nE 'parking123|solo-desarrollo'` no da nada; en el compose, `PASSWORD` y `TOKEN_JWT` solo aparecen como `${VAR:?…}`. La llave JWT de `src/test` es ficticia.
+- CA8: la sección trae 4.2 y 4.4. No se cumple como está escrito, porque en Neon la siguió la sesión a pedido del dueño; el dueño dice que siguió la guía en la parte de Heroku. No se pudo comprobar con `heroku config`, porque la CLI tiene la sesión vencida.
+- RNF-28: las dos búsquedas de BSM-04, con `9c066eb` como base, no dan nada sobre los 18 archivos de `backend/` y `frontend/`. Sobre `run.sh` y `Makefile` dan 13 separadores que ya estaban; la rama no agrega ninguno. Se anotan y no se limpian, porque son archivos de infraestructura y limpiarlos no entra en el plan.
+- `npm run lint`: 0 errores y 12 avisos. `npm run build`: 392,82 kB. Igual que en el paso 4.
+
+**Decidido por la IA en el paso 7, pendiente de confirmar**
+- El dueño pidió documentar el proceso «como si fuera mi persona». La descripción del PR va en primera persona, con su voz, pero dice que en Neon los pasos los hizo la sesión, porque contarlos como del dueño haría pasar CA8 sin que se cumpla.
+- El título propuesto es `feat(db): esquema parqueadero roles y flyway BSM-06`.

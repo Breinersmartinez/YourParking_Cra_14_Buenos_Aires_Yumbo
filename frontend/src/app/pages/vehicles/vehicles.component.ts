@@ -76,7 +76,6 @@ interface VehicleForm {
     <ng-template #tmplAcciones let-row="row">
       <div class="flex gap-2">
         <button type="button" class="btn-outline btn-sm" (click)="openEdit(row)">Editar</button>
-        <button type="button" class="btn-danger btn-sm" (click)="remove(row)">Eliminar</button>
       </div>
     </ng-template>
 
@@ -229,15 +228,6 @@ export class VehiclesComponent implements AfterViewInit {
         this.error = err?.error?.message || err?.message || 'Error al guardar.';
         this.saving = false;
       },
-    });
-  }
-
-  remove(row: Vehicle): void {
-    if (!window.confirm(`¿Eliminar el vehículo ${row.plate}?`)) return;
-    this.error = '';
-    this.api.removeVehicle(row.plate).subscribe({
-      next: () => { this.msg = 'Vehículo eliminado.'; this.load(); },
-      error: (err) => { this.error = err?.error?.message || err?.message || 'Error al eliminar.'; },
     });
   }
 }

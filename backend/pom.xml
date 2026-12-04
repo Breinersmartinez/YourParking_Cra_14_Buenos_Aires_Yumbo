@@ -97,6 +97,16 @@
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
 
+		<!-- Migraciones versionadas al arrancar, con el rol migrador (RNF-25, D42(5)) -->
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
+		</dependency>
+
 <!--Driver postgres-->
 		<dependency>
 			<groupId>org.postgresql</groupId>
