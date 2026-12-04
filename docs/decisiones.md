@@ -738,3 +738,16 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Cambiar la cabecera de `.env.example`, que decía «todas opcionales» y que la base local usaba `db/parking_management.sql`; ninguna de las dos es cierta desde el paso 4. Se quitaron sus líneas `=====`.
 - Incluir en los valores de Heroku una `TOKEN_JWT` nueva, porque no se pudo comprobar si la actual es Base64 de 32 bytes. Cambiarla cierra las sesiones abiertas.
 - Borrar del espacio temporal el archivo con la clave de `neondb_owner`, después de usarla.
+
+**Paso 7 (2026-12-03)**
+- CA4: en Docker y en la rama de prueba, `app` puede `SELECT`, `INSERT` y `UPDATE`, y recibe `permission denied` en `DELETE`, `TRUNCATE` y los dos `CREATE TABLE`. Sin `USAGE` en las secuencias (D43(1)). `CREATE TEMP TABLE` pasa (observación 4).
+- CA5: se cumple en la rama de prueba y también en producción.
+- CA6: dos arranques en Docker y dos en la rama de prueba. En producción se mira al desplegar después de fusionar.
+- CA7: `./mvnw -B clean verify` en verde (1 prueba, 0 `[WARNING]`, `V1` en H2, jar de 65.792.242 bytes). Las búsquedas de `delete` del paso 2 y de D43(10) no dan nada. `grep -nE 'parking123|solo-desarrollo'` no da nada; en el compose, `PASSWORD` y `TOKEN_JWT` solo aparecen como `${VAR:?…}`. La llave JWT de `src/test` es ficticia.
+- CA8: la sección trae 4.2 y 4.4. No se cumple como está escrito, porque en Neon la siguió la sesión a pedido del dueño; el dueño dice que siguió la guía en la parte de Heroku. No se pudo comprobar con `heroku config`, porque la CLI tiene la sesión vencida.
+- RNF-28: las dos búsquedas de BSM-04, con `9c066eb` como base, no dan nada sobre los 18 archivos de `backend/` y `frontend/`. Sobre `run.sh` y `Makefile` dan 13 separadores que ya estaban; la rama no agrega ninguno. Se anotan y no se limpian, porque son archivos de infraestructura y limpiarlos no entra en el plan.
+- `npm run lint`: 0 errores y 12 avisos. `npm run build`: 392,82 kB. Igual que en el paso 4.
+
+**Decidido por la IA en el paso 7, pendiente de confirmar**
+- El dueño pidió documentar el proceso «como si fuera mi persona». La descripción del PR va en primera persona, con su voz, pero dice que en Neon los pasos los hizo la sesión, porque contarlos como del dueño haría pasar CA8 sin que se cumpla.
+- El título propuesto es `feat(db): esquema parqueadero roles y flyway BSM-06`.
