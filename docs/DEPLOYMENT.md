@@ -196,6 +196,24 @@ Primero en una rama de prueba (`prueba-esquemas`), y solo cuando todo da lo espe
 6. En la rama de prueba, conectarse como `app` (`user=app` en el paso 1) y pegar el bloque de CA4 de `docs/specs/00-esquemas-bd-plan.md`: `INSERT`, `SELECT` y `UPDATE` funcionan; `DELETE`, `TRUNCATE` y `CREATE TABLE` dan `permission denied`. En producción no se corre, porque deja una fila de prueba.
 7. En producción, las variables de la tabla van en Heroku (sección «Variables de entorno en Heroku») y la API se despliega después: el primer arranque aplica las migraciones.
 
+### Ramas de Neon
+
+Una rama es una copia de la base tomada en un momento dado: trae el esquema, los datos, los roles y sus claves. Desde que se crea, la rama y su origen van por separado, y lo que se hace en una no toca la otra. Sirve para ensayar en una copia lo que después se hará en producción.
+
+Cómo se usó en BSM-06 (2026-12-03):
+1. Se creó `prueba-esquemas` desde `production`, antes de tocar producción.
+2. En la rama se siguió «En Neon»: `roles.sql`, las claves, la API local dos veces y el bloque de CA4. Ahí apareció que Neon rechaza `\password`, y la sección se corrigió antes de pasar a producción.
+3. Con la rama dando lo esperado, se repitieron los pasos 1 a 4 en `production`, con claves distintas.
+4. Después de desplegar, la rama se borró.
+
+Cómo se trabaja con una rama:
+- **Crear:** en la consola, Branches → New branch, con `production` como padre. La rama tiene su propio host (`ep-…`), así que cambian `URL_DB` y la conexión de `psql`; la base y los nombres de los roles son los mismos.
+- **Claves:** la rama copia las de su padre, incluida la de `neondb_owner`. Antes de usarla, se cambian las de `app` y `migrador` con `ALTER ROLE … WITH PASSWORD` (D43(17)), y la del dueño desde Roles → Reset password, en la rama.
+- **Roles que ya existen:** una rama creada desde `production` ya trae `migrador`, `app` y `parqueadero`. Los pasos 2 y 3 de «En Neon» no se repiten, porque `roles.sql` daría `already exists`; se empieza por las claves.
+- **Datos reales:** la rama trae los datos de producción del momento en que se crea. No se comparte, y la IA no se conecta a ella.
+- **Reset from parent:** vuelve a copiar el padre y borra lo que se hizo en la rama.
+- **Borrar:** Branches → la rama → Delete, cuando ya no haga falta. Borrar una rama no toca a su padre. La rama por omisión (`production`) no se puede borrar.
+
 ---
 
 ## CI/CD — GitHub Actions
