@@ -1,39 +1,23 @@
-# =====================================================================
-#  YourParking - Community Edition
-#  Stack completo del proyecto: PostgreSQL + Backend + Frontend.
-#
-#  Uso (ver Makefile):
-#    make up          # levanta todo el stack en segundo plano
-#    make up --build  o  make build && make up
-#    make logs SVC=backend
-#    make down        # detiene (conserva los volúmenes de datos)
-#    make clean       # detiene y borra los volúmenes (pierdes los datos)
-#
-#  Configuración opcional vía archivo ".env" en la raíz del repo
-#  (ver ".env.example"). Sin ".env", el stack se levanta en local
-#  con los valores por defecto (base de datos PostgreSQL local).
-# =====================================================================
+# Stack local de YourParking: PostgreSQL, backend y frontend (uso en el Makefile: make up, make logs SVC=backend, make clean).
+# Las claves vienen de ".env" (nombres en ".env.example"); sin ellas el compose se detiene y dice cuál falta (RNF-06, D43(7)).
 
 name: yourparking
 
 services:
-  # ---------------------------------------------------------------
-  # Base de datos PostgreSQL (opcional cuando usas un DB externo).
-  # El script db/parking_management.sql se aplica en el primer arranque.
-  # ---------------------------------------------------------------
+  # db/roles.sql crea los roles migrador y app y el esquema parqueadero; solo corre con el volumen vacío (D43(16)).
   db:
-    image: postgres:17-alpine
+    image: postgres:18-alpine
     container_name: yp-db
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-parking_management}
       POSTGRES_USER: ${POSTGRES_USER:-parking}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-parking123}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Falta POSTGRES_PASSWORD en .env (ver .env.example)}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - db-data:/var/lib/postgresql/data
-      - ./db/parking_management.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - db-data:/var/lib/postgresql
+      - ./db/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-parking} -d ${POSTGRES_DB:-parking_management}"]
       interval: 10s
@@ -43,11 +27,7 @@ services:
     networks:
       - yp-net
 
-  # ---------------------------------------------------------------
-  # API Backend (Spring Boot, Java 17).
-  # Para apuntar a un DB externo (p. ej. Neon) define en ".env":
-  #   URL_DB, USER_NAME, PASSWORD_DB
-  # ---------------------------------------------------------------
+  # La API entra como app; Flyway migra al arrancar como migrador (D42(3), D42(5)). Para otra base, URL_DB en .env.
   backend:
     build:
       context: ./backend
@@ -57,12 +37,12 @@ services:
       db:
         condition: service_healthy
     environment:
-      # Por defecto usa la PostgreSQL local del compose.
       URL_DB: ${URL_DB:-jdbc:postgresql://db:5432/parking_management?sslmode=disable}
-      USER_NAME: ${USER_NAME:-parking}
-      PASSWORD_DB: ${PASSWORD_DB:-parking123}
-      # TOKEN_JWT aquí es SOLO para desarrollo; en producción pásalo por ".env".
-      TOKEN_JWT: ${TOKEN_JWT:-solo-desarrollo-token-jwt-reemplazar-por-variable-TOKEN_JWT}
+      USER_NAME: ${USER_NAME:?Falta USER_NAME en .env (el rol app)}
+      PASSWORD_DB: ${PASSWORD_DB:?Falta PASSWORD_DB en .env (la clave de app)}
+      USER_NAME_MIGRADOR: ${USER_NAME_MIGRADOR:?Falta USER_NAME_MIGRADOR en .env (el rol migrador)}
+      PASSWORD_DB_MIGRADOR: ${PASSWORD_DB_MIGRADOR:?Falta PASSWORD_DB_MIGRADOR en .env (la clave de migrador)}
+      TOKEN_JWT: ${TOKEN_JWT:?Falta TOKEN_JWT en .env (clave en Base64 de 32 bytes o más)}
       PORT: 8080
     ports:
       - "${BACKEND_PORT:-8080}:8080"
@@ -75,10 +55,7 @@ services:
     networks:
       - yp-net
 
-  # ---------------------------------------------------------------
-  # Frontend (Angular servido por Nginx).
-  # El navegador consume la API en API_URL (default localhost:8080).
-  # ---------------------------------------------------------------
+  # El navegador llama a la API en API_URL.
   frontend:
     build:
       context: ./frontend

@@ -450,11 +450,15 @@ db_is_external() {
 
 apply_local_defaults() {
   export URL_DB="${URL_DB:-jdbc:postgresql://localhost:${DB_PORT}/${POSTGRES_DB:-parking_management}?sslmode=disable}"
-  export USER_NAME="${USER_NAME:-${POSTGRES_USER:-parking}}"
-  export PASSWORD_DB="${PASSWORD_DB:-${POSTGRES_PASSWORD:-parking123}}"
+  # La API entra como app y Flyway como migrador; el dueño de la base nunca (D42(3)).
+  if (( WITH_BACKEND )); then
+    local var
+    for var in USER_NAME PASSWORD_DB USER_NAME_MIGRADOR PASSWORD_DB_MIGRADOR; do
+      [[ -n "${!var:-}" ]] || die "Falta $var en .env (ver .env.example y docs/DEPLOYMENT.md)."
+    done
+  fi
 
-  local placeholder="solo-desarrollo-token-jwt-reemplazar-por-variable-TOKEN_JWT"
-  if [[ -z "${TOKEN_JWT:-}" || "${TOKEN_JWT}" == "$placeholder" ]]; then
+  if [[ -z "${TOKEN_JWT:-}" ]]; then
     local secret_file="$RUN_DIR/jwt.secret"
     if [[ -f "$secret_file" ]]; then
       TOKEN_JWT="$(cat "$secret_file")"
