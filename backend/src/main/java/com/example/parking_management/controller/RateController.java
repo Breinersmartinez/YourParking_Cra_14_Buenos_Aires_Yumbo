@@ -70,15 +70,4 @@ public class RateController {
             return ResponseEntity.badRequest().build();
         }
     }
-
-    @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Void> deleteRate(@PathVariable Long id) {
-        try {
-            rateService.deleteRate(id);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.notFound().build();
-        }
-    }
 }

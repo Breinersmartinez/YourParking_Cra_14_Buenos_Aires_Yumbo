@@ -1,4 +1,4 @@
-import type { IncidentState, IncidentType, PaymentMethod, Role, SpaceState, SpaceType, VehicleType } from './enums';
+import type { Role, VehicleType } from './enums';
 
 export type { Role };
 
@@ -16,30 +16,6 @@ export interface User {
   registrationDate?: string;
 }
 
-export interface Level {
-  idPiso?: number;
-  numeroPiso: number;
-  capacidadTotal: number;
-  espaciosDisponibles: number;
-}
-
-export interface Zone {
-  idZona?: number;
-  nombreZona: string;
-  descripcion: string;
-  idPiso: number;
-}
-
-export interface Space {
-  idEspacio?: number;
-  numeroEspacio: number;
-  estado: SpaceState;
-  tipoEspacio: SpaceType;
-  dimensiones: string;
-  idPiso: number;
-  idZona?: number | null;
-}
-
 export interface Vehicle {
   plate: string;
   typeVehicle: VehicleType;
@@ -49,37 +25,6 @@ export interface Vehicle {
   entryDate?: string | null;
   departureDate?: string | null;
   ownerIdCard?: number | null;
-}
-
-export interface Ticket {
-  idTicket: number;
-  plate: string;
-  idEspacio: number;
-  entryDate: string;
-  exitDate?: string | null;
-  totalMinutes?: number;
-  totalAmount?: number;
-  state: string;
-}
-
-export interface Reservation {
-  idReserva: number;
-  idCard: number;
-  idEspacio: number;
-  fechaHoraInicio: string;
-  fechaHoraFin: string;
-  montoReserva: number;
-  estado: string;
-}
-
-export interface Payment {
-  idPayment: number;
-  idTicket: number;
-  montoTotal: number;
-  metodoPago: PaymentMethod;
-  fechaHoraPago?: string;
-  referenciaTransaccion?: string;
-  estadoPago: string;
 }
 
 export interface Rate {
@@ -102,16 +47,6 @@ export interface Subscription {
   fechaFin: string;
   monto: number;
   estado: string;
-}
-
-export interface Incident {
-  idIncidente: number;
-  idEspacio?: number | null;
-  plate: string;
-  fechaHora: string;
-  tipoIncidente: IncidentType;
-  descripcion: string;
-  estado: IncidentState;
 }
 
 export interface AuthResponse {

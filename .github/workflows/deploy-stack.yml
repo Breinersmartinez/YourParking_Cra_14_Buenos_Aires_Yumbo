@@ -6,8 +6,7 @@ name: Deploy stack (reutilizable)
 # Requiere secretos (a nivel de repositorio o del entorno en cuestión):
 #   DEPLOY_SSH_KEY, DEPLOY_HOST, DEPLOY_USER, DEPLOY_PORT (default 22),
 #   DEPLOY_GHCR_USER, DEPLOY_GHCR_PAT (si el repo GHCR es privado)
-#   y opcionalmente URL_DB, USER_NAME, PASSWORD_DB, TOKEN_JWT,
-#   USER_NAME_MAIL, APP_PASSWORD, ACCESS_TOKEN.
+#   y opcionalmente URL_DB, USER_NAME, PASSWORD_DB, TOKEN_JWT.
 
 on:
   workflow_call:
@@ -86,9 +85,6 @@ jobs:
             USER_NAME="$USER_NAME"
             PASSWORD_DB="$PASSWORD_DB"
             TOKEN_JWT="$TOKEN_JWT"
-            USER_NAME_MAIL="$USER_NAME_MAIL"
-            APP_PASSWORD="$APP_PASSWORD"
-            ACCESS_TOKEN="$ACCESS_TOKEN"
             REGISTRY_IMAGE=ghcr.io/${{ github.repository }}
             IMAGE_TAG=${{ inputs.image_tag }}
             GHCR_USER=$GHCR_USER
@@ -104,9 +100,6 @@ jobs:
           USER_NAME: ${{ secrets.USER_NAME }}
           PASSWORD_DB: ${{ secrets.PASSWORD_DB }}
           TOKEN_JWT: ${{ secrets.TOKEN_JWT }}
-          USER_NAME_MAIL: ${{ secrets.USER_NAME_MAIL }}
-          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
-          ACCESS_TOKEN: ${{ secrets.ACCESS_TOKEN }}
           GHCR_USER: ${{ secrets.DEPLOY_GHCR_USER }}
           GHCR_PAT: ${{ secrets.DEPLOY_GHCR_PAT }}
 

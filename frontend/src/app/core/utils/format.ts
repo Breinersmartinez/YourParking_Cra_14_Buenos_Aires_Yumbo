@@ -25,11 +25,3 @@ export function formatDateTime(value: string | number | Date | null | undefined)
     minute: '2-digit',
   });
 }
-
-export function formatDuration(minutes: number | null | undefined): string {
-  if (minutes == null) return '—';
-  const mins = Number(minutes);
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return h > 0 ? `${h}h ${m}m` : `${m} min`;
-}

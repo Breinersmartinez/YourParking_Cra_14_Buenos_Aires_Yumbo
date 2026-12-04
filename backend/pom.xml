@@ -15,7 +15,11 @@
 	<description>Demo project for Spring Boot</description>
 	<url/>
 	<licenses>
-		<license/>
+		<license>
+			<name>Apache License, Version 2.0</name>
+			<url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+			<distribution>repo</distribution>
+		</license>
 	</licenses>
 	<developers>
 		<developer/>
@@ -86,10 +90,6 @@
 
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-data-jdbc</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-data-jpa</artifactId>
 		</dependency>
 		<dependency>
@@ -97,10 +97,14 @@
 			<artifactId>spring-boot-starter-web</artifactId>
 		</dependency>
 
-<!--		Manejo de correos electronicos -->
+		<!-- Migraciones versionadas al arrancar, con el rol migrador (RNF-25, D42(5)) -->
 		<dependency>
-			<groupId>org.springframework.boot</groupId>
-			<artifactId>spring-boot-starter-mail</artifactId>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-core</artifactId>
+		</dependency>
+		<dependency>
+			<groupId>org.flywaydb</groupId>
+			<artifactId>flyway-database-postgresql</artifactId>
 		</dependency>
 
 <!--Driver postgres-->
@@ -121,25 +125,6 @@
 			<scope>test</scope>
 		</dependency>
 
-		<!--	Dependencia de mercado pago -->
-		<dependency>
-			<groupId>com.mercadopago</groupId>
-			<artifactId>sdk-java</artifactId>
-			<version>2.1.7</version>
-			<exclusions>
-				<!--
-					El SDK de Mercado Pago declara maven-javadoc-plugin como dependencia
-					de compilación, arrastrando librerías viejas y vulnerables (maven-core,
-					commons-text, plexus, commons-io, commons-beanutils). Se excluyen porque
-					son herramientas de build, no de runtime de la aplicación.
-				-->
-				<exclusion>
-					<groupId>org.apache.maven.plugins</groupId>
-					<artifactId>maven-javadoc-plugin</artifactId>
-				</exclusion>
-			</exclusions>
-		</dependency>
-
 		<!-- Base de datos en memoria para pruebas / H2 test dependency -->
 		<dependency>
 			<groupId>com.h2database</groupId>
@@ -147,14 +132,10 @@
 			<scope>test</scope>
 		</dependency>
 
-		<!-- Métricas y monitoreo: Spring Boot Actuator + Prometheus -->
+		<!-- Actuator: /actuator/health, que revisan el compose, run.sh y el despliegue -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
 			<artifactId>spring-boot-starter-actuator</artifactId>
-		</dependency>
-		<dependency>
-			<groupId>io.micrometer</groupId>
-			<artifactId>micrometer-registry-prometheus</artifactId>
 		</dependency>
 
 

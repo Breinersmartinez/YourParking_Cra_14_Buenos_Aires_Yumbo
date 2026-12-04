@@ -4,8 +4,9 @@ Diccionario de datos de la base de datos del sistema de gestión de parqueaderos
 
 - Motor: **PostgreSQL 17**
 - Replica el modelo definido por las entidades JPA del backend (`com.example.parking_management.model`).
-- Esquema de referencia: [`db/parking_management.sql`](../db/parking_management.sql).
+- Esquema de referencia: [`docs/legado/parking_management.sql`](./legado/parking_management.sql), del sistema anterior; las tablas actuales salen de las migraciones de Flyway.
 - Convención de nombres: `PhysicalNamingStrategyStandardImpl` → los nombres de tablas y columnas se usan **tal cual** se declaran en `@Table` / `@Column` (en mayúsculas).
+- Modelo conceptual y decisiones de diseño: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md).
 
 ---
 

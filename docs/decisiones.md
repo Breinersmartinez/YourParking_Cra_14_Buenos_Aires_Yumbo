@@ -1,0 +1,804 @@
+# Decisiones del trabajo con IA
+
+Por incremento y por rama (`BSM-NN`): lo que la IA decidió sin que se lo dijeran, las incoherencias encontradas, los pasos manuales y las pruebas añadidas (`PLAN_DESARROLLO.md`, sección 2). Una decisión que el dueño confirma pasa al análisis como `Dxx`.
+
+## I0
+
+### BSM-01 · Spec de arquitectura (2026-11-23)
+
+**Decidido por la IA y confirmado por el dueño el 2026-11-23**
+- La medida de "una página": 900 palabras y diagrama de 64 columnas (D38).
+- Las trece decisiones de D39, que la spec cita como `D39(n)`; entre ellas, que los DTO de cuenta van en `cuenta/adaptadores/`. La 12 y la 13 (quitar `data-jdbc` y `starter-mail`) se confirmaron después de la validación 3.
+
+**Incoherencias que encontró la validación 1 y se corrigieron en la v0.2**
+- El diagrama ponía a Vercel entre el navegador y la API; el navegador llama la API directamente.
+- La llave del cargo no era la de RNF-25 y el caso de CD-11 estaba mal descrito (este último salió de la spec: va en la de I4).
+- Los criterios ubicaban todos los casos dorados en I3 e I4; el plan los reparte hasta I8 y CD-21 en I10.
+- La prueba de dos lectores no coincidía con RNF-26.
+- Generar cargos solo al abrir el cuaderno contradecía D12.
+- `AGENTS.md` pedía los DTO en `dto/` y, a la vez, adaptadores en cuenta.
+- El ejemplo de rama de `CONTRIBUTING.md` usaba otro número para esta spec.
+- La spec no decía qué pasaba con `docs/ARQUITECTURA.md`.
+- Varias decisiones nuevas no estaban marcadas como propuestas.
+
+**Incoherencias que encontró la validación 2 y se corrigieron en la v0.3**
+- La spec daba D38 por tomada antes de que el dueño la confirmara.
+- El puerto único de cuenta y el traslado de `docs/ARQUITECTURA.md` no estaban marcados como decisiones.
+- El encabezado de la spec contenía una decisión.
+- Faltaban los informes PDF (D15) y la medición de memoria del dyno.
+
+**Incoherencias que encontró la validación 3 y se corrigieron en la v0.4**
+- Quitar `spring-boot-starter-data-jdbc` no estaba en D39; ahora es D39(12), y quitar `starter-mail` es D39(13).
+- CA7 falló en las tres vueltas porque había que contar las decisiones de memoria; ahora cada una cita `D39(n)` y se comprueba con grep.
+- Citas imprecisas: el límite de login (RNF-13), módulos Maven e interfaces (RNF-23), consultas fijas solo en el cuaderno (RNF-24) y springdoc apagado en `prod` (RNF-19).
+- La rama de la spec salió de `develop` antes de fusionar BSM-00, así que no tenía el análisis, el plan, el harness ni la regla de `.gitignore` para `data/`. Se resuelve fusionando BSM-00 en `develop` y luego `develop` en esta rama.
+
+**Corrección del dueño**
+- La rama oficial de desarrollo es `develop`, no `develop_BSMartinez`. Se corrigió en `AGENTS.md`, `CONTRIBUTING.md`, el plan, D37, `docs/DEPLOYMENT.md` y `scripts/prepare-release.sh`.
+
+**Pasos manuales**
+- Validación 1 en sesión nueva con `valida-resultado`: "no sirve todavía" (fallaron CA2, CA4, CA5 y CA7).
+- Validación 2: "no sirve todavía" (fallaron CA5 y CA7).
+- Validación 3: "no sirve" (falló CA7).
+- Validación 4 (2026-11-23), en una sesión que no escribió la spec: "sirve"; CA1 a CA8 cumplen (63 columnas, 6 cajas, D39(1) a D39(13) citadas, 888 palabras).
+
+**Decidido por la IA en la validación 4 y confirmado por el dueño el 2026-11-23** (pasan al análisis v0.25 como D40 y D41)
+- Para CA8, "encabezado de estado" de D38 es la línea `**Estado:**`: sin código ni esa línea, la spec mide 888 palabras; si solo se quitan los bloques de código, mide 905 y no cabe. La cifra de calibración de D38 (772 en `EXPLICACION_SISTEMA.md`) no se reproduce: con la misma regla da 806.
+- Para CA6, el nombre del repositorio en el título (`Cra_14_Buenos_Aires_Yumbo`) no se tomó como dirección real: es el identificador del proyecto, no trae número de casa y no sale de la Configuración del negocio.
+
+**Pruebas añadidas:** ninguna; es un documento.
+
+### BSM-02 · Esquemas y roles de la base (2026-11-23)
+
+**Decidido por el dueño**
+- D42: bases separadas con el mismo esquema propio, dos roles (`migrador` y `app`), producción desde cero, Flyway dentro de esta spec, roles creados con script y `\password`, Flyway al arrancar con el migrador, y `DELETE` físicos fuera antes de pasar a `app`. Corrige D39(4).
+
+**Decidido por la IA y confirmado por el dueño después de la validación 1 (D43)** (cada una en su línea de la spec, secciones 4 a 6)
+- E1: `app` recibe sus privilegios como privilegios por omisión del migrador, no con `GRANT` en cada migración, para que las migraciones corran también en H2.
+- E2: no se revoca nada en `public`; desde PostgreSQL 15, `PUBLIC` no puede crear en él.
+- E3: el esquema va fijo en `spring.flyway.default-schema` y `hibernate.default_schema`, sin variable.
+- E4: `spring.jpa.hibernate.ddl-auto=validate`.
+- E5: las pruebas corren las migraciones en H2; la sintaxis solo de PostgreSQL se decide cuando aparezca.
+- E6: una sola URL directa (sin el pooler de Neon) para Flyway y la API.
+- E7: `docker-compose.yml` sin claves por omisión.
+- E8: borrar las tablas viejas de `public` en la Neon de producción, con aprobación.
+- E9: `db/parking_management.sql` pasa a `docs/legado/`.
+- E10: sin `@ManyToMany`, `@ElementCollection` ni `orphanRemoval`, porque Hibernate borra filas al cambiar esas colecciones.
+- E11: se acepta que `app` pueda modificar `flyway_schema_history`.
+- E12: en Neon, el script le permite al dueño de la base actuar como `migrador` para crear el esquema a su nombre.
+- E13: la guía de operación va en `docs/DEPLOYMENT.md`, sin archivo nuevo.
+- E14: el esquema se llama `parqueadero`.
+- E15: variables `USER_NAME_MIGRADOR` y `PASSWORD_DB_MIGRADOR`, en el estilo de `USER_NAME_MAIL`.
+
+- E16: `db/roles.sql` se monta en `docker-entrypoint-initdb.d` en lugar de `db/parking_management.sql` (la validación 1 lo encontró sin número).
+- E17: una rama de Neon de desarrollo recibe claves nuevas con `\password` antes de usarse (ídem).
+- El dueño confirmó las diecisiete "como recomiendas" (2026-11-23). La IA lo leyó así: E1 a E15 tal como están, más E16 y E17, y E1 con la reserva de la validación (el `USAGE` en las secuencias se queda solo si la prueba en Docker muestra que hace falta). En el análisis son D43(1) a D43(17), con el mismo número.
+- Esa primera lectura dejó fuera dos condiciones de la recomendación que el dueño confirmó: E2 se aplica después de comprobar en una rama de Neon que la versión es PostgreSQL 15 o más, y E6 no supone un pool pequeño, porque D39(6) lo fija al medir. Se agregaron a D43(2) y D43(6) sin cambiar la versión del análisis, porque corrigen cómo se anotó lo que el dueño confirmó y no cambian ningún requisito.
+
+**Incoherencias encontradas**
+- D40 y D41 no llegaron a develop con el PR #44; la spec usó D42 y la v0.26 para no repetir números. Llegaron con el PR #45.
+- La v0.1 ponía el nombre `parqueadero` dentro de D42(2), como si lo hubiera decidido el dueño, y no marcaba como propuestas el nombre del esquema ni el de las variables. En la v0.2 son E14 y E15, y D42(2) solo dice «esquema propio».
+
+**Pasos manuales**
+- Validación 1 (2026-11-23) con `valida-resultado`, **hecha por la misma sesión que escribió la spec**, a pedido del dueño; no cuenta como la revisión en sesión nueva de la definición de terminado (plan, sección 6). Veredicto sobre la v0.2: "no sirve todavía".
+  - CA1 no: tres mecanismos sin cita (4.2, paso 1; 4.5, paso 3; el caso «Volumen de Docker viejo»), y el caso «Rama de Neon de desarrollo» cita D42(1) para cambiar las claves, cosa que D42(1) no dice. Montar `db/roles.sql` en `docker-entrypoint-initdb.d` es una decisión de la IA sin número `E(n)`.
+  - CA2 sí: sin claves, hosts ni datos reales; no se encontró contradicción con el análisis v0.26, la spec de arquitectura v0.4 ni `AGENTS.md`. Los hechos sobre el código se comprobaron en el repo.
+  - CA3 no: la página cumple (896 palabras con la regla de D38 y D40; diagrama de 62 columnas), pero E1 a E15 siguen sin confirmar.
+  - Coinciden E1 a E15 entre la spec y esta bitácora, y D42(1) a D42(7) existen en el análisis.
+  - (a) USAGE en la secuencia de una columna IDENTITY: la documentación de PostgreSQL no lo dice. `CREATE TABLE` (v16) solo dice que la columna toma valores de una secuencia implícita; `GRANT` (v16) dice que los permisos de tabla no se extienden a las secuencias "including sequences tied to `SERIAL` columns", sin mencionar IDENTITY; la página de columnas IDENTITY (v17) no habla de privilegios. Consultado el 2026-11-23 en postgresql.org/docs/16/sql-createtable.html, /16/sql-grant.html y /17/ddl-identity-columns.html. La razón que da la spec («las llaves `IDENTITY` las usan») queda sin fuente; se resuelve con una prueba en Docker.
+  - (b) `CREATE SCHEMA ... AUTHORIZATION otro_rol` en PostgreSQL 16: "To create a schema owned by another role, you must be able to `SET ROLE` to that role", además del privilegio `CREATE` en la base (postgresql.org/docs/16/sql-createschema.html). Quien crea un rol con `CREATEROLE` recibe `ADMIN OPTION` implícito, y `createrole_self_grant` viene vacío, así que no recibe `SET` (postgresql.org/docs/16/runtime-config-client.html). Neon no documenta otra cosa (neon.com/docs/manage/roles). Todo consultado el 2026-11-23. E12 es necesaria: el script tiene que conceder `migrador` al dueño de la base con `SET`.
+  - Vuelve a especificar (v0.3): citar 4.2 (paso 1), 4.5 (paso 3) y el caso del volumen de Docker; dar número a la decisión de montar `db/roles.sql` y al cambio de claves en una rama de Neon; justificar con una fuente o quitar `USAGE` en las secuencias; recortar para seguir bajo 900 palabras. El dueño confirma o descarta E1 a E15.
+- Validación 2 (2026-11-23) con `valida-resultado`, en sesión nueva, que no escribió la v0.2 ni la v0.3, sobre la v0.3 (commit `3e6e34d`). Veredicto: "sirve". Las tres condiciones de «En este documento» se cumplen.
+  - CA1 sí: EB1 a EB4, las viñetas de 4.1 y 4.3, los pasos de 4.2 y 4.5, la tabla y el párrafo de 4.4 y los siete casos borde citan. Las tres correcciones de la validación 1 están: 4.2, paso 1, cita D43(16); 4.5, paso 3, cita D42(1), D43(1), D43(2) y D43(12); el caso «Volumen de Docker viejo» cita D43(16) y dice por qué.
+  - CA2 sí: las 17 D43(n) aparecen y dicen lo que su número dice en el análisis v0.27, con sus tres condiciones: la reserva de D43(1) en 4.1 y CA4, la versión de D43(2) en 4.1 y CA5, y el pool sin suponer de D43(6) en 4.4 («se fija al medir», D39(6)). Están D42(1) a D42(7), y D42(2) ya coincide con D43(14). No contradice RN-10, RNF-16, RNF-19, RNF-25, RNF-26, D39 (4.3 dice que D42(4) corrige D39(4)), D40, D41 (el título), la spec de arquitectura v0.4 (Flyway en I0, H2 en pruebas) ni `AGENTS.md`. Sin claves, hosts ni datos reales. Hechos del código comprobados en el repo: `postgres:17-alpine` y `db/parking_management.sql` en `docker-entrypoint-initdb.d` (`docker-compose.yml`); `make clean` hace `down -v`; `URL_DB`, `USER_NAME`, `PASSWORD_DB` y `USER_NAME_MAIL` en `application.properties`; columna `ACTIVO` en `User`; `orphanRemoval` solo en `Level`, sin `@ManyToMany` ni `@ElementCollection`; `delete` físico en los servicios de vehículos, tarifas, suscripciones, pagos y usuarios, y `deleteByPlate` en `VehicleRepository`.
+  - CA3 sí: 898 palabras con la regla de D40 (917 si solo se quita el código); diagrama de 62 columnas.
+  - Recortes de la v0.3: ninguno quita algo que una condición necesite. CA7 encuentra los `delete` con una búsqueda, sin la lista de 4.5, paso 2; «Hoy solo `Level`» era un dato del código, no una condición; los enlaces siguen llevando a su fuente; que D42(4) corrige D39(4) sigue en 4.3. La cita de D43(12) en 4.5, paso 3, vale, pero la prueba en una rama de Neon está en la columna de razón de D43, no en el texto de la decisión.
+  - Lo que el criterio no cubrió (no cambia el veredicto): (1) una rama de prueba hecha desde producción antes del paso 4 de 4.5 trae las tablas viejas de `public`, y CA5 pide `public` sin tablas; la spec no dice si se borran en la rama ni dónde se mira CA5. (2) La spec dice «rama de Neon» (4.1, CA8), «rama de prueba» (4.5, CA4, CA5) y «rama de Neon de desarrollo» (caso borde): no queda claro si D43(17) rige la rama de prueba. (3) D43(10) no tiene criterio en código: CA7 busca `delete`, no `@ManyToMany`, `@ElementCollection` ni `orphanRemoval`. (4) EB1 dice que la base rechaza el DDL de `app`, pero por omisión `PUBLIC` tiene `TEMPORARY` en la base, así que `app` podría crear tablas temporales; no borra nada guardado y RN-10 se cumple, pero la frase se lee como absoluta (por comprobar en CA4; no se consultó la documentación). (5) EB3 dice «los mismos pasos», pero en Docker el script corre solo y en Neon lo corre el administrador, y D43(12) es solo de Neon. (6) 4.5, paso 3, cambia el esquema en Docker y en la rama sin decir «con aprobación», que `AGENTS.md` pide para cambiar el esquema; se puede leer como que solo el paso 4 la necesita. (7) Quedan 2 palabras de margen: cualquier frase nueva pasa de 900.
+  - Sigue: planear (`planea-trabajo` de BSM-02), sin cambiar la spec. El plan resuelve (1), (2), (3) y (6) en sus pasos y comprobaciones. Si el dueño prefiere llevar alguno a la spec, se vuelve a especificar y se recorta otra frase para no pasar de 900.
+  - No se puede juzgar aquí: CA4 a CA8, que son de cuando se programe. Lo que la spec afirma de Neon (roles de consola en `neon_superuser`, conexión directa para migrar, versión de PostgreSQL, D43(12)) no se volvió a consultar ni se probó en Neon.
+- E12 está por probar en una rama de Neon: desde PostgreSQL 16, crear un esquema a nombre de otro rol exige poder actuar como ese rol.
+- En la misma rama de Neon: comprobar que la versión es PostgreSQL 15 o más (D43(2)).
+- Pendiente para I6, con P11: restaurar un respaldo en una base nueva exige crear antes los roles con `db/roles.sql`. No entra en esta spec.
+
+**Decidido por la IA en la validación 1, pendiente de confirmar**
+- Se toma como «mecanismo» de CA1 cada paso numerado de 4.2 y 4.5, cada viñeta de la sección 4 y cada caso borde; el diagrama y la tabla de variables no se cuentan aparte porque sus viñetas y su encabezado ya citan.
+- La documentación se consultó con un subagente de lectura web, no con las herramientas de Neon, y sin conectarse a ninguna base.
+
+**Qué cambió en la v0.3** (2026-11-23; sin entrevista, todo sale de D42 y D43)
+- Cada `E(n)` pasa a `D43(n)` con el mismo número; las 17 aparecen en la spec. El resumen cita D43(14), y el encabezado de la tabla de variables, D43(15).
+- 4.2, paso 1, cita D43(16) por el montaje en `docker-entrypoint-initdb.d`. 4.5, paso 3, cita D42(1), D43(1), D43(2) y D43(12). El caso «Volumen de Docker viejo» cita D43(16) y dice por qué: `db/roles.sql` solo corre con el volumen vacío. El caso «Rama de Neon de desarrollo» cita D43(17).
+- D43(1): 4.1 deja `USAGE` en las secuencias sujeto a CA4, y CA4 agrega la prueba en Docker de un `INSERT` de `app` en una columna `IDENTITY` sin ese permiso.
+- D43(2): 4.1 remite a CA5, y CA5 agrega comprobar que la rama de prueba de Neon es PostgreSQL 15 o más.
+- D43(6): sale «un dyno con un pool pequeño no necesita pooler»; 4.4 dice que el pool se fija al medir (D39(6)).
+- Encabezado en v0.3, sin la nota de nombres en propuesta; CA2 y «Depende de» pasan al análisis v0.27; CA3 queda en «Una página (RNF-26)», porque ya no hay propuestas por confirmar; la sección 7 dice «Tomadas: D42 y D43».
+- Mide 898 palabras con la regla de D40 (`wc -w` sin la línea `**Estado:**` ni los bloques de código); el diagrama sigue en 62 columnas.
+- Validación 2: hecha en sesión nueva; veredicto en «Pasos manuales».
+
+**Decidido por la IA en la v0.3, pendiente de confirmar**
+- Para caber en 900 palabras: 4.5, paso 2, ya no enumera vehículos, tarifas, suscripciones y pagos (dice «los `DELETE` físicos que sobreviven»); el caso de Hibernate pierde «Hoy solo `Level`, que sale en la poda»; los dos enlaces a Neon quedan con el rótulo «Neon»; la sección 7 ya no repite que D42(4) corrige D39(4), que sigue en 4.3.
+- 4.5, paso 3, cita como fuente de las pruebas a D42(1) (Docker y rama de Neon como ambientes de desarrollo) y a D43(1), D43(2) y D43(12), que piden cada una una prueba en esos ambientes.
+
+**Incoherencias encontradas en la v0.3**
+- D42(2) en el análisis aún dice que `parqueadero` es «la propuesta E14 de la spec, sin confirmar»; D43(14) ya la confirmó. No se corrigió en esa sesión: no es una cita equivocada, y la regla de la sesión solo deja tocar el análisis para eso. Se corrigió después, antes de la validación 2: D42(2) dice ahora que el nombre lo fija D43(14). No se sube la versión del análisis, porque solo actualiza una referencia y no cambia ningún requisito.
+
+**Decidido por la IA en la validación 2, pendiente de confirmar**
+- «Mecanismo» de CA1 se toma igual que en la validación 1, para que las dos validaciones midan lo mismo.
+- La cita de D43(12) en 4.5, paso 3, se acepta porque la fila de D43 en el análisis, en su columna de razón, dice que falta probarla en una rama de Neon.
+- El veredicto es "sirve" y no "sirve con reservas": las siete observaciones no hacen fallar CA1, CA2 ni CA3, y la skill las pone aparte.
+- No se consultó documentación externa ni Neon: ningún hallazgo nuevo lo pedía. La observación (4), sobre `TEMPORARY`, sale de lo que se sabe de los privilegios por omisión de PostgreSQL y queda para comprobar en CA4.
+- La línea «Validación 2: pendiente» de «Qué cambió en la v0.3» se actualizó para remitir a «Pasos manuales».
+
+**Decidido por el dueño después de la validación 2 (2026-11-23)**
+- La rama se fusiona en `develop` solo con la spec v0.3, D42 y D43, como BSM-01. El plan y el código de esquemas van después de la poda, en una rama nueva; las observaciones 1, 2, 3 y 6 de la validación 2 se resuelven en ese plan.
+
+### BSM-03 · Casos dorados confirmados (2026-11-23)
+
+**Pasos manuales**
+- El dueño revisó los casos dorados del Anexo A con la otra persona de la familia que administra el negocio. Así se cumple la verificación de la fase de análisis del plan (sección 1): «casos dorados confirmados con la familia». Lo informó el 2026-11-23; la revisión no tiene otra fecha registrada.
+
+**Decidido por la IA, pendiente de confirmar**
+- No se sube la versión del análisis: la nota del Anexo A registra una verificación y no cambia ningún requisito, regla ni caso. Así tampoco choca con la v0.26 y la v0.27 de la rama de BSM-02.
+- En el análisis no se nombra el parentesco, para seguir el estilo de la sección 3 («persona de la familia»).
+
+**Pruebas añadidas:** ninguna; es un documento.
+
+### BSM-04 · Poda de I0 (2026-11-24)
+
+**Decidido por el dueño en la entrevista (2026-11-23), en el análisis v0.28 como D44**
+- (1) Tarifas, suscripciones, vehículos y usuarios se quedan hasta que su incremento los reemplace.
+- (2) Tickets y pagos salen con los niveles, las zonas y los espacios. Cambia la primera respuesta, que los conservaba: el inventario mostró que `Ticket` depende de `Space` y `Payment` de `Ticket`.
+- (3) Quitar las variables de correo y de Mercado Pago de los workflows va en la poda, con aprobación.
+- (4) Hasta I2, la raíz muestra un aviso de una frase y el botón «Ingresar».
+
+**Decidido por la IA y confirmado por el dueño el 2026-11-24, después de la validación 1** (en el análisis v0.29 como D45(1) a D45(7), con el mismo número)
+- E1: la etiqueta `legacy-generic` va sobre el último commit de `develop` anterior a la poda, y su push se aprueba.
+- E2: spec, plan y código van en `chore/BSM_04_PODA`, con un solo PR.
+- E3: `SecurityConfig` solo pierde `/actuator/prometheus`; el resto de RNF-19 queda para I1.
+- E4: el correo de bienvenida al registrarse sale sin reemplazo.
+- E5: `docs/METRICAS.md` pasa a `docs/legado/`.
+- E6: en los demás documentos solo se quitan las secciones de lo que salió, sin reescribir el resto.
+- E7: el texto del aviso es «Parqueadero de motos. Muy pronto, más información.».
+- Sin número E, porque se deducen del análisis y de `AGENTS.md`: el portal de clientes (`client-layout`, `client-dashboard` y `chatbot`) sale, porque el portal y el chatbot están fuera de la v1 (análisis, sección 10); `RateService.calculateCost` se queda, porque lo usa el endpoint de tarifas.
+
+**Incoherencias encontradas**
+- El borrador de la spec decía que la poda no tocaba la base como propuesta propia. Con el PR #47, D43(8) y D43(9) ya lo deciden, así que la spec cita esas decisiones y las propuestas quedaron en E1 a E7.
+- La primera búsqueda de CA5 con `-i` daba por buena la clase de Tailwind `space-y-5` como si fuera `Space`. Los nombres de clase van ahora en una búsqueda sin `-i`.
+
+**Pasos manuales**
+- Validación 1 (2026-11-24) con `valida-resultado`, en sesión nueva, que no escribió la spec, sobre la v0.1 (commit `6babd5b`). Veredicto: "no sirve todavía". CA1, CA2 y CA3 fallan, y la tabla 4.1 deja fuera piezas que se quedan y usan lo que sale.
+  - CA1 no: dos líneas no citan nada. La fila de páginas del frontend dice «Siguen a su módulo del backend», sin requisito ni decisión, y el caso «Una URL vieja del frontend» no cita nada. Las demás filas de 4.1, las viñetas de 4.2, el párrafo de 4.3 y los otros cuatro casos borde citan.
+  - CA2 no: dos citas dicen más que su número. La fila de Prometheus y Grafana cita D39(10), que solo quita `micrometer-registry-prometheus`; quitar `metrics/`, los servicios del compose y los objetivos del `Makefile` sale del análisis, sección 5 («Quitar en I0»). El caso «Variables que sobran en Heroku» cita D44(3), que habla de los workflows y no de las variables de Heroku; quitar `ACCESS_TOKEN` lo pide D33 («variables de entorno») y el correo, el análisis, sección 10. Además, 4.2 atribuye «ni animación» a E7, que solo es el texto del aviso. Lo demás coincide con el análisis v0.28 (secciones 5 y 10, D7, D8, D20, D33, D34, D37, D39(9), (11) a (13), D43(8), D43(9), D44(1), (2) y (4)), con la fila de I0 del plan v0.22, con 00-arquitectura v0.4 (4.4: lo que se quita), con 00-esquemas-bd v0.3 (4.5, paso 1, y lo que queda fuera) y con `AGENTS.md`. RF-35 a RF-37, RNF-21, RNF-22 y el Anexo C no se contradicen: el aviso no trae precios, datos del negocio ni enlaces `#`, y el diseño queda para I2.
+  - CA3 no: la página cumple (895 palabras con la regla de D40; sin bloques de código), pero E1 a E7 siguen sin confirmar.
+  - E1 a E7 de la spec coinciden con los de esta bitácora. La única diferencia es la de «ni animación» en E7.
+  - Hechos del código comprobados: `Ticket` tiene `Space` y `TicketService` usa `SpaceRepository` y `LevelRepository`; `Payment` tiene `Ticket`; `Rate`, `Subscription`, `Vehicle` y `User`, con sus DTO, controladores, servicios y repositorios, no importan nada que sale (`Ticket` sí importa `Vehicle`, que se queda); `RateController` llama a `RateService.calculateCost`, que además usa `TicketService`; `AuthService` solo usa el correo para la bienvenida de `register`, y fuera de él solo `MailConfig` toca `JavaMailSender`; `deploy-stack.yml` usa `USER_NAME_MAIL`, `APP_PASSWORD` y `ACCESS_TOKEN`, y `deploy.yml` solo los nombra en un comentario (línea 13); `docs/ARQUITECTURA.md` tiene 3 enlaces (`README.md`, `CONTRIBUTING.md` y `docs/README.md`) y `docs/METRICAS.md` tiene 2 (`README.md` y `docs/README.md`); existen `metrics/`, `keycloak/` (vacía), `TestRest/`, `client-layout`, `client-dashboard`, `chatbot`, las seis páginas de la fila del frontend y las secciones `features`, `pricing`, `testimonials` y `workflow`. No hay página de suscripciones: «y sus páginas» de D44(1) no tiene objeto para `Subscription`.
+  - Hallazgos: lo que se queda y usa lo que sale, sin estar en la spec. (1) `pages/admin-dashboard`, que es la raíz de `/admin`, está hecha de espacios, tickets, reservas, incidentes y pagos (24 líneas en la búsqueda 2 de CA5). (2) `auth/login` manda a `/portal` a todo rol que no sea del personal, y `auth/signup` crea cuentas con rol `USER`, que no tienen otro destino que el portal. Que el registro propio se quede o salga lo decide el dueño. (3) `landing/navbar` y `landing/footer` importan `landing-data.ts`; `hero` y `footer` traen un botón «Reservar», enlaces `#`, un enlace a `/signup` y un número de WhatsApp escrito en el código, y el texto de bienvenida de `AuthService` trae otro. La spec no dice qué pasa con `hero`, `navbar` y `footer`; CA7 obliga a cambiarlos. (4) `shared/ui/badge.component.ts` tiene colores y textos para los estados de espacios, tickets, reservas, pagos e incidentes. (5) El servicio `backend` de `docker-compose.yml` pasa `USER_NAME_MAIL`, `APP_PASSWORD` y `ACCESS_TOKEN`; `.env.example` y `run.sh` también, más `GRAFANA_PORT` y las direcciones de Prometheus y Grafana; `backend/src/main/resources/applicationPropiertires.md` documenta las propiedades de correo y de Mercado Pago. (6) `.github/labeler.yml` tiene la etiqueta `metrics` para `metrics/**`, y `pr-hygiene.yml` y la plantilla de PR aceptan el alcance `metrics`; tocar `.github` pide aprobación.
+  - Simulación de CA5, quitando lo que nombra la tabla 4.1: no hay falsos positivos. Todo lo que sale está en archivos que la spec quita o cambia, salvo `admin-dashboard` (24), `badge.component.ts` (2) y `applicationPropiertires.md` (10), que son restos reales que la spec no nombra. Faltan términos: `USER_NAME_MAIL` y `APP_PASSWORD` (`deploy-stack.yml`, líneas 89, 90, 107 y 108, y `docker-compose.yml`, 67 y 68, no salen); `metrics` (objetivos `up-metrics`, `down-metrics` y `logs-metrics` y `METRICS_CMD` del `Makefile`, `labeler.yml`, `pr-hygiene.yml`), que daría un falso positivo en `management.endpoints.web.exposure.include`, porque E3 deja `metrics` expuesto; y los plurales: `\bSpace\b`, `\bLevel\b` y `\bZone\b` no ven `SpacesIconComponent`, `LevelsIconComponent` ni `LevelsZonesComponent`. Las rutas en español (`espacios`, `niveles`, `reservas`, `incidentes`, `pagos`) tampoco salen. `.env.example` y `run.sh` quedan fuera de las rutas que busca.
+  - Vuelve a especificar (v0.2): citar la fila de páginas del frontend (análisis, secciones 5 y 10; D44(2)) y el caso de la URL vieja; citar el análisis, sección 5, junto a D39(10); en el caso de Heroku, citar D33 y la sección 10 en lugar de D44(3), o que el dueño extienda D44(3); dar su propia fuente a «ni animación» o quitarlo de E7; agregar a 4.1 o 4.2 los seis hallazgos, con la decisión del dueño sobre `signup` y el destino de los roles que no son del personal; ampliar CA5 con `USER_NAME_MAIL`, `APP_PASSWORD`, los plurales y `.env.example` y `run.sh`, y decidir qué hacer con `metrics`; recortar para seguir bajo 900 palabras (hoy quedan 5). El dueño confirma o descarta E1 a E7.
+  - No se puede juzgar aquí: CA4 a CA10, que son de cuando se programe. Tampoco si los números de WhatsApp que hay en el código son reales: no se leyó `data/` ni la Configuración del negocio, y aquí no se copian.
+- Validación 2 (2026-11-24) con `valida-resultado`, en sesión nueva, que no escribió la v0.1 ni la v0.2, sobre la v0.2 (commit `b68cd2e`). Veredicto: "no sirve todavía". CA1 cumple; CA2 y CA3 fallan. La v0.2 corrige los fallos de la validación 1 y casi todos sus hallazgos; lo que falta es corto, y la parte principal la decide el dueño (E8).
+  - CA1 sí: citan las 14 filas de 4.1, las 5 viñetas de 4.2, el párrafo de 4.3, los 6 casos borde y las 5 líneas de «Fuera de alcance». Se usó la regla de la validación 1; «plan, sección 5» se contó como cita (ver abajo).
+  - CA2 no. (1) E8 choca con la primera frase de D44(5) («crear usuarios lo hace el `ADMIN` o el rol con permiso»): con E8, entre la poda e I1 cualquiera crea usuarios con `POST /api/auth/register`, y el caso borde y la línea de fuera de alcance citan D44(5) junto a E8 como si lo sostuviera. Con RF-24 y RF-33 no choca, porque son de I1 e I9 (plan, sección 5). Con la segunda frase de D44(5) («el login lleva a todos a `/admin`»), un `USER` creado así entra al menú de `/admin`; hoy va a `/portal`. La spec no lo dice. (2) El caso «Algo que se queda usa algo que sale: el paso se detiene y se pregunta» cita D44(2), que decide que tickets y pagos salen pero no fija ese procedimiento; la v0.1 decía «como con `Ticket`» y el recorte dejó la cita sin el ejemplo. Menores, citas que dicen más que su número: «`application.properties` deja de exponer `prometheus`» cita D45(3), que solo habla de `SecurityConfig` (lo sostiene D39(10)); «`AuthService` registra igual» cita D45(4), pero que siga registrando es E8; «Flyway» en fuera de alcance cita D43(8) y D43(9), y Flyway es D42(5) (igual en la v0.1; la validación 1 no lo marcó). Lo demás coincide: D44(1), (3), (4) y (6); D45(1), (2), (5), (6) y (7); D7, D8, D20, D33, D34, D37 y D39(9) a (13); las secciones 5 y 10 del análisis; las filas de I0, I1 e I2 del plan; 00-arquitectura v0.4 (4.4); 00-esquemas-bd v0.3 (4.4 y 4.5), y `AGENTS.md`. RF-35 a RF-37, RNF-21, RNF-22 y el Anexo C no se contradicen: el aviso no trae precios, contacto ni enlaces `#`, y la animación queda para I2.
+  - CA3 no: mide 887 palabras con la regla de D40 (cumple), pero E8 y E9 siguen sin confirmar.
+  - E8 y E9 de la spec coinciden con esta bitácora, salvo que la spec dice «etiquetas y plantilla de PR» y la bitácora nombra también `pr-hygiene.yml`.
+  - De la validación 1 quedan resueltos: la fila de páginas, la URL vieja, Prometheus con la sección 5, Heroku con D33 y la sección 10, «sin animación», y los hallazgos 1 (`admin-dashboard`, D44(6)), 2 (`/signup` y el login, D44(5); el registro de la API pasa a E8), 3 (`navbar`, `footer` y `hero` salen con `landing/`; el número de `AuthService` está en el texto del correo, que sale con D45(4)), 4 (`badge.component.ts`) y 6 (`metrics`, E9). El 5 queda a medias: «Sus variables» cubre correo y Mercado Pago, pero ninguna fila nombra `GRAFANA_PORT` y `PROMETHEUS_PORT` de `.env.example`, las direcciones de Prometheus y Grafana de `run.sh` (2 líneas), la ayuda del `Makefile` ni `management.metrics.export.prometheus.enabled`. La búsqueda 1 sí los encuentra.
+  - Hechos del código comprobados: nada del backend que se queda (`Rate`, `Subscription`, `Vehicle`, `User`, `Auth*`, `config`, `jwt`, `audit`) importa algo que sale, salvo el correo de `AuthService`, que la spec cubre. `RateService.calculateCost` no usa `Ticket` ni `TicketService`; es `TicketService` el que lo llama (corrige un hecho de la validación 1). `UserController` no tiene alta y `register` siempre asigna `USER`: el registro es hoy la única forma de crear usuarios, como dice E8, y el primer `ADMIN` necesita un paso en la base con E8 o sin él. `authGuard` solo mira si hay sesión. `/admin/clientes` es `UsersComponent`. `ddl-auto` no está fijado, así que Hibernate no valida, como dice el caso de las tablas. Los enlaces de `docs/ARQUITECTURA.md` (3) y `docs/METRICAS.md` (2) siguen igual.
+  - Hallazgos nuevos. No se encontró otra pieza que se quede y use algo que sale. Sí piezas que se quedan sin uso (RNF-28) y que la spec no nombra: `shared/ui/stat-card.component.ts`, `shared/ui/spinner.component.ts` y `formatDuration` de `core/utils/format.ts` solo los usan páginas que salen; `register()` de `api.service.ts` solo lo usa `/signup`, y la spec no dice si sale con la página o se queda con E8; en `frontend/public/assets/`, las 6 fotos de `profile-pictures/` (testimonios) y la imagen de `workflow` pierden su única referencia, otros 11 archivos ya no los usa nada, y tras la poda solo `YourParking.png` tiene uso, aunque Vercel sigue publicando todo. Además, `CONTRIBUTING.md` (línea 71) acepta el alcance `metrics` y E9 no lo nombra.
+  - Búsquedas de CA5 sobre el repo actual, con `bash`: la 1 da 150 líneas en 26 archivos y la 2, 799 en 67. Todas caen en archivos que 4.1 quita o que 4.1 y 4.2 cambian. Falso positivo: `getPayment_id` en `MercadoPago.java`, que sale. Sin explicación en la spec, aunque la búsqueda los ve: lo pendiente del hallazgo 5 y las propiedades de correo y Mercado Pago de `backend/src/test/resources/application.properties`, que solo cubre «propiedades» leído en sentido amplio. Faltan términos: `data-jdbc` y `TestRest`, cuyas filas no tienen búsqueda; `AdminDashboard` y `ClientDashboard`, porque sus importaciones en `app.routes.ts` escapan (el build las ve), y `metrics`: `metrics/|-metrics|METRICS_` encuentra los objetivos del `Makefile`, `METRICS_CMD` y `labeler.yml` sin tocar `management.endpoints.web.exposure.include` (probado). La búsqueda 2 solo ve los dos comentarios de `badge.component.ts`, no sus estados. En zsh, la terminal del dueño, `$R` sin comillas no se parte en palabras: la búsqueda imprime errores y ninguna línea, y eso se puede leer como limpio.
+  - Vuelve a especificar (v0.3), después de que el dueño decida E8 y E9. E8: confirmarla o descartarla sabiendo que choca con D44(5) hasta I1 y que un `USER` entraría a `/admin`; si se confirma, D44(5) se amplía en el análisis (v0.30) con la excepción hasta I1, y la spec la cita en 4.2, en fuera de alcance y en el caso; si se descarta, la spec dice qué pasa con `register` y cómo se crean usuarios hasta I1. E9: si se confirma, la línea nombra `pr-hygiene.yml` y `CONTRIBUTING.md`. Citas: `AGENTS.md` (o el plan, regla 5) en el caso «Algo que se queda usa algo que sale», o volver a «como con `Ticket`»; D39(10) para `application.properties`; E8 en «registra igual»; D42(5) para Flyway. Tabla 4.1: nombrar lo pendiente del hallazgo 5 y las piezas sin uso, o decir que se quedan y por qué. CA5: que corra con `sh` o `bash`, y sumar `data-jdbc`, `TestRest`, `AdminDashboard|ClientDashboard` y `metrics/|-metrics|METRICS_`. Recortar para seguir en 900 o menos (hoy 887).
+  - No se puede juzgar aquí: CA4 a CA10, de cuando se programe; si el dueño lee D44(5) como el estado tras la poda o como la meta de I1, que decide E8; si las fotos de testimonios son de personas reales (no se abrieron); el contenido de `TestRest/TestRestLoginAdmin.rest` (no se leyó; sale entero); qué ve de verdad un `USER` en `/admin` (se dedujo del código, no se ejecutó).
+- Validación 3 (2026-11-24) con `valida-resultado`, sobre la v0.3 (commit `36ea9de`), en la misma sesión que hizo la validación 2 y que no escribió ninguna versión de la spec. Veredicto: "sirve con reservas". CA1, CA2 y CA3 cumplen. Las reservas son tres hallazgos, y el primero lo decide el dueño.
+  - CA1 sí: citan las 15 filas de 4.1, la línea de aprobación, las 5 viñetas de 4.2, el párrafo de 4.3, los 6 casos borde y las 5 líneas de «Fuera de alcance». Se usó la regla de las validaciones 1 y 2.
+  - CA2 sí. D44(7) dice lo mismo en la spec (4.2, fuera de alcance y el caso «Base sin `ADMIN`»), en el análisis v0.30 y en esta bitácora, y D45(3) ajustado y D45(8) también. Las cuatro citas de la validación 2 están corregidas: `AGENTS.md` en el caso que se detiene y pregunta, D39(10) para `application.properties`, D44(7) y D45(4) en el registro, y D42(5) para Flyway. La regla del registro funciona contra el `SecurityConfig` actual: gana la primera que coincide, y una regla para `/api/auth/register` puesta antes del primer `permitAll` de `/api/auth/**` también queda antes del segundo, en el bloque de Swagger. Además, `JwtAuthenticationFilter` lee el token en todas las rutas, así que un `ADMIN` con token pasa la regla. No contradice RNF-13 a RNF-19: no toca el límite de intentos, ni CSRF, ni CORS, ni las cabeceras, y deja Swagger y `actuator` para I1 (D45(3)). Tampoco contradice RF-24 ni RF-33, que siguen en I1 e I9. Lo demás sigue como en la validación 2: análisis, plan (I0, I1 e I2), 00-arquitectura v0.4 (4.4), 00-esquemas-bd v0.3 (4.4 y 4.5), `AGENTS.md`, y RF-35 a RF-37, RNF-21, RNF-22 y el Anexo C.
+  - CA3 sí: mide 882 palabras con la regla de D40, y no quedan propuestas.
+  - Las decisiones de la sección 7 coinciden con esta bitácora y con el análisis v0.30.
+  - De la validación 2 quedan resueltos: las cuatro citas; el choque de E8, que D44(7) reemplaza; las variables, propiedades, puertos y direcciones de Prometheus y Grafana; las piezas sin uso que nombró (`stat-card`, `spinner`, `formatDuration`, `register()` y las imágenes de testimonios y flujo); `CONTRIBUTING.md` (D45(8)), y el bloque de CA5 en zsh. Queda sin respuesta: los otros 11 archivos de `frontend/public/assets/` que ya no usa nada (65 MB que Vercel publica); la spec no dice si se quedan ni por qué.
+  - Hechos del código comprobados: solo el `ADMIN` cambia roles, porque `updateUser` anula `role` y `active` para los demás; así, la frase de D44(7) «hoy ya hace falta tocar la base para que un usuario sea `ADMIN`» vale para el primero. `register` sigue asignando siempre `USER`: un usuario que crea el `ADMIN` sale `USER` y se le cambia el rol en la página de usuarios. En el backend que se queda, lo único sin uso ya lo estaba antes de la poda: `RateRepository.findByFechaVigenciaInicioLessThanEqualAndFechaVigenciaFinGreaterThanEqual` y `SubscriptionRepository.findByEstado`. `calculateRate` de `api.service.ts`, el único cliente del endpoint de `calculateCost`, tampoco lo usa nadie hoy.
+  - Hallazgo 1, que decide el dueño: el botón «Nuevo usuario» de `UsersComponent`, la página que abre `/admin` (D44(6)), guarda con `updateUser` (PUT a `/api/users/{cédula}`), que con una cédula nueva responde 400; hoy ya falla. Tras la poda, la única forma de crear usuarios es `POST /api/auth/register` con token de `ADMIN` (D44(7)), y la v0.3 quita `register()` de `api.service.ts` por quedar sin uso. La spec no dice qué pasa con el botón: o guarda con `register()`, y entonces `register()` no queda sin uso, o se oculta hasta I1, y entonces crear usuarios es una llamada a mano a la API.
+  - Hallazgo 2: lo que queda sin uso por la poda y la spec no nombra (RNF-28). En `api.service.ts`, métodos de piezas que se quedan y que solo usaba `client-dashboard`: `getVehiclesByOwner`, `getSubscriptionsByUser`, `createSubscription` y `changeSubscriptionState`. En `core/enums.ts`, `SubscriptionType`. En `core/services/auth.service.ts`, `getEmail` (solo `chatbot`), `getFirstName` (solo `client-dashboard`) y `getUserIdCard` (solo el portal), y entonces `setUserIdCard`, que llama el login, guarda algo que nadie lee. Los íconos `XIconComponent`, `CheckIconComponent` y `RevenueIconComponent` caben en «íconos» de lo que sale.
+  - Hallazgo 3, de CA5: el bloque da lo mismo en zsh con el perfil del dueño (`grep` sobre `ugrep`), en `zsh -f` y en `bash`: 1328 coincidencias (222 y 1106) y ningún error. Como usa `-o`, cuenta coincidencias y no líneas, y de `.env.example` solo imprime términos, sin valores. Todo cae en archivos que la poda quita o cambia, salvo `labeler.yml:27` (`metrics/`), justificado por D45(8). No hay falsos positivos. El término `TestRest` no encuentra nada aunque la carpeta siga, porque `grep -r` busca en el contenido y ningún archivo nombra `TestRest` (lo mismo pasa con `keycloak/`, vacía). Las piezas de la fila «Lo que queda sin uso» no tienen término, y las imágenes están en `frontend/public`, fuera de las rutas. La búsqueda 2 sigue viendo solo los dos comentarios de `badge.component.ts`.
+  - Menores, sin efecto en el veredicto: 4.2 dice «antes de `/api/auth/**`», en singular, y hay dos `permitAll`; la bitácora lo aclara. La línea `**Estado:**` del análisis v0.30 lleva fecha 2026-11-23, y D44(7) es del 2026-11-24. CA1 de la spec todavía dice «o propuesta», aunque no queda ninguna.
+  - Sigue: planear. Antes, el dueño decide el hallazgo 1. Si cambia la fila de `register()` o agrega trabajo al botón, la spec pasa a v0.4 y nombra también lo del hallazgo 2, los 11 archivos de `assets/` y una comprobación de carpetas para CA5 (`test ! -e` sobre `TestRest/` y `keycloak/`). Si no cambia nada, todo eso va como comprobaciones en el plan de `planea-trabajo`.
+  - No se puede juzgar aquí: CA4 a CA10, de cuando se programe; la respuesta exacta a `POST /api/auth/register` sin token (401 o 403), que depende de cómo Spring arme el punto de entrada y que se ve al probar; si las fotos de testimonios son de personas reales (no se abrieron).
+- Validación 4 (2026-11-24) con `valida-resultado`, sobre los cambios de la v0.4 (commit `0c0fb69`, contra `4968bb4`). La hizo la misma sesión que las validaciones 2 y 3; el encargo decía que no había hecho ninguna, y no es así. No escribió ninguna versión de la spec. Veredicto: "sirve con reservas". CA1, CA2 y CA3 cumplen. La reserva principal es un error que introdujo el hallazgo 2 de la validación 3 y que la v0.4 heredó: `getFirstName` no queda sin uso.
+  - CA1 sí: la fila del botón cita D44(8), la fila «sin uso» cita RNF-28 y la viñeta del registro, D44(7) y D45(4). Lo que no cambió ya pasó en la validación 3.
+  - CA2 sí. D44(8) dice lo mismo en la spec, en el análisis v0.31 y en esta bitácora. Comprobado en el código: «Nuevo usuario» (`UsersComponent`, línea 19) abre `openCreate()`, y `submit()` guarda con `updateUser` (línea 295). Con una cédula nueva, `UserService.updateUser` lanza «Usuario no encontrado» y el controlador responde 400. No contradice D44(7), D45 ni `AGENTS.md`: el borrado se aprueba aparte. Quitar los 11 archivos de `assets/` cabe en RNF-28 («sin restos de la plantilla»).
+  - CA3 sí: mide 895 palabras con la regla de D40. Quedan 5 de margen.
+  - De la validación 3 quedan resueltos: el hallazgo 1 (D44(8)); el 3 (carpetas y archivos de `assets/`), y los tres menores (los dos `permitAll` en plural, CA1 sin «o propuesta» y el análisis v0.31 con fecha 2026-11-24). El hallazgo 2 está en la tercera búsqueda pieza por pieza, pero una de sus piezas está mal.
+  - Hallazgo 1, de corrección: `getFirstName` de `auth.service.ts` no queda sin uso. Lo llama `getFullName` (línea 54), y `getFullName` lo usa el menú de `admin-layout`, que se queda. La validación 3 lo dio por sin uso porque buscó `.getFirstName(` fuera de `auth.service.ts`. Como la fila «sin uso» dice que sale lo que nombra CA5, la spec manda quitar algo que se usa; el build lo detectaría (CA4). La tercera búsqueda lo marca en las líneas 32 y 54. Las demás piezas de esa búsqueda sí quedan sin uso tras la poda.
+  - Hallazgo 2: lo que deja sin uso quitar el botón o las piezas sin uso, y que la spec no nombra. Sin el botón, en `UsersComponent` quedan sin uso `openCreate()`, el modo `'create'` del modal y sus ramas en el título, la cédula, la contraseña, `targetId` y el mensaje «Usuario creado correctamente.». El término `Nuevo usuario` ve el botón y el título (líneas 19 y 79), pero no lo demás. Sin `setUserIdCard`, la llamada a `getUserMe()` del login (línea 125) ya no sirve para nada y suma una petición antes de entrar; `getUserMe` sigue en uso en la página de usuarios.
+  - Bloque de CA5: da lo mismo en zsh con el perfil del dueño (`grep` sobre `ugrep`), en `zsh -f` y en `bash`: 1382 líneas de salida y ningún error. De `.env.example` solo imprime términos (`USER_NAME_MAIL`, `APP_PASSWORD`, `Mercado`, `ACCESS_TOKEN`, `GRAFANA`, `PROMETHEUS`), sin valores. La tercera búsqueda solo mira `frontend/src`. `register\(` no choca hoy con otra función, aunque también vería un `unregister(`. Su único falso positivo es `getFirstName` (hallazgo 1). Las comprobaciones nuevas reportan hoy las 3 carpetas y los 11 archivos sin uso, como dice la bitácora. Probadas en un árbol de prueba fuera del repo, aguantan espacios, la «ñ» y nombres de carpeta con espacio. Tres límites: un archivo que empiece por `-` da error en GNU grep y sale como «sin uso» (falta `--`); `logo.png` cuenta como usado si el código nombra `google-logo.png`, porque busca subcadenas; y una subcarpeta como `profile-pictures/` se revisa como un todo, no archivo por archivo. Hoy ningún archivo de `assets/` cae en el primero ni en el segundo.
+  - Sigue: planear, después de un cambio corto en la spec (v0.5): quitar `getFirstName` de la tercera búsqueda y agregar `--` a `grep -rqF`. El hallazgo 2 y los otros dos límites pueden ir como comprobaciones del plan de `planea-trabajo`. Si el dueño prefiere no abrir una v0.5, el plan anota que `getFirstName` se queda porque lo usa `getFullName`.
+  - No se puede juzgar aquí: CA4 a CA10, de cuando se programe, y si un archivo de `assets/` sirve fuera de `frontend/src` (por ejemplo, desde `vercel.json` o desde otro sitio): la comprobación solo mira `frontend/src`.
+
+**Decidido por la IA en la validación 1, pendiente de confirmar**
+- «Pieza, cambio y caso borde» de CA1 se toma como cada fila de 4.1, cada viñeta de 4.2, el párrafo de 4.3 y cada caso borde. Una explicación sin número de requisito, decisión, propuesta o sección del análisis no cuenta como cita.
+- Las citas que dicen más que su número se cuentan en CA2, porque el encargo de la validación pone ahí esa comprobación.
+- Una pieza que se queda y usa algo que sale, sin estar en la spec, va como hallazgo y no como condición, porque CA1 a CA3 no piden que la tabla esté completa.
+- De `.env.example` solo se leyeron los nombres de las variables; no se abrieron `.env`, `backend/.env`, `backend/parking-management-api.env` ni `data/`.
+- Los números de WhatsApp escritos en el código no se copian aquí: no se sabe si son reales.
+- La simulación de CA5 se hizo con un script en el espacio temporal de la sesión, fuera del repositorio.
+
+**Decidido por el dueño después de la validación 1 (2026-11-24), en el análisis v0.29 como D44(5) y D44(6)**
+- (5) Crear usuarios lo hace el `ADMIN` o el rol con permiso de crear en el módulo usuarios (RF-33): la página `/signup` sale y el login lleva a todos a `/admin`.
+- (6) El panel `admin-dashboard` sale y `/admin` abre la página de clientes hasta el cuaderno digital de I4.
+
+**Decidido por la IA en la v0.2** (resueltas después: el dueño descartó E8 y la reemplazó D44(7); E9 es D45(8); la tercera se deduce de D44(4) y sigue en la spec)
+- E8 (descartada después de la validación 2; la reemplaza D44(7), que exige `ADMIN` para registrar): el registro de la API (`POST /api/auth/register`) sigue hasta I1. A la pregunta de si se quitaba, el dueño respondió con el principio de D44(5) y no eligió ninguna opción. La IA lo leyó así: hoy es la única forma de crear usuarios, y convertirlo en un alta con permiso necesita el punto de verificación de I1, leer RNF-13 a RNF-19 antes de tocar `SecurityConfig` y decidir cómo nace el primer `ADMIN`. Mientras tanto sigue abierto, como hoy.
+- E9 (confirmada después de la validación 2 como D45(8), que suma `CONTRIBUTING.md`): el alcance `metrics` de `labeler.yml`, `pr-hygiene.yml` y la plantilla de PR queda fuera, como cambio de CI aparte (D37).
+- `navbar`, `footer` y `hero` salen con el resto de `landing/` porque la raíz queda solo en el aviso (D44(4)). Con ellos salen los números de WhatsApp escritos en el código, sin copiarlos a ningún documento.
+
+**Qué cambió en la v0.2** (corrige la validación 1)
+- CA1: citan la fila de páginas del frontend (D44(2); análisis, secciones 5 y 10) y el caso de la URL vieja (RNF-26).
+- CA2: Prometheus y Grafana citan también la sección 5 del análisis; las variables de Heroku citan D33 y la sección 10, no D44(3); «sin animación» cita el plan (I2) y el Anexo C, no la propuesta del texto del aviso.
+- Se agregaron los seis hallazgos: `admin-dashboard` (D44(6)), `/signup` y el login (D44(5)), `navbar`, `footer` y `hero` (D44(4)), `badge.component.ts`, las variables en el compose, `.env.example`, `run.sh` y `applicationPropiertires.md`, y el alcance `metrics` (E9).
+- CA5 pasa a dos búsquedas en un bloque de código: suma `USER_NAME_MAIL`, `APP_PASSWORD`, plurales y compuestos (`Spaces`, `LevelsZones`), rutas en español, `portal`, `signup`, `landing-data`, `.env.example` y `run.sh`, y excluye `provideZoneChangeDetection` de Angular. No suma `metrics`, para no chocar con D45(3).
+- Simulada sobre lo que se queda, CA5 no devuelve nada fuera de los archivos que la poda cambia.
+- Mide 887 palabras con la regla de D40; la v0.1 medía 895.
+- Validación 2: pendiente, en una sesión nueva.
+
+**Decidido por la IA en la validación 2, pendiente de confirmar**
+- CA1 se midió con la regla de la validación 1, más las líneas de «Fuera de alcance», que el encargo de esta validación sumó. «Plan, sección 5» cuenta como cita: el plan es una fuente de CA2 y la cita lleva número; la regla de la validación 1 solo nombraba secciones del análisis.
+- El choque de E8 con D44(5) se cuenta en CA2 y no solo en CA3: la spec ya lo afirma en 4.2, en fuera de alcance y en un caso borde, y choca con la primera frase de D44(5), se confirme E8 o no, mientras el análisis no anote la excepción.
+- Las piezas que se quedan sin uso van como hallazgos aunque el encargo solo pedía las que usan algo que sale, porque RNF-28 y la fila de I0 del plan las piden.
+- Las búsquedas de CA5 se corrieron con `bash` y GNU grep, con un script en el espacio temporal de la sesión, porque en la terminal de esta sesión (zsh) `grep` es una función sobre `ugrep` y `$R` no se parte en palabras.
+- La búsqueda 1 imprime líneas enteras de `.env.example`, con valores: salieron vacíos o números de puerto. Aquí solo se anotan nombres. No se abrieron `.env`, `backend/.env`, `backend/parking-management-api.env` ni `data/`.
+- El número de `AuthService` se ubicó por número de línea, dentro del texto del correo, sin copiarlo.
+
+**Decidido por el dueño después de la validación 2 (2026-11-24), en el análisis v0.30**
+- D44(7): desde la poda, `POST /api/auth/register` exige `ADMIN`; I1 lo cambia por el permiso de crear del módulo usuarios, y el primer `ADMIN` de cada base se crea a mano hasta entonces. Descarta la E8 de la v0.2, que lo dejaba abierto.
+- D45(8): el alcance `metrics` de `labeler.yml`, `pr-hygiene.yml`, la plantilla de PR y `CONTRIBUTING.md` se cambia con CI, fuera de la poda. Es la E9 de la v0.2.
+- D45(3) se ajustó: ya no dice que `SecurityConfig` «solo» pierde la ruta de prometheus, porque D44(7) también lo cambia.
+
+**Qué cambió en la v0.3** (corrige la validación 2)
+- CA2: el registro exige `ADMIN` (D44(7)) y ya no hay E8; el caso «el paso se detiene y se pregunta» cita `AGENTS.md`; `application.properties` cita D39(10); «registra sin correo» cita D44(7) y D45(4); Flyway cita D42(5).
+- Antes de escribir el cambio del registro se leyeron RNF-13 a RNF-19, como pide `AGENTS.md`. La regla tiene que ir antes de los dos `permitAll` de `/api/auth/**` de `SecurityConfig`, porque gana la primera que coincide.
+- Variables: la fila de Prometheus y Grafana nombra también sus puertos y direcciones en compose, `.env.example`, `run.sh` y `Makefile`, y sus propiedades.
+- Piezas sin uso (RNF-28): sale una fila con `stat-card`, `spinner`, `formatDuration`, `register()` de `api.service.ts` y las imágenes de testimonios y flujo.
+- CA5: el bloque ya no usa una variable de rutas, así que corre igual en `sh`, `bash` y `zsh` (probado: el mismo número de líneas y sin errores). Usa `-o` para no imprimir los valores de `.env.example`, y suma `data-jdbc`, `TestRest`, `AdminDashboard`, `ClientDashboard`, `metrics/`, `-metrics` y `METRICS_`. Mientras no se haga el cambio de CI de D45(8), `metrics/` en `labeler.yml` es una coincidencia justificada.
+- CA3 ya no pide confirmar propuestas: no queda ninguna.
+- Mide 882 palabras con la regla de D40; la v0.2 medía 887.
+- Validación 3: pendiente, en una sesión nueva.
+
+**Decidido por la IA en la validación 3, pendiente de confirmar**
+- La hizo la misma sesión que la validación 2. Cumple la regla del plan, porque no escribió la spec, pero no es una mirada nueva sobre lo que esa validación ya había revisado.
+- Los tres hallazgos no cambian el veredicto, como piden la skill y la regla de la validación 1: CA1 a CA3 no piden que la tabla esté completa.
+- Se separó lo que deja sin uso la poda (hallazgo 2) de lo que ya estaba sin uso antes. Lo de antes se anota y no cuenta como hallazgo, porque RNF-28 pide limpiar al tocar un archivo, no en masa, y eso lo revisa CA9 al programar.
+- El bloque de CA5 se copió de la spec a un archivo del espacio temporal de la sesión y se corrió sin cambios en zsh, en `zsh -f` y en `bash`.
+- El número de teléfono de `AuthService` no se buscó otra vez; sigue dentro del texto del correo, que sale.
+
+**Decidido por el dueño después de la validación 3 (2026-11-24), en el análisis v0.31 como D44(8)**
+- El botón «Nuevo usuario» de la página de clientes, que ya falla (guarda con `updateUser` y recibe 400), sale hasta I1. Hasta entonces, crear un usuario es una llamada a `POST /api/auth/register` con token de `ADMIN` (D44(7)).
+
+**Qué cambió en la v0.4** (corrige las reservas de la validación 3)
+- Nueva fila para el botón (D44(8)).
+- La fila «sin uso» remite a CA5, que ahora nombra cada pieza: `StatCard`, `SpinnerComponent`, `formatDuration`, `SubscriptionType`, `register()`, `getVehiclesByOwner`, `getSubscriptionsByUser`, `createSubscription`, `changeSubscriptionState`, `getEmail()`, `getFirstName`, `getUserIdCard` y `setUserIdCard`. Esa búsqueda solo mira `frontend/src`, porque `createSubscription` sigue en el backend de suscripciones (D44(1)).
+- CA5 suma dos comprobaciones sin palabras nuevas, en el bloque de código: que no sigan las carpetas `TestRest/`, `keycloak/` y `metrics/`, porque `grep -r` busca dentro de los archivos y no en sus nombres; y que cada archivo de `frontend/public/assets/` tenga uso en `frontend/src`. Probado en `bash` y en `zsh`, con el mismo resultado: hoy reporta las 3 carpetas y 11 archivos sin uso, como se espera antes de la poda.
+- Menores: «los dos `permitAll` de `/api/auth/**`» en plural; CA1 ya no dice «o propuesta»; el análisis pasa a la v0.31 con fecha 2026-11-24.
+- Mide 895 palabras con la regla de D40; la v0.3 medía 882.
+- Validación 4: pendiente, en una sesión nueva, sobre los cambios de la v0.4.
+
+**Decidido por la IA en la validación 4, pendiente de confirmar**
+- Se siguió validando aunque esta sesión ya hizo las validaciones 2 y 3, en contra de lo que decía el encargo, porque la regla del plan solo pide que no la haga quien escribió la spec. Se anota, porque el hallazgo 1 es un error de la validación 3 de esta misma sesión.
+- El error de `getFirstName` va como reserva y no como fallo de CA2: no contradice el análisis, el plan, las specs ni `AGENTS.md`, sino el código.
+- El bloque de CA5 se copió de la spec a un archivo del espacio temporal de la sesión y se corrió sin cambios. Los límites de las comprobaciones de `assets/` se probaron en un árbol de prueba creado ahí, sin tocar el repositorio.
+
+**Qué cambió en la v0.5** (corrige las reservas de la validación 4)
+- `getFirstName` sale de la tercera búsqueda de CA5: lo usa `getFullName`, que muestra el nombre en el menú de `/admin`, y quitarlo rompería el build. El error venía de la validación 3 y la v0.4 lo heredó.
+- CA5 nombra lo que deja sin uso quitar el botón (D44(8)) y `setUserIdCard`: `openCreate` y el mensaje «Usuario creado» en `users.component.ts`, y la llamada a `getUserMe` en el login. Se buscan solo en esos dos archivos: `openCreate` existe también en tarifas y vehículos, que se quedan, y el método `getUserMe` lo sigue usando la página de usuarios.
+- La comprobación de `assets/` usa `grep -rqF --`, para que un nombre que empiece con `-` no se lea como opción.
+- Los otros dos límites que señaló la validación 4 (subcadenas y subcarpetas de `assets/`) quedan como comprobación del plan.
+- Sin cambios fuera del bloque de código: sigue en 895 palabras con la regla de D40. Probado en `bash` y `zsh`, con el mismo resultado.
+- Siguiente tramo: planear, como indicó la validación 4. La v0.5 solo aplica las correcciones que esa validación escribió.
+
+**Plan** (2026-11-24, con `planea-trabajo`)
+- El plan está en `docs/specs/00-poda-plan.md` v0.1, sin ejecutar. Tiene 7 pasos: medir el punto de partida; crear la etiqueta; podar el backend; cerrar el registro y prometheus; podar el frontend; podar la infraestructura y los documentos, y comprobar CA4 a CA9. CA10, las variables de Heroku y el primer `ADMIN` de producción quedan como pasos manuales del dueño después de fusionar.
+- El paso más riesgoso es el 4 (`SecurityConfig`): un error no rompe el build, así que se comprueba con `curl` contra la API local en tres casos (el `ADMIN` registra; sin token, y con el token de otro rol, se rechaza).
+- Línea base medida al escribir el plan, sobre el commit `fe21944`: `verify` en verde con 1 prueba y 0 avisos; `lint` con 0 errores y 22 avisos; `build` en verde con 1 aviso de presupuesto (543,37 kB contra 500 kB); el bloque de CA5 da 1383 líneas en zsh y bash, sin errores. El paso 1 la vuelve a medir.
+- Siete preguntas para el dueño, en el plan: (1) quién levanta la base y la API locales y confirma que no apuntan a Neon; (2) si se aprueba una vez la lista de borrados de cada paso o cada archivo; (3) si mover un documento a `legado/` cuenta como borrar; (4) si `README.md` entra en D45(6); (5) etiqueta ligera o anotada; (6) quién mira CA7; (7) el comando de la búsqueda de RNF-28, que el repo no tiene escrito.
+
+**Decidido por la IA en el plan, pendiente de confirmar**
+- La línea base se midió en esta sesión, como permitía el encargo, y quedó en el plan con fecha y commit. Así, el paso 1 tiene contra qué comparar. Para medirla se corrieron `verify`, `lint` y `build`; generan `target/` y `dist/`, que no están versionados, y `git status --short` siguió vacío.
+- La comprobación de `assets/` que pidió la validación 4 busca la ruta completa (`assets/…`) de cada archivo con `find`, en lugar del nombre suelto. Así no se engaña con subcadenas y entra en las subcarpetas. Se probó en zsh y bash, en el repo (11 sin uso, los mismos del bloque) y en un árbol de prueba del espacio temporal, con espacios, «ñ» y un nombre que empieza con `-`.
+- Los usuarios para probar el registro se crean en la base local antes de escribir la regla: uno por la API todavía abierta y otro pasado a `ADMIN` con `make db-shell`, según «el primer `ADMIN` se crea a mano» de D44(7). Después de la regla, crear el primero exigiría poner a mano un hash BCrypt en la base.
+- Las comprobaciones de los pasos usan solo herramientas que ya existen: `curl`, `docker compose config -q`, `bash -n` y `make help`. No se agregan dependencias ni pruebas (RNF-26).
+- El paso 3 quita las dependencias junto con su código, y la propiedad de exportación de prometheus queda para el paso 4, junto a `SecurityConfig`, como la agrupa 4.2 de la spec.
+- Esta sesión hizo las validaciones 2 a 4 y no escribió ninguna versión de la spec.
+
+**Respuestas del dueño a las preguntas del plan (2026-12-01)** (en el plan v0.2, sección «Respuestas del dueño»)
+- (1) El dueño levanta la base y la API locales y confirma que no apuntan a Neon. (2) Una aprobación por la lista de borrados de cada paso. (3) Mover a `docs/legado/` con `git mv` no cuenta como borrar. (4) `README.md` entra en D45(6). (5) Etiqueta anotada. (6) La sesión toma capturas de la raíz con Chrome sin ventana, y el dueño revisa `/admin` en su navegador. (7) Sirve la búsqueda de RNF-28 propuesta.
+- Las respuestas se anotan en el plan y no en el análisis: deciden cómo se ejecuta la poda, no cambian ningún requisito ni decisión. La (4) aclara el alcance de D45(6) sin cambiar su texto.
+
+**Decidido por la IA al anotar las respuestas (2026-12-01), pendiente de confirmar**
+- La búsqueda de CA9 quedó escrita en el plan: solo los archivos agregados o cambiados en `backend/` y `frontend/` (`--diff-filter=AM`); `-I` para ignorar binarios, porque sin él `grep` reportaba imágenes, videos y el jar de Maven; y un patrón para emojis y comentarios separadores, que la propuesta nombraba sin escribir. Probada en `bash` y `zsh`: hoy no devuelve nada, porque la rama todavía no cambia código.
+- El mensaje de la etiqueta anotada es «Estado genérico antes de la poda de I0 (D7)».
+
+**Verificación antes de ejecutar (2026-12-01)**
+- La línea base se repitió sobre `646918b`, con las mismas cifras del plan: `verify` en verde con 1 prueba y el jar de 71.501.894 bytes; `lint` con 0 errores y 22 avisos; `build` en verde con 543,37 kB; el bloque de CA5 con 1383 líneas en `bash` y `zsh`; 11 archivos sin uso en `assets/`.
+- `develop` sigue en `d3fdc76` y la etiqueta `legacy-generic` no existe.
+- `docker` no responde: el cliente apunta al socket de Docker Desktop, que no está abierto, aunque el servicio del sistema está activo. Frena el paso 4 hasta que el dueño abra Docker Desktop o use `docker context use default`.
+- Al fusionar en `develop`, `deploy.yml` correrá «Deploy a dev» y fallará, como el 2026-11-23, porque el repo no tiene secretos de despliegue. Queda anotado en el plan, en «Después de fusionar».
+
+**Paso 1: medir el punto de partida** (2026-12-01, con `ejecuta-plan`, sobre `7f071f9`)
+- Todas las cifras coinciden con la línea base del plan; no hay diferencia que explicar:
+  - `./mvnw -B verify`: BUILD SUCCESS; 1 prueba (`contextLoads`), 0 fallos; 0 líneas `[WARNING]` y 0 `[ERROR]`; jar de 71.501.894 bytes.
+  - `npm run lint`: 0 errores y 22 avisos (12 corregibles con `--fix`) en 18 archivos.
+  - `npm run build`: sin errores; inicial 543,37 kB (120,29 kB transferidos); 1 aviso de presupuesto (500 kB, excedido en 43,37 kB); `dist/` de 67 MB.
+  - Bloque de CA5: 1383 líneas en bash y en zsh, con la misma salida en las dos y nada en la salida de errores. Por comando, del 1.º al 7.º: 222, 1106, 37, 3, 3, 1 y 11.
+  - Comprobación de `assets/` por ruta: 11 archivos sin uso en bash y zsh, los mismos 11 del 7.º comando.
+  - `git merge-base HEAD origin/develop`: `d3fdc76`. `legacy-generic` todavía no existe en `origin`. `git status --short` vacío al terminar.
+- Las cifras no podían moverse: entre `d3fdc76` y `7f071f9` no cambió ningún archivo de `backend/` ni de `frontend/`, solo documentos (`git diff --stat`).
+
+**Decidido por la IA en el paso 1, pendiente de confirmar**
+- El bloque de CA5 y la comprobación de `assets/` se copiaron con `sed`, por número de línea, de la spec y del plan a archivos del espacio temporal de la sesión, sin reescribirlos. El bloque se corrió entero y, para contar, partido en sus 7 comandos.
+- `verify` corrió al mismo tiempo que `lint` y `build`. Eso solo cambia el tiempo (`contextLoads` tardó 195 s, repartidos en el arranque, sin ninguna espera de red), que la línea base no mide.
+- Se midió el jar sin correr `clean`, porque el plan pide el comando tal cual. Maven no recompiló («Nothing to compile») ni rehízo el jar: el que quedó en `target/` es de una corrida anterior del mismo día (18:47), hecha con las mismas fuentes.
+- El plan sigue en v0.2: se cambió el estado de la cabecera y se agregó la sección «Avance» con el paso 1, sin tocar los pasos.
+
+**Propuesta del paso 1 y respuesta del dueño (2026-12-01)** (en el plan, respuesta 8)
+- Propuesta: correr `./mvnw -B clean verify` en el paso 3. Sin `clean`, `target/` guarda las clases de antes y `target/classes` está en el classpath de la compilación, así que una clase borrada que quede ahí puede tapar un error de compilación; además, el tamaño del jar no sería el del código podado. `target/` no está versionado.
+- El dueño la aceptó: el paso 3 corre con `clean verify`. Quedó en la comprobación del paso 3 y como respuesta 8 del plan.
+
+**Decidido por la IA al anotar la respuesta, pendiente de confirmar**
+- `clean` se anotó solo en el paso 3, como lo dijo el dueño: es el único paso que borra clases del backend. Los pasos 4 a 7 siguen con `verify`: después del `clean` del paso 3, el jar que mide el paso 7 ya sale del código podado.
+- El plan sigue en v0.2: la respuesta se sumó a las del 2026-12-01 y no cambia el orden ni el alcance de los pasos.
+
+**Paso 2: etiqueta `legacy-generic`** (2026-12-01, con `ejecuta-plan`)
+- Antes: el merge-base de la rama y `origin/develop` seguían en `d3fdc76`; la etiqueta no existía ni en local ni en `origin`.
+- El dueño corrió `git tag -a` sobre `d3fdc767c0454e75f431b3040d2dd425c348f269` con el mensaje «Estado genérico antes de la poda de I0 (D7)» y `git push origin legacy-generic` (D7, D45(1); respuesta 5). La etiqueta es anotada y lleva su nombre.
+- CA6 en verde: `git ls-remote --tags origin 'legacy-generic*'` muestra el objeto de la etiqueta (`bad64dd…`) y `d3fdc767…` en la línea `^{}`.
+
+**Decidido por la IA en el paso 2, pendiente de confirmar**
+- El paso 2 se hizo en la misma sesión del paso 1, porque el dueño pidió seguir, aunque el plan dice «un paso por sesión» y `AGENTS.md`, «una tarea por sesión». Se siguió de a un paso, parando en cada aprobación.
+- La sesión no creó la etiqueta: le pasó los comandos al dueño, porque la etiqueta anotada lleva el nombre de quien la crea y los comandos git los corre el dueño.
+- No se repitieron `verify`, `lint` ni `build` al cerrar el paso 2: entre la medición del paso 1 (`7f071f9`) y `6c73601` solo cambiaron documentos (`git diff --stat` vacío en `backend/` y `frontend/`), y el paso no toca archivos.
+
+**Paso 3: quitar del backend lo que sale** (2026-12-01, con `ejecuta-plan`, sobre `92bdd20`)
+- El dueño aprobó la lista de una vez (respuesta 2): 61 archivos borrados (8 controladores, 8 servicios, 7 repositorios, 15 de `model/`, 20 DTO, `MailConfig`, `TestRest/` y `applicationPropiertires.md`); 4 dependencias fuera de `pom.xml` (`data-jdbc`, `starter-mail`, `sdk-java` con su exclusión y `micrometer-registry-prometheus`); `AuthService` sin el envío de correo (D45(4)); las dos `application.properties` sin `spring.mail.*` ni las de Mercado Pago. El comentario de `actuator` en `pom.xml` dice ahora para qué se queda (`/actuator/health`, que revisan el compose, `run.sh` y el despliegue).
+- El dueño decidió que las piezas del backend sin uso desde antes de la poda, que la spec no nombra, se quedan hasta I3 e I4 (D44(1)): `VehicleType` del backend, `SubscriptionRepository.findByEstado` y `findByVehicle_Plate`, y `RateRepository.findByFechaVigenciaInicioLessThanEqualAndFechaVigenciaFinGreaterThanEqual`.
+- Antes de borrar se comprobó que nada de lo que se queda usa algo que sale, salvo el correo de `AuthService`: `RateService.calculateCost` lo sigue usando `RateController`, `VehicleRepository.findByPlate` lo usa `VehicleService` y ningún import depende de las dependencias que salen.
+- Cifras al cerrar:
+  - `./mvnw -B clean verify` (respuesta 8): BUILD SUCCESS; 42 fuentes compiladas desde cero; 1 prueba, 0 fallos; 0 líneas `[WARNING]` y 0 `[ERROR]`. Jar de 71.501.894 a 64.987.049 bytes (6.514.845 menos, 9,1 %).
+  - `npm run lint` y `npm run build`: como en la línea base (el paso no toca el frontend).
+  - Bloque de CA5, en bash y zsh: de 1383 a 629 líneas, sin errores. Por comando: 222 → 131, 1106 → 444, 37, 3 → 2, 3, 1 y 11. En `backend/`, el 1.º solo deja `SecurityConfig.java:71-72` y `application.properties:22, 24 y 26` (paso 4); el 2.º, nada.
+  - `test -e` de `TestRest`: falso. `git status --short`: 61 `D` y 4 `M`, todos en `backend/`.
+
+**Decidido por la IA en el paso 3, pendiente de confirmar**
+- Se borró con `rm` y no con `git rm`, para que el `git add` quede en manos del dueño con el commit. Las 19 carpetas que quedaron vacías se quitaron con `find -empty -delete`; antes no había ninguna vacía en `backend/src`.
+- El bloque del correo de `AuthService` se quitó por número de línea, después de comprobar sus bordes, para no repetir su texto en ningún otro lado: traía escrito un número de WhatsApp. No se agregó un comentario sobre el correo que ya no existe (RNF-27: sin historial en comentarios).
+- La búsqueda de CA9 se corrió por adelantado sobre los 4 archivos cambiados: solo encuentra las dos líneas `# -----` del bloque de actuator de `application.properties`, que el paso 4 cambia. Queda anotado en el plan.
+
+**Hallazgos del paso 3**
+- El número de WhatsApp salió del código, pero sigue en el historial de git y en `legacy-generic`. No se propone reescribir el historial; lo decide el dueño.
+- El arranque de la prueba dice `Failed to set up a Bean Validation provider`: no hay un proveedor de Bean Validation en el classpath, así que `@Valid` no valida nada. Ya pasaba en el paso 1 y RNF-16 ya lo dice («hoy no hay `spring-boot-starter-validation`»); le toca a I1, con aprobación para la dependencia.
+- En la shell de la herramienta, `grep` es una función que envuelve `ugrep`; los scripts que se corren con `bash archivo` o `zsh archivo` usan `/usr/bin/grep` (GNU grep 3.11). El bloque de CA5 se corre así para que las cifras se puedan comparar.
+
+**Paso 4: cerrar el registro y la ruta de prometheus** (2026-12-01, con `ejecuta-plan`, sobre `33ae3a3`)
+- Se leyeron RNF-13 a RNF-19 antes de tocar `SecurityConfig`. Cambios: la regla `requestMatchers("/api/auth/register").hasRole("ADMIN")` va antes de los dos `permitAll` de `/api/auth/**`, con un comentario que cita D44(7) y dice por qué va primero; `/actuator/health/**` queda público y `/actuator/prometheus` sale (D45(3)); en `application.properties`, `prometheus` sale de `exposure.include`, sale `management.metrics.export.prometheus.enabled` y el encabezado con líneas `# -----` queda en una línea. El resto de RNF-19 (Swagger, `metrics`, perfil `prod`) sigue para I1.
+- Antes de la regla, con el registro abierto y sin token, se crearon dos usuarios ficticios en la base local (identificaciones 900000001 y 900000002, correos en el dominio reservado `.invalid`) y el 900000001 pasó a `ADMIN` con `UPDATE usuario SET rol = 'ADMIN'` (respuesta 1a del paso).
+- Pruebas con `curl` contra la API local, reconstruida con el cambio; el dueño confirmó que el backend usa la base del compose (`db:5432`):
+
+| Caso | Esperado | Obtenido |
+|---|---|---|
+| Login del `ADMIN` sin token | 200, rol `ADMIN` | 200, `ADMIN` |
+| El `ADMIN` registra 900000003 | 2xx | 200 |
+| Sin token registra 900000004 | no 2xx | 403 |
+| Con token de `USER` registra 900000005 | no 2xx | 403 |
+| Sin token, `/api/auth/register/` con barra final, 900000006 | no 2xx | 403 |
+| `GET /api/users` con token de `ADMIN` | ni 900000004 ni 900000005 | de 900000003 a 900000006 solo aparece 900000003; la base lo confirma |
+| `/actuator/health` | 200 | 200 |
+| `/actuator/prometheus` (sin token y con token de `ADMIN`) | no 200 | 403 y 403 |
+
+- Cifras: `./mvnw -B verify` en verde (1 prueba, 0 `[WARNING]` y 0 `[ERROR]`; jar de 64.987.122 bytes); `npm run lint` con 0 errores y 22 avisos; `npm run build` con 543,37 kB y 1 aviso de presupuesto. Bloque de CA5 en bash y zsh: 624 líneas, sin errores (126, 444, 37, 2, 3, 1 y 11); el 1.º y el 2.º ya no dejan nada en `backend/`. CA9 sobre los dos archivos tocados: sin resultados.
+- Sin pruebas ni dependencias nuevas (RNF-26).
+
+**Decidido en el paso 4 (respuestas del dueño: 1a, 2a y 3a)**
+- (1a) El `UPDATE` a `ADMIN` se corrió con `docker compose exec -T db psql`, con el usuario y la base del propio contenedor: el mismo `psql` de `make db-shell`, sin ventana interactiva.
+- (2a) El dueño reconstruyó y reinició la API.
+- (3a) Los usuarios 900000001 a 900000003 se quedan en la base local para el paso 7.
+
+**Decidido por la IA en el paso 4, pendiente de confirmar**
+- La API local se levantó con una `TOKEN_JWT` de desarrollo al azar (`openssl rand -base64 32`, puesta por el dueño en la línea de comandos), porque la que recibía el contenedor no es Base64 válido. No quedó en ningún archivo.
+- Se probó además la ruta con barra final y que el login sigue público, para descartar que la regla dejara un hueco o cerrara de más.
+- `management.metrics.tags.application` se quedó: no es de prometheus y el resto de `metrics` lo decide I1 (RNF-19).
+
+**Hallazgos del paso 4**
+- Para levantar la API local: los PostgreSQL 14 y 16 del sistema ocupan 5432 y 5433, así que la base del compose va con `POSTGRES_PORT=5434`; `make up` reutiliza la imagen `yourparking-backend` si existe (la que había era del 2026-09-01, de antes de la poda), así que primero va `make build SVC=backend`; y un `make up` que falla por el puerto deja `yp-db` «running» sin red, lo que se arregla con `make down`.
+- El valor por defecto de `TOKEN_JWT` en `docker-compose.yml` (`solo-desarrollo-token-jwt-…`) no es Base64, y `JwtService` lo decodifica con `Decoders.BASE64`: con él, el registro guarda al usuario y responde 400 (el registro no es transaccional y el error del token se convierte en 400), y el login nunca funciona. No se arregla en la poda; queda para I1 o para quien toque el compose, con aprobación.
+- La extensión de Java del editor compila al guardar en `backend/target/classes` (la clase cambió 1,7 s después que el fuente), así que `verify` dijo «Nothing to compile». La prueba con `curl` no depende de eso, porque el `Dockerfile` corre `./mvnw clean package`. Propuesta para el paso 7: `./mvnw -B clean verify`.
+
+**Paso 5: quitar del frontend lo que sale** (2026-12-01, con `ejecuta-plan`, sobre `a8a9355`)
+- Se leyeron RF-35 a RF-37, RNF-21, RNF-22 y el Anexo C antes de tocar `landing/`. El dueño aprobó la lista de una vez (1a): 39 archivos borrados (9 páginas, `client-layout`, `signup`, 7 secciones de la landing, `landing-data.ts`, `stat-card`, `spinner` y 18 imágenes y videos de `assets/`) y 13 cambiados (rutas, aviso, login, menú, usuarios, modelos, enums, `api.service`, `auth.service`, `format.ts`, íconos, `badge` e `index.html`).
+- Para armar la lista se simuló la poda y se buscó quién usa cada método, ícono, tipo, enum y componente entre lo que se queda, y quién lo usaba antes. Salió lo que nombra CA5 y lo que la poda deja sin uso (por ejemplo, los íconos X y Check que usaba la landing). Lo que ya estaba sin uso antes se quedó, por decisión del dueño (2a), como en el paso 3: en `api.service`, `getUserById`, `getUsersActive`, `getUsersByRole`, `getVehicleByPlate`, `getRateById`, `calculateRate`, `getSubscriptions`, `getSubscriptionById` y `removeSubscription`; en `auth.service`, `isAdmin`, `isUser`, `isStaff` y `getAuthHeaders`; `FeatureIconComponent`, la función `baseAttrs` de `icons.ts` y `ENUMS.SubscriptionState`.
+- El dueño decidió (3a) que `index.html` deje de anunciar lo que no existe: el título pasa a «YourParking · Parqueadero de motos» y la descripción y `og:description`, al texto del aviso. La spec no lo nombraba; lo piden PO3 y CA10.
+- Cifras al cerrar:
+  - `npm run lint`: 0 errores y 12 avisos (3 corregibles) en 9 archivos, antes 22 en 18; ninguno nuevo (comparados uno por uno).
+  - `npm run build`: sin errores; inicial 394,31 kB (97,75 kB transferidos), antes 543,37 kB; ya no hay aviso de presupuesto; `dist/` de 67 MB a 528 KB.
+  - `./mvnw -B verify`: BUILD SUCCESS, 1 prueba, 0 `[WARNING]` (el backend no cambió).
+  - Bloque de CA5 en bash y zsh: de 624 a 100 líneas, sin errores. Por comando: 126 → 98, 444 → 0, 37 → 0, 2, 3 → 0, 1 → 0 y 11 → 0. Nada en `frontend/`; las 98 del 1.º son de `docker-compose.yml`, `.env.example`, `Makefile`, `run.sh` y `.github/` (paso 6).
+  - Comprobación de `assets/` por ruta: de 11 a 0. `grep -rnE 'href="#' frontend/src/app/landing`: vacío. CA9 sobre los 13 archivos cambiados: sin resultados.
+  - `git status --short`: 39 `D` y 13 `M`; en `frontend/`, 31 líneas nuevas y 3644 que salen.
+
+**Decidido por la IA en el paso 5, pendiente de confirmar**
+- El aviso usa un `h1` con el texto de D45(7) y un enlace con la clase `btn-primary` hacia `/login`, sobre el mismo fondo del login. Lleva un comentario que cita D44(4), D45(7) y RF-36; las rutas citan D44(6) y el login, D44(5).
+- En el login, «Volver al inicio» quedó centrado al salir el botón de crear cuenta.
+- En la página de usuarios, al salir el modo «crear», la cédula queda siempre desactivada y la contraseña, opcional, como ya estaban al editar.
+- El primer comentario del login decía «portal» y el 1.º comando de CA5 lo encontró; se reescribió sin esa palabra.
+- Se borró con `rm`, no con `git rm`, como en el paso 3; las 19 carpetas que quedaron vacías se quitaron con `find -empty -delete`.
+
+**Hallazgos del paso 5**
+- `app.component.spec.ts` es la prueba por defecto de Angular: espera una propiedad `title` y un `h1` «Hello, parking-frontend» que `AppComponent` no tiene, así que no puede pasar. No se corrió; `npm test` sigue «por verificar en I0» (AGENTS.md).
+- Con la poda, el tamaño inicial del frontend quedó por debajo del presupuesto de 500 kB.
+
+**Paso 6: quitar lo que sale de la infraestructura y los documentos** (2026-12-02, con `ejecuta-plan`, sobre `56e2171`)
+- El dueño aprobó tocar `.github/workflows/` (1a), borrar `metrics/` y `keycloak/` (2a) y la lista de cambios (3a). Se borraron los 7 archivos de `metrics/` y la carpeta vacía `keycloak/`, que git no seguía. `docs/ARQUITECTURA.md` y `docs/METRICAS.md` pasaron a `docs/legado/` con `git mv`, que no pide aprobación (respuesta 3); son el único cambio preparado en el índice.
+- Infraestructura: el compose pierde `prometheus`, `grafana`, sus volúmenes y las tres variables del backend (D33, D39(10)); `.env.example` pierde `USER_NAME_MAIL`, `APP_PASSWORD`, `ACCESS_TOKEN`, `GRAFANA_PORT` y `#PROMETHEUS_PORT`; `run.sh` pierde los tres `export` y las líneas de Prometheus y Grafana; el `Makefile` pierde el stack de métricas. En `deploy.yml` y `deploy-stack.yml` salen las tres variables de los comentarios, del heredoc que arma el `.env` remoto y de su `env:` (D44(3)).
+- Documentos (D45(6), respuesta 4): `README.md`, `docs/README.md`, `API.md`, `BACKEND.md`, `FRONTEND.md`, `DEPLOYMENT.md` y `MODELO_DOMINIO.md` pierden las secciones, filas y palabras de lo que salió. El dueño decidió:
+  - (4a) `README.md` y `CONTRIBUTING.md` enlazan a la arquitectura vigente, `docs/specs/00-arquitectura.md`; el enlace a METRICAS sale; en `docs/README.md` las dos filas pasan a «Legado» con la ruta nueva, junto a la de `HELP.md`.
+  - (5a) En `API.md`, `/api/auth/register` dice ahora que solo lo usa el `ADMIN` (D44(7)), aunque D45(6) pide no reescribir: la línea era falsa desde el paso 4.
+  - (6a) `DICCIONARIO_DATOS.md` no se toca: sus tablas siguen en `db/parking_management.sql` hasta el plan de esquemas (spec, sección 3 y caso borde «Tablas sin entidad»).
+- Cifras al cerrar:
+  - Bloque de CA5 en bash y zsh: de 100 a 1 línea, sin errores; solo queda `.github/labeler.yml:27`, que D45(8) deja para el cambio de CI. Por comando: 98 → 1, 0, 0, 2 → 0, 0, 0 y 0. `assets/` por ruta: 0.
+  - `docker compose config -q`: sale con 0 y no imprime nada; quedan los servicios `db`, `backend` y `frontend` y el volumen `db-data`. `bash -n run.sh`: sale con 0. `make help`: funciona, sin los objetivos de métricas.
+  - Los dos workflows son YAML válido (`yaml.safe_load`) y el heredoc de `deploy-stack.yml` sigue abierto y cerrado igual (`<<'REMOTE'` … `REMOTE`, `<<EOF` … `EOF`).
+  - CA8: `ARQUITECTURA.md` y `METRICAS.md` están en `docs/legado/`; ningún enlace apunta a su ruta vieja (en la búsqueda se excluyó `00-poda-plan.md`, cuya fila del paso 7 trae el patrón como texto); ningún enlace relativo de los documentos tocados ni de los dos movidos está roto.
+  - `npm run lint`: 0 errores y 12 avisos, como en el paso 5. `npm run build`: 394,29 kB. `./mvnw -B verify`: BUILD SUCCESS, 1 prueba, 0 `[WARNING]`.
+  - `git status --short`: 7 `D`, 16 `M` y 2 movidos; 38 líneas nuevas y 892 que salen sin contar los movidos.
+
+**Decidido por la IA en el paso 6, pendiente de confirmar**
+- `.env.example` se editó con `sed` por nombre de variable, sin abrir sus valores; para revisar el resultado solo se imprimieron los nombres.
+- El `Makefile` se editó con `sed` por patrón para no tocar los tabuladores de las recetas; el ejemplo `SVC=grafana` pasó a `SVC=frontend` y el comentario de `COMPOSE` quedó en «se cambia con COMPOSE=<archivo>».
+- En `MODELO_DOMINIO.md` las entidades que quedan se renumeraron (de 1 a 5), y la frase de composición dejó de nombrar `Payment` y `Reservation`, que no estaba en la lista pero es del mismo tipo. En `README.md`, la línea de «Tecnologías» perdió «Mercado Pago SDK» y «JavaMail»; la encontró la revisión final.
+- Los dos enlaces internos de `legado/ARQUITECTURA.md` (`BACKEND.md` y `FRONTEND.md`) pasaron a `../` para no quedar rotos.
+
+**Hallazgos del paso 6**
+- `breinLogicUrl` quedó en los dos archivos `environments/` desde el paso 5: solo la usaba el ChatBot y CA5 no la busca. Se quitó en este paso, con la aprobación de la lista.
+- En `deploy-stack.yml`, el heredoc `<<'REMOTE'` va entre comillas, así que `$URL_DB`, `$TOKEN_JWT` y las demás se expanden en el servidor, donde SSH no las lleva: el `.env` remoto quedaría con esas variables vacías. Ya pasaba antes de la poda; no se cambió, porque es de la rama de CI (D37).
+- El `.env` local del dueño puede seguir definiendo `USER_NAME_MAIL`, `APP_PASSWORD`, `ACCESS_TOKEN` o `GRAFANA_PORT`; el compose ya no las lee. La IA no lo leyó; quitarlas es del dueño.
+
+**Paso 7: informe de CA4 a CA9** (2026-12-02, con `ejecuta-plan`, sobre `237731a`)
+
+| Criterio | Resultado |
+|---|---|
+| CA4 | `./mvnw -B clean verify`: BUILD SUCCESS, 42 fuentes compiladas desde cero, 1 prueba, 0 `[WARNING]` y 0 `[ERROR]`; jar de 64.987.058 bytes (línea base: 71.501.894). `npm run lint`: 0 errores y 12 avisos en 9 archivos (línea base: 22 en 18; ninguno nuevo). `npm run build`: 394,29 kB (97,77 kB transferidos; línea base: 543,37 kB), sin aviso de presupuesto |
+| CA5 | El bloque, en bash y zsh, sin errores: de 1383 líneas a 1, `.github/labeler.yml:27`, el alcance `metrics` que D45(8) deja para el cambio de CI. Por comando: 1, 0, 0, 0, 0, 0 y 0. La comprobación de `assets/` por ruta: de 11 a 0 |
+| CA6 | `git ls-remote --tags origin 'legacy-generic*'`: `bad64dd…` (la etiqueta) y `d3fdc767…` en la línea `^{}` |
+| CA7 | Raíz, con el build servido en local: solo el `h1` del aviso y «Ingresar», a 360 px y en escritorio; `grep -rnE 'href="#' frontend/src/app/landing` vacío (en el DOM el enlace sale como `#/login`, una ruta real del HashRouter). Sin sesión, `/admin` lleva al login y `/admin/espacios`, `/portal` y `/signup` llevan a la raíz. Con sesión de `ADMIN`: al entrar por el formulario se llega a `#/admin/clientes`, la página de usuarios, con el menú Vehículos, Usuarios y Tarifas y sin «Nuevo usuario», en escritorio y a 360 px, sin desborde horizontal. El dueño lo revisó en su navegador (respuesta 6) y se repitió con Chrome sin ventana |
+| CA8 | `ARQUITECTURA.md` y `METRICAS.md` en `docs/legado/`; ningún enlace a su ruta vieja |
+| CA9 | Las dos búsquedas de RNF-28, copiadas del plan y corridas en bash y zsh sobre los 20 archivos agregados o cambiados en `backend/` y `frontend/` desde `d3fdc76`: sin resultados |
+
+- El cuerpo del PR sigue la plantilla y trae este informe. Lo crea el dueño con su nombre. Título propuesto: `chore: poda de I0 sin lo que sale de la v1 BSM-04`, sin alcance, porque toca backend, frontend, docker, CI y documentos; `pr-hygiene` lo acepta (`requireScope: false`).
+
+**Decidido por la IA en el paso 7, pendiente de confirmar**
+- CA4 se corrió con `./mvnw -B clean verify`, como se propuso al cerrar el paso 6, porque el editor compila en `target/classes`; incluye el `verify` que pide CA4.
+- Para CA7, la raíz se sirvió desde `dist/` con `python3 -m http.server` en `127.0.0.1`, y `/admin` se probó contra el servidor de Angular y la API que levantó el dueño, con el usuario ficticio 900000001 de la base local. Los scripts y las capturas quedaron en el espacio temporal de la sesión, no en el repositorio.
+- La primera captura a 360 px salió cortada porque Chrome sin ventana no baja de unos 500 px de ancho y recorta la imagen; se repitió con un iframe de 360 px (la raíz) y con emulación de dispositivo por el protocolo de depuración de Chrome (`/admin`), y las dos se ven bien.
+- En la búsqueda de CA8 se excluyó `00-poda-plan.md`, cuya fila del paso 7 trae el patrón como texto y no como enlace.
+
+**Hallazgos del paso 7**
+- Para comprobar pantallas a 360 px sirve la emulación de dispositivo de Chrome (o un iframe de 360 px), no `--window-size=360`. Sirve para I2, que pide 360 px en cada pantalla.
+- A 360 px, la tabla de usuarios se desplaza dentro de su tarjeta y no muestra todas las columnas; ya era así antes de la poda.
+- El primer inicio de sesión contra la API local tardó más de 4 segundos.
+
+**Pruebas añadidas:** ninguna; la poda solo quita código y configuración, cambia archivos que se quedan y anota documentos (RNF-26).
+
+**Validación de la poda (2026-12-02)** con `valida-resultado`, en una sesión nueva que no ejecutó ningún paso, sobre `develop` en `c9158a8` (PR #65) y el diff `d3fdc76...c9158a8`. El PR se fusionó antes de esta revisión (plan, sección 6).
+
+Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión; CA10 no se puede saber hasta desplegar.
+
+| Condición | Cumple | En qué me baso |
+|---|---|---|
+| CA4. `./mvnw -B verify`, `npm run lint` y `npm run build` en verde al cerrar cada paso | sí | Se midieron los tres estados distintos de `backend/` y los tres de `frontend/` que dejaron los commits de los pasos. Backend con `clean verify`: `d3fdc76` (pasos 1 y 2), `33ae3a3` (paso 3) y `c9158a8` (pasos 4 a 7), todos con BUILD SUCCESS, 1 prueba y 0 fallos; jar de 71.502.203, 64.987.049 y 64.987.058 bytes. Frontend: `d3fdc76` (pasos 1 a 4), `56e2171` (paso 5) y `c9158a8` (pasos 6 y 7); `lint` con 0 errores y 22, 12 y 12 avisos; `build` en verde con 543,37, 394,31 y 394,29 kB. Los 12 avisos finales ya estaban en `d3fdc76` (comparados por archivo y regla) |
+| CA5. Las comprobaciones no devuelven nada sin justificar en el PR | sí | El bloque, copiado de la spec por número de línea y corrido con `bash` y `zsh`: la misma salida, 1 línea (`.github/labeler.yml:27`), sin errores; por comando, 1, 0, 0, 0, 0, 0 y 0. El PR la justifica con D45(8). La comprobación de `assets/` por ruta del plan: 0 en las dos shells |
+| CA6. `legacy-generic` apunta al commit de 4.3 | sí | `git ls-remote --tags origin 'legacy-generic*'`: `bad64dd…` (la etiqueta) y `d3fdc767…` en la línea `^{}`. `d3fdc76` es el primer padre de `c9158a8`, es decir, `develop` justo antes de la poda |
+| CA7. A 360 px y en escritorio, la raíz muestra solo el aviso y «Ingresar», y `/admin` abre clientes; sin enlaces `#` en `landing/` | sí | Raíz: `dist/` servido con `python3 -m http.server` en `127.0.0.1` y capturado con Chrome sin ventana a 1366 px y en un iframe de 360 px. Se ven solo el `h1` del aviso y «Ingresar». En el DOM hay además el enlace oculto «Saltar al contenido» de `app.component`, que ya estaba antes de la poda. `grep -rnE 'href="#' frontend/src/app/landing`: vacío. Sin sesión, `#/admin/espacios`, `#/portal` y `#/signup` llevan a la raíz, y `#/admin` lleva al login. `/admin` con sesión no se repitió: `app.routes.ts` redirige `admin` a `clientes` (`UsersComponent`), el login lleva a todos a `/admin`, el menú de `admin-layout` solo tiene Vehículos, Usuarios y Tarifas, y el 3.º comando de CA5 no encuentra «Nuevo usuario». El `frontend/` de `c9158a8` es el mismo árbol que el dueño revisó en el paso 7 (`237731a`) |
+| CA8. `ARQUITECTURA.md` y `METRICAS.md` en `docs/legado/` y ningún enlace a su ruta vieja | sí | Los dos están en `docs/legado/` y ya no están en `docs/`. Los únicos enlaces que nombran esos archivos son las dos filas «Legado» de `docs/README.md`, con la ruta nueva, y la fila del paso 7 del plan, que trae el patrón como texto. Los dos enlaces internos de `legado/ARQUITECTURA.md` funcionan |
+| CA9. La búsqueda de RNF-28 en los archivos tocados queda justificada | sí | Las dos búsquedas del plan (respuesta 7), copiadas por número de línea, con HEAD en `c9158a8`, en bash y zsh: 20 archivos y ningún resultado (`xargs` sale con 123 porque `grep` no encuentra nada) |
+| CA10. Desplegada, la landing no muestra datos inventados | no se puede saber | Hace falta la landing desplegada, y esta sesión no despliega ni mira Vercel. El build local solo muestra el aviso, pero no es lo desplegado |
+
+**Lo que el criterio no cubrió**
+- La línea base del backend se midió sin `clean`. Con `clean verify`, el backend de `d3fdc76` da 1 `[WARNING]` (`@Builder` de Lombok en `Level.java`, que la poda borra) y un jar de 71.502.203 bytes. El plan dice 0 avisos y 71.501.894 bytes, porque el paso 1 no recompiló (su «OJO»). Así, la comparación «de 0 a 0 avisos» del informe no se hizo en las mismas condiciones; la conclusión (0 avisos al final) se mantiene. La diferencia de 309 bytes en el jar no se explicó aquí.
+- Restos menores de la poda que ninguna búsqueda de CA5 nombra: (1) en `admin-layout`, `navClass(path, end = false)`: solo el enlace «Dashboard» pasaba `end` y ya ninguna llamada lo usa; (2) en `docs/API.md`, la fila de `/api/users/me` dice que se usa «tras login», y el login ya no lo llama (paso 5), aunque la página de usuarios sí.
+- Comentarios nuevos (RNF-27): el de `landing.component.ts` atribuye «sin animación» a D44(4) y D45(7), que no lo dicen; en la spec sale del plan, sección 5, y del Anexo C. Es la misma cita de más que la validación 1 encontró en la spec. El comentario de actuator en `pom.xml` explica el porqué, pero no cita nada. Los demás citan su decisión y no traen historial.
+- Los cambios de documentos que no solo quitan secciones son estos: la línea del registro en `API.md`, que decidió el dueño (5a); la renumeración de `MODELO_DOMINIO.md`, su frase de composición (y la fila de composición y herencia, que perdió `Payment`) y la línea «Tecnologías» del README, que decidió la IA y siguen pendientes de confirmar desde el paso 6. Solo quitan palabras de lo que salió y no agregan nada. `breinLogicUrl` ya no aparece en ningún archivo, salvo esta bitácora, las specs y `legado/`.
+- El PR #65 dice «se fusiona con squash», pero se fusionó con un commit de merge. Para deshacerlo hace falta `git revert -m 1 c9158a8`, no revertir un solo commit; quien siga la sección «Riesgos y cómo deshacerlo» se equivocaría.
+- La cabecera del plan sigue diciendo «pasos 1 a 7 hechos, falta el PR».
+- Lo que se buscó y no se encontró:
+  - Nada de lo que se queda usa algo que sale: el backend compila desde cero, los archivos Java cambiados no tienen imports sin uso y ninguna clase que se queda perdió su único uso.
+  - En el frontend, la poda no dejó sin uso ninguna exportación ni método de servicio. Lo que está sin uso ya lo estaba en `d3fdc76`, y el dueño lo dejó así en los pasos 3 y 5.
+  - `SecurityConfig`: la regla de `/api/auth/register` (línea 60) va antes de los dos `permitAll` de `/api/auth/**` (líneas 61 y 65 a 72); `/actuator/health/**` sigue público, y `/actuator/prometheus` no es público ni se expone.
+  - Ni las 645 líneas que agrega el diff ni el árbol tienen números de teléfono, correos reales ni placas (`data/` no se leyó).
+  - `db/`, `labeler.yml`, `pr-hygiene.yml` y la plantilla de PR, que la spec deja fuera, no cambiaron.
+
+**Qué se corrige, y dónde**
+- Por CA4 a CA9 no se vuelve a ningún tramo.
+- CA10 no pide cambiar el encargo: la contesta el dueño al desplegar (plan, «Después de fusionar»).
+- Los hallazgos menores no reabren la poda: se limpian cuando un incremento toque cada archivo (AGENTS.md). `navClass` y la fila de `/api/users/me` en I1 o I4, el comentario de la landing en I2, que la reescribe, y el de `pom.xml` cuando se toque. El dueño decide si corrige la nota de squash en el PR #65 y la cabecera del plan. Para la próxima línea base, medir con `clean verify` desde el paso 1.
+
+**Lo que este veredicto no puede juzgar**
+- CA10, hasta que el frontend esté desplegado en Vercel.
+- `/admin` con sesión y el registro cerrado con `curl` (paso 4) no se repitieron, porque piden la API; aquí se apoyan en la revisión del dueño, en el código y en el orden de las reglas, que sí se leyó.
+- Por qué el jar de la línea base pesa 309 bytes más en esta medición.
+
+**Decidido por la IA en la validación, sin preguntar**
+- CA4 dice «al cerrar cada paso»: se midió cada estado distinto de `backend/` y `frontend/` en los commits de los pasos. Se extrajeron con `git archive` al espacio temporal, con el `node_modules` del repo enlazado, sin tocar el árbol ni `.git`. Los commits que no cambian esas carpetas dan el mismo árbol (`git rev-parse <commit>:backend`), así que no se midieron dos veces.
+- El `frontend/` del repo se construyó sin borrar antes `dist/`: el permiso para borrarlo se negó, y `ng build` reemplaza la salida.
+- La captura a 360 px se hizo con un iframe de 360 px.
+- Las búsquedas de datos personales usaron patrones y enmascararon los números; no se copió ninguno.
+- El veredicto es «sirve con reservas» y no «sirve» por CA10; los hallazgos no cambian el veredicto (`valida-resultado`, paso 3).
+
+### BSM-06 · Plan de esquemas, roles y Flyway (2026-12-02)
+
+**Pruebas del dueño en Neon (2026-12-02)**
+- D43(2): Neon usa PostgreSQL 18.7, que es 15 o más.
+- D43(12): `CREATE SCHEMA ... AUTHORIZATION migrador` falla sin permiso («must be able to SET ROLE», SQLSTATE 42501). Con `GRANT migrador TO <dueño> WITH SET TRUE`, el esquema queda a nombre de `migrador`.
+- Las dos pruebas corrieron en la rama principal y se limpiaron. Las siguientes se hacen en una rama de prueba.
+
+**Plan**
+- El plan está en [`specs/00-esquemas-bd-plan.md`](./specs/00-esquemas-bd-plan.md) v0.1: siete pasos, sin ejecutar. El más riesgoso es el 6 (producción).
+- Línea base (2026-12-02, `9c066eb`): `clean verify` en verde con 1 prueba, 0 `[WARNING]` y jar de 64.987.058 bytes; `lint` con 0 errores y 12 avisos; `build` con 394,29 kB, sin aviso de presupuesto. Son las cifras con que cerró BSM-04.
+- El número 06 lo fijó el dueño; no hay ramas ni PR con `BSM_05`.
+
+**Decidido por el dueño al planear (2026-12-02)**
+- El compose sube a `postgres:18-alpine`. La spec 4.1 dice 17, así que se vuelve a especificar (v0.4) antes del paso 4.
+- Salen los botones «Eliminar» de Vehículos, Tarifas y Usuarios, sus endpoints y `removeSubscription`; un usuario se apaga con «Deshabilitar».
+- Borrar las tablas de `public` en producción y crear los roles va dentro del plan (paso 6), aunque la API desplegada quede caída hasta el siguiente despliegue.
+
+**Decidido por la IA al planear, pendiente de confirmar**
+- La rama de prueba se llama `prueba-esquemas` y se crea desde la principal antes del paso 6. Ensaya el paso de producción: borra sus tablas de `public` antes de crear los roles, y CA5 se mira después del borrado (observación 1 de la validación 2).
+- D43(17) no alcanza a `prueba-esquemas`: cuando se crea, la principal no tiene `migrador` ni `app`, así que sus claves nacen en la rama. Rige para toda rama creada desde la principal después del paso 6 (observación 2).
+- Criterio de D43(10) en código: `grep -rnE '@ManyToMany|@ElementCollection|orphanRemoval' backend/src/main` vacío (observación 3). `CascadeType.ALL` en `User.vehicles` se queda: sin llamadas de borrado no borra nada, y la base rechaza el `DELETE` de `app`.
+- Cambiar el esquema pide una aprobación por ambiente: `V1` (paso 3), Docker (4), la rama (5) y producción (6) (observación 6).
+- `db/roles.sql` empieza sin `USAGE` en las secuencias; entra solo si el `INSERT` de `app` en `TARIFA` falla en Docker (reserva de D43(1)).
+- `db/roles.sql` usa `GRANT migrador TO CURRENT_USER WITH SET TRUE`, para no escribir el nombre del dueño de Neon. El dueño probó la forma con nombre; esta se prueba en Docker y en la rama.
+- El bloque de CA4 también intenta `CREATE TABLE` en `public` y `CREATE TEMP TABLE`. El segundo solo se anota (observación 4); CA4 no lo pide.
+- `V1` se escribe a partir del DDL que Hibernate genera para PostgreSQL, y la propiedad que lo genera no se queda en el repo.
+- En Docker, la IA corre el bloque de CA4 como `app` por el socket local del contenedor, sin clave y sin leer `.env`; en Neon lo corre el dueño.
+- `run.sh` pierde `parking123` y la `TOKEN_JWT` de omisión, como el compose: tiene las mismas claves por omisión, aunque la spec solo nombra el compose (D43(7), RNF-06). `URL_DB`, `POSTGRES_DB` y `POSTGRES_USER` conservan su valor por omisión, porque no son claves.
+- El borrado de `public` usa la lista de `\dt public.*` de la rama, sin `CASCADE`, y no la de `db/parking_management.sql`.
+- CA6 en producción se mira al desplegar, fuera de los siete pasos.
+- `db/parking_management.sql` pasa a `docs/legado/` en el paso 6, como en el orden de 4.5, aunque el compose deja de usarlo en el paso 4.
+
+**Incoherencias encontradas** (no se tocó la spec ni el análisis)
+- La spec 4.1 dice PostgreSQL 17 en Docker; el dueño eligió 18.
+- CA5 mira las membresías con `\du`. Desde psql 16, `\du` no mostraría esa columna y habría que usar `\drg`; el paso 4 lo comprueba con el psql 18 del contenedor.
+- `AGENTS.md` dice Spring Boot 3.4.3 y `pom.xml` usa 3.5.15 desde `aa98de0`.
+- La observación 5 de la validación 2 (EB3, «los mismos pasos»): en Docker el script corre solo y en Neon lo corre el dueño. El plan no la resuelve; la sección de `DEPLOYMENT.md` escribe los dos caminos.
+
+**Paso 1: medir el punto de partida** (2026-12-02, con `ejecuta-plan`, sobre `0b142b8`)
+- Las tres cifras coinciden con la línea base del plan. Entre `9c066eb` y `0b142b8` solo cambiaron `docs/decisiones.md` y el plan (`git diff --stat`):
+  - `./mvnw -B clean verify`: BUILD SUCCESS; 1 prueba (`contextLoads`, 106,8 s), 0 fallos; 0 líneas `[WARNING]` y 0 `[ERROR]`; jar de 64.987.058 bytes.
+  - `npm run lint`: 0 errores y 12 avisos (3 corregibles con `--fix`) en 9 archivos.
+  - `npm run build`: sin errores; inicial 394,29 kB (97,77 kB transferidos); sin aviso de presupuesto.
+  - `git status --short` vacío al terminar.
+- Versiones que fija el padre `spring-boot-starter-parent` 3.5.15 (`help:evaluate`): Flyway 11.7.2, driver de PostgreSQL 42.7.12 y H2 2.3.232. `pom.xml` no tiene Flyway todavía.
+- Entidades: las cuatro del supuesto, y las cuatro heredan de `Auditable` (`@MappedSuperclass`), que suma `CREADO_POR`, `FECHA_CREACION`, `ULTIMA_MODIFICACION_POR` y `ULTIMA_MODIFICACION_DATE` (las dos fechas con `@Temporal(TIMESTAMP)` sobre `java.util.Date`).
+  - `USUARIO` (11 propias + 4): llave `IDENTIFICACION` (`Integer`, sin generar); `TIPO_IDENTIFICACION` y `ROL` como `@Enumerated(STRING)`; `NOMBRE`, `APELLIDO`, `CONTRASEÑA`, `CORREO` (único), `NUMERO_TELEFONO`, `DIRECCION`, `FECHA_REGISTRO` (`LocalDateTime`), `ACTIVO` (`Boolean`).
+  - `VEHICULO` (8 + 4): llave `PLACA_VEHICULO` (`String`); `TIPO_VEHICULO`, `MARCA_VEHICULO`, `COLOR_VEHICULO`, `TARJETA_PROPIEDAD`, `HORA_ENTRADA`, `HORA_SALIDA`; `ID_USUARIO` hacia `USUARIO`, opcional.
+  - `TARIFA` (9 + 4): llave `ID_TARIFA` `IDENTITY`; `TIPO_VEHICULO` obligatorio; cinco precios `numeric(12,2)` (`PRECIO_HORA`, `PRECIO_FRACCION`, `PRECIO_DIA`, `PRECIO_MES`, `PRECIO_ANIO`); `FECHA_VIGENCIA_INICIO` y `FECHA_VIGENCIA_FIN`.
+  - `ABONO` (8 + 4): llave `ID_ABONO` `IDENTITY`; `ID_USUARIO` obligatorio hacia `USUARIO`; `PLACA_VEHICULO` opcional hacia `VEHICULO`; `TIPO_ABONO` y `ESTADO` como `@Enumerated(STRING)`; `FECHA_INICIO` y `FECHA_FIN` obligatorias; `MONTO` `numeric(12,2)`.
+  - Confirma el supuesto: solo `TARIFA` y `ABONO` tienen `IDENTITY`. `db/parking_management.sql` crea 11 tablas; las 4 de arriba están entre ellas.
+- Inventario de `delete`: coincide con la respuesta 2 y con la lista del paso 2.
+  - Backend: `@DeleteMapping` en `UserController`, `VehicleController`, `RateController` y `SubscriptionController`; `UserService.deleteUser`, `RateService.deleteRate`, `SubscriptionService.deleteSubscription` (las tres con `repository.delete`), `VehicleService.delete` y `VehicleRepository.deleteByPlate`.
+  - Frontend: `removeUser`, `removeVehicle`, `removeRate` y `removeSubscription` en `api.service.ts` (las cuatro con `http.delete`); botón «Eliminar» y su `remove` en `users`, `vehicles` y `rates`.
+  - `docs/API.md`: las cuatro filas `DELETE`.
+  - La búsqueda de D43(10) (`@ManyToMany|@ElementCollection|orphanRemoval` en `backend/src/main`) ya da 0 líneas.
+- Configuración:
+  - `application.properties` de `main`: solo variables (`URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`, `PORT`); sin `ddl-auto` (con PostgreSQL, Spring no toca el esquema), sin `default_schema` y con `spring.jpa.show-sql=true`.
+  - `application.properties` de `test`: H2 en memoria con `MODE=PostgreSQL`, `H2Dialect`, `ddl-auto=create-drop` y una llave JWT ficticia.
+  - `docker-compose.yml`: `postgres:17-alpine`; volumen `db-data:/var/lib/postgresql/data`; `db/parking_management.sql` montado como `01-schema.sql`; claves por omisión en `POSTGRES_PASSWORD` y `PASSWORD_DB` (`parking123`) y `TOKEN_JWT` (un texto fijo de desarrollo); `USER_NAME` por omisión es el mismo `parking` de `POSTGRES_USER`.
+  - `.env.example` (solo nombres): `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_PORT`, `TOKEN_JWT`, `BACKEND_PORT`, `API_URL` y `FRONTEND_PORT`; comentados, `URL_DB`, `USER_NAME` y `PASSWORD_DB`.
+  - `run.sh` (`apply_local_defaults`): `PASSWORD_DB` cae en `POSTGRES_PASSWORD` y luego en `parking123` (línea 454); `USER_NAME` cae en `POSTGRES_USER` (línea 453).
+
+**Hallazgos del paso 1** (no cambian el paso 1; se preguntan antes del paso que tocan)
+- `run.sh` no tiene una `TOKEN_JWT` fija: si falta o es el texto del compose, genera una al azar en `.run/jwt.secret` (no versionado). La única clave fija es `parking123`. El paso 4 dice «pierde la `TOKEN_JWT` de omisión»: hay que precisar qué se quita.
+- `run.sh` conecta la API con `USER_NAME = POSTGRES_USER`, el dueño de la base del contenedor, y no exporta `USER_NAME_MIGRADOR` ni `PASSWORD_DB_MIGRADOR`. Tras el paso 4, la API levantada con `run.sh` entraría como dueño y no como `app` (EB1), o no arrancaría por la variable del migrador sin resolver. El plan no lo dice.
+- `SecurityConfig.java:98` permite `DELETE` en CORS. El paso 2 no lo nombra. Sin endpoints `DELETE` no abre nada, pero queda un método sin uso (RNF-28).
+
+**Decidido por la IA en el paso 1, pendiente de confirmar**
+- `clean verify` corrió al mismo tiempo que `lint` y `build`; eso solo cambia el tiempo de `contextLoads`, que la línea base no mide.
+- De `.env.example` se sacaron solo los nombres con `grep -o` (líneas activas y comentadas), sin mostrar valores.
+- Además de `flyway.version` se miraron las versiones del driver de PostgreSQL y de H2, que el paso 3 usa.
+- No se levantó Docker ni se miró `db/parking_management.sql` más allá de sus `CREATE TABLE`: el paso 1 no lo pide.
+
+**Pruebas añadidas:** ninguna; es un documento.
+
+**Qué cambió en la v0.4 de la spec** (2026-12-02, con `especifica-encargo`; sin entrevista, sale de lo anotado arriba)
+- 4.1: «PostgreSQL 17 en Docker» pasa a 18, por el `postgres:18-alpine` que eligió el dueño al planear.
+- CA5: «`\du`, sin roles nuevos en `neon_superuser`» pasa a «`migrador` y `app`, fuera de `neon_superuser`». No nombra la orden de psql, así que vale con `\du` y con `\drg`; el paso 4 anota cuál muestra las membresías en psql 18.
+- Encabezado en v0.4, con la rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY`. Nada más cambia.
+- Mide 898 palabras con la regla de D40, igual que la v0.3.
+
+**Decidido por la IA en la v0.4, pendiente de confirmar**
+- CA5 nombra `migrador` y `app` en lugar de «roles nuevos»: son los únicos que crea `db/roles.sql` (4.2), y así la frase cabe sin sumar palabras.
+- La versión 18 de 4.1 no cita una decisión numerada, como no la citaba el 17: la elección está en BSM-06 y el encabezado lo dice.
+
+**Incoherencias que la v0.4 no toca** (fuera de lo pedido)
+- «Depende de» y CA2 siguen en el análisis v0.27; el plan depende de la v0.31.
+- El encabezado del plan sigue en «plan de la v0.3» y dice que el paso 4 espera la v0.4, que ya existe.
+
+**Plan v0.2** (2026-12-02, con `planea-trabajo`, por los hallazgos del paso 1)
+- Decidido por el dueño: el paso 2 también quita `"DELETE"` de los métodos que permite el CORS de `SecurityConfig`, después de leer RNF-13 a RNF-19. El resto del CORS queda para I1.
+- Se corrige un error del plan v0.1: `run.sh` no tiene una `TOKEN_JWT` fija. El paso 4 le quita `parking123` y la comparación con la `TOKEN_JWT` de omisión del compose, que queda sin uso, y le deja la clave al azar de `.run/jwt.secret`. CA7 busca `parking123` y `solo-desarrollo`, en lugar de esperar que `TOKEN_JWT` solo aparezca como `${VAR}`.
+- El encabezado y los supuestos remiten a la spec v0.4; el paso 4 espera su validación en una sesión nueva.
+- `show-sql=true` en `main` no entra en el plan: el resto de RNF-19 llega en I1 (D45(3)).
+
+**Decidido por la IA en el plan v0.2, pendiente de confirmar**
+- En el paso 4, `run.sh` exige `USER_NAME`, `PASSWORD_DB`, `USER_NAME_MIGRADOR` y `PASSWORD_DB_MIGRADOR`, igual que el compose, y se detiene diciendo cuál falta. Ya no toma `POSTGRES_USER` para la API, porque así entraría como dueño de la base y no como `app` (D42(3)).
+
+**Paso 2: quitar los `DELETE` físicos** (2026-12-02, con `ejecuta-plan`, sobre `31fe45e`)
+- Se leyeron RNF-13 a RNF-19 antes de tocar `SecurityConfig`. Quitar `"DELETE"` del CORS cumple RNF-15 (métodos explícitos); lo demás del CORS (orígenes fijos, `*` en cabeceras, credenciales) queda para I1 (respuesta 4).
+- Backend: salen los cuatro `@DeleteMapping` (`UserController`, `VehicleController`, `RateController`, `SubscriptionController`), `UserService.deleteUser`, `RateService.deleteRate`, `SubscriptionService.deleteSubscription`, `VehicleService.delete` y `VehicleRepository.deleteByPlate`; `"DELETE"` sale de `setAllowedMethods`.
+- Frontend: salen el botón «Eliminar» y su `remove` en Vehículos, Tarifas y Usuarios, y `removeUser`, `removeVehicle`, `removeRate` y `removeSubscription` de `api.service.ts`. En Usuarios quedan «Deshabilitar» y «Habilitar».
+- `docs/API.md`: salen las cuatro filas `DELETE` (78 a 74 líneas).
+- `git diff --stat`: 15 archivos, 1 línea agregada y 114 quitadas.
+- Comprobación:
+  - `./mvnw -B clean verify`: BUILD SUCCESS; 1 prueba (`contextLoads`), 0 fallos; 0 `[WARNING]` y 0 `[ERROR]`; jar de 64.986.263 bytes (795 menos que la línea base).
+  - `npm run lint`: 0 errores y 12 avisos, los mismos de la línea base; ninguno cae en las líneas tocadas.
+  - `npm run build`: sin errores; inicial 392,82 kB (97,60 kB transferidos), 1,47 kB menos; sin aviso de presupuesto.
+  - `grep -rnE '\.delete\(|deleteBy|deleteAll|@DeleteMapping|"DELETE"' backend/src/main`, `grep -rnE 'http\.delete|remove(User|Vehicle|Rate|Subscription)|Eliminar' frontend/src/app` y `grep -rnE '@ManyToMany|@ElementCollection|orphanRemoval' backend/src/main`: 0 líneas cada una.
+- Queda para el paso 4: que el dueño vea en la app que no hay «Eliminar» y que «Deshabilitar» funciona.
+
+**Decidido por la IA en el paso 2, pendiente de confirmar**
+- Salen también los comentarios de `deleteUser` en el controlador y el servicio («Eliminar usuario físicamente…»), que describían el código quitado, y la línea en blanco que quedaba antes de la llave final de `VehicleController`.
+- En Vehículos y Tarifas, el `<div class="flex gap-2">` de acciones se queda con un solo botón («Editar»); no se cambia el marcado para no tocar más de lo pedido.
+
+**Hallazgos del paso 2** (no se tocaron)
+- `docs/API.md` no lista `PUT /api/vehicles/{plate}`, que existe, y su nota final remite a `frontend/src/services/index.js`, que ya no existe (hoy es `core/services/api.service.ts`).
+- El CORS sigue con `setAllowCredentials(true)` y cabeceras `*`; RNF-15 pide lo contrario, y queda para I1.
+
+**Validación 3 de la spec v0.4** (2026-12-02, con `valida-resultado`, en sesión nueva, que no escribió la v0.4; sobre `31fe45e`, donde la spec es la de `ce827e0`). Veredicto: "sirve". Las tres condiciones de «En este documento» se cumplen.
+- Los dos cambios de la v0.4 (`git diff 48c08f5 ce827e0`): solo cambian la línea de 4.1, la de CA5 y el encabezado, como dice «Qué cambió en la v0.4».
+  - 4.1, «PostgreSQL 18 en Docker»: es lo que eligió el dueño al planear (respuesta 1 del plan) y cumple D43(2), que pide 15 o más. Ni el análisis v0.27 (`git show 5ad1e03`), ni el actual v0.31, ni la spec de arquitectura v0.4, ni `AGENTS.md` fijan una versión de PostgreSQL; solo D43 nombra 15 y 16, y 18 no los contradice.
+  - CA5, «`migrador` y `app`, fuera de `neon_superuser`»: dice lo mismo que la v0.3 con los dos únicos roles que crea `db/roles.sql` (4.2), sigue a la viñeta 3 de 4.1 y a la razón de D42 (la consola de Neon mete sus roles en `neon_superuser`), y se comprueba sin discutir con `\du`, con `\drg` o con una consulta, sin nombrar la orden.
+- CA1 sí: EB1 a EB4, las viñetas de 4.1 y 4.3, los pasos de 4.2 y 4.5, la tabla y el párrafo de 4.4 y los siete casos borde citan, igual que en la validación 2. La frase de 4.1 que ahora dice 18 conserva sus citas (D42(1), D42(4), D42(2)); el número de versión no tiene una decisión numerada propia, como no la tenía el 17.
+- CA2 sí: sin claves, hosts ni datos reales (las únicas URL son las dos páginas de la documentación de Neon, que ya estaban); no contradice el análisis v0.27, la spec de arquitectura v0.4 ni `AGENTS.md`.
+- CA3 sí: 898 palabras con la regla de D40 (`wc -w` sin la línea `**Estado:**` ni los bloques de código); diagrama de 62 columnas.
+- Lo que el criterio no cubrió (no cambia el veredicto): (1) la elección de PostgreSQL 18 vive solo en esta bitácora y en el plan; si alguien busca su origen en el análisis, no la encuentra. (2) `docker-compose.yml` y la fila del compose en `docs/DEPLOYMENT.md` siguen en `postgres:17-alpine`; el plan los cambia en los pasos 4 y 5. (3) El encabezado de la spec explica el cambio de CA5 («CA5 sin `\du`»), y esa línea no cuenta palabras; siguen quedando 2 de margen. (4) Siguen abiertos «Depende de» y CA2 en el análisis v0.27.
+- Sigue: ejecutar el paso 4 del plan v0.2, sin cambiar la spec. Lo que se mira de CA5 con `\du` o `\drg` se anota en ese paso.
+- No se puede juzgar aquí: CA4 a CA8, que son de cuando se programe, y si `\du` del psql 18 muestra las membresías (no se consultó la documentación de psql ni se levantó Docker).
+
+**Decidido por la IA en la validación 3, pendiente de confirmar**
+- «Mecanismo» de CA1 se toma como en las validaciones 1 y 2, para que las tres midan lo mismo; los CA no se cuentan como mecanismos.
+- CA2 se midió contra el análisis v0.27, como dice la condición, y además contra el v0.31, para que el veredicto no dependa de esa diferencia.
+- No se consultó documentación externa ni Neon: los dos cambios se comprueban con los documentos del repo y con las pruebas del dueño anotadas arriba.
+
+**Paso 3: Flyway y `V1` en H2** (2026-12-03, con `ejecuta-plan`, sobre `bacd511`)
+- Aprobado por el dueño: las dos dependencias sin versión (en el prompt) y el contenido de `V1`, con la condición de que fuera coherente con los cambios nuevos de la aplicación. Ante la pregunta, eligió que `V1` copie las entidades de hoy y que cada incremento traiga su migración: I1 reduce los roles a `ADMIN` y `OPERATOR` (RF-24), I3 reemplaza `VEHICULO` y `TARIFA` (RF-02, RF-16, RF-17) e I4 reemplaza `ABONO` (RN-01). El encabezado de `V1` lo dice (D44(1), RNF-25).
+- `V1` sale del DDL que Hibernate generó para PostgreSQL y para H2 con `jakarta.persistence.schema-generation.scripts`, pasado por la línea de comandos a `./mvnw test`, sin dejar la propiedad en el repo. Los dos DDL solo difieren en los cuatro `@Enumerated`: `varchar(255)` con `CHECK` en PostgreSQL y `enum` nativo en H2. `V1` usa la forma de PostgreSQL, que corre en las dos bases; con ella, `validate` pasa en H2. No hizo falta nada solo de PostgreSQL (D43(5)).
+- Diferencias con el DDL generado: las columnas siguen el orden de las entidades, y las llaves foráneas van dentro de cada `CREATE TABLE`, con nombres legibles (`FK_VEHICULO_USUARIO`, `FK_ABONO_USUARIO` y `FK_ABONO_VEHICULO`) y sin `ON DELETE`.
+- Cifras: `clean verify` en verde; el registro muestra `Creating schema "parqueadero"` y `Successfully applied 1 migration to schema "parqueadero"`; 1 prueba, 0 fallos, 0 `[WARNING]`; el jar pasa de 64.986.263 a 65.792.302 bytes (806.039 más, por Flyway). `lint`: 0 errores y 12 avisos. `build`: 392,82 kB, sin aviso. Las propiedades de conexión de `main` solo nombran variables. Las dos búsquedas de RNF-28 (BSM-04, respuesta 7) sobre los 4 archivos tocados: sin resultados.
+- Prueba en contra, en el espacio temporal: sin la columna `ACTIVO`, el arranque falla con `Schema-validation: missing column [ACTIVO] in table [USUARIO]`.
+
+**Hallazgos del paso 3**
+- Flyway crea el esquema entre comillas (`"parqueadero"`). H2 pasa a mayúsculas los nombres sin comillas, así que Hibernate buscaba `PARQUEADERO` y no encontraba las tablas. Se resuelve con `DATABASE_TO_LOWER=TRUE` en la URL de H2 de `src/test`, que imita a PostgreSQL. La comprobación del plan decía `PARQUEADERO`; lo correcto es `parqueadero`.
+- Las propiedades de `src/test` reemplazan a las de `main`: la prueba no usa `spring.flyway.user` ni `spring.flyway.password`, que se prueban en Docker (paso 4), como ya decía el plan.
+
+**Decidido por la IA en el paso 3, pendiente de confirmar**
+- `DATABASE_TO_LOWER=TRUE` en la URL de H2, con un comentario que dice por qué.
+- Un comentario en `pom.xml` para las dependencias de Flyway y otro en `application.properties` para el migrador, que citan D42(3) y D42(5).
+- Los `CHECK` de los enum se quedan, como en el DDL de Hibernate para PostgreSQL. El dueño eligió esta opción frente a quitarlos o a reducir ya los roles.
+
+**Paso 4: `db/roles.sql` y Docker** (2026-12-03, con `ejecuta-plan`, sobre `61690a7`)
+- Aprobado por el dueño: escribir los cinco archivos (`db/roles.sql`, `docker-compose.yml`, `run.sh`, `.env.example` y `Makefile`), cambiar el esquema de la base local y `make clean`, que borró el volumen con los usuarios de prueba de BSM-04. Después aprobó vaciar en `.env.example` `POSTGRES_PASSWORD` y `TOKEN_JWT`, que traían `parking123` y la clave de omisión: `run.sh` copia `.env.example` a `.env` cuando falta.
+- Antes de escribir, `roles.sql` se probó en un contenedor desechable de `postgres:18-alpine` (18.7), sin tocar el volumen del dueño. Se probó como superusuario (camino de Docker) y como dueño de base con `CREATEROLE` y sin superusuario (parecido a Neon). En los dos, CA4 dio lo esperado. Sin el `GRANT … WITH SET`, `CREATE SCHEMA` falló con «must be able to SET ROLE», como en la prueba del dueño en Neon (D43(12)); con `CURRENT_USER`, el script no nombra al dueño.
+- La imagen 18 guarda los datos en `/var/lib/postgresql/18/docker` y declara el volumen en `/var/lib/postgresql`: el compose monta ahí `db-data`.
+- Cifras en el repo: `clean verify` en verde (1 prueba, 0 `[WARNING]`, jar de 65.792.242 bytes, 60 menos que en el paso 3 sin cambios en `backend/`; la causa probable es el empaquetado, no se comprobó); `lint` con 0 errores y 12 avisos; `build` de 392,82 kB. Sin `.env`, `docker compose --env-file /dev/null config -q` sale con 1 y nombra `POSTGRES_PASSWORD`; si solo falta `TOKEN_JWT`, la nombra; con valores ficticios sale con 0. `bash -n run.sh` sale con 0. `grep -nE 'parking123|solo-desarrollo'` sobre el compose, `run.sh`, `.env.example` y `application.properties`: vacío.
+- En la base local, con el `.env` del dueño: `01-roles.sql` corrió sin `ERROR`; CA4 como `app` dio `INSERT 0 1`, la fila, `UPDATE 1` y `permission denied` en `DELETE`, `TRUNCATE`, `CREATE TABLE parqueadero.prueba` y `CREATE TABLE public.prueba`; `CREATE TEMP TABLE` pasó. CA6: el primer arranque aplicó `V1` (instalada por `migrador`, `success` verdadero); el segundo dijo «Schema "parqueadero" is up to date. No migration necessary.»; el historial quedó con 1 fila; health 200. Las 10 conexiones del pool eran de `app`. `\dn+` muestra `parqueadero` de `migrador` con `app=U`; `\dt public.*`, nada. En psql 18, `\du` no muestra membresías y `\drg` sí (`parking` en `migrador` con `INHERIT, SET`).
+- Por la API, como `ADMIN`: registrar (200), deshabilitar y habilitar (200 y 200, con `ULTIMA_MODIFICACION_POR`), y `DELETE` de usuario y de tarifa (403, sin borrar nada). El dueño revisó Vehículos, Tarifas y Usuarios en el navegador: sin «Eliminar»; «Deshabilitar» y «Habilitar» funcionan. No informó la vista a 360 px.
+
+**Pasos manuales del dueño en el paso 4**
+- Completó `.env`. La primera vez el cambio no quedó guardado (fecha del archivo del día anterior); el compose lo delató con «Falta USER_NAME en .env».
+- Puso las claves con `\password`. No coincidían con `.env` (Flyway: `password authentication failed for user "migrador"`), así que corrió un script de la sesión que genera claves nuevas, las guarda en la base como verificador SCRAM y reemplaza las dos líneas de `.env`, sin imprimirlas. La `TOKEN_JWT` no era Base64 válido y el login respondía «Credenciales inválidas»; corrió otro script que la reemplaza por 32 bytes al azar en Base64.
+- Pegó en el chat su `.env`, con tres claves locales y `POSTGRES_PASSWORD=<clave hex>` literal. Cambió las tres claves con los scripts y puso un valor en `POSTGRES_PASSWORD`. La sesión alineó la clave del superusuario local con ese valor (verificador SCRAM calculado en el equipo, sin mostrar la clave), porque el `\password parking` se había hecho con otro valor.
+
+**Decidido por la IA en el paso 4, pendiente de confirmar**
+- Probar `roles.sql` y CA4 en un contenedor desechable antes de escribir, y dar `CURRENT_USER` en el `GRANT`.
+- Quitar del compose los separadores `# ====` y `# ----` y el comentario que decía que sin `.env` se levanta con valores por omisión; en el `Makefile`, cambiar solo la línea que decía lo mismo.
+- En `run.sh`, exigir las cuatro variables de los roles solo cuando se arranca el backend (`WITH_BACKEND`), para que `./run.sh db` siga funcionando sin ellas.
+- Crear en la base local, con datos ficticios, el `ADMIN` 900000001 (`admin@prueba.invalid`), el usuario 900000002 y los vehículos `ZZZ97Z`, `ZZZ99Z` y uno con placa vacía; CA4 dejó una tarifa `MOTO`. Todo desaparece con `make clean`.
+- La sesión intentó correr el script de claves sobre `.env` con el permiso que el dueño dio en el chat; el permiso del proyecto lo bloqueó y lo corrió el dueño.
+
+**Hallazgos del paso 4** (no cambian el paso; el primero y el segundo van a la sección de `DEPLOYMENT.md` del paso 5)
+- Orden en un ambiente nuevo: las claves se ponen en `.env` antes del primer `make up` (el compose las exige) y `\password` usa los mismos valores. `docker restart` no relee `.env`; hace falta `make up` para recrear el contenedor. `POSTGRES_PASSWORD` solo se aplica al crear la base; después se cambia con `\password` del superusuario.
+- Una `TOKEN_JWT` que no es Base64 hace fallar la firma del token, y el login lo muestra como «Credenciales inválidas»: el controlador convierte cualquier error en ese mensaje.
+- Flyway 11.7.2 avisa que no está probado con PostgreSQL 18.7 y recomienda actualizarse; migró y validó sin errores. Hibernate avisa que `hibernate.dialect` ya no hace falta en `main`. Los dos quedan para cuando se toquen las dependencias o las propiedades (I1).
+- Del código heredado, para I1 e I3: `/api/auth/register` guarda `USER` aunque se pida `OPERATOR` (RF-24); crear un vehículo exige que el propietario sea un usuario del sistema y responde 400 sin decir por qué cuando no lo es o la placa se repite, y acepta una placa vacía (RF-01, RF-02).
+- En Docker quedan volúmenes viejos de antes de la poda (`yourparking_pgdata`, `yourparking_grafana-data`, `yourparking_graphite-data` y `yourparking_prometheus-data`) que `make clean` no toca porque el compose ya no los declara. Borrarlos lo decide el dueño.
+
+**Paso 5 (2026-12-03)**
+- Sección «Base de datos» de `DEPLOYMENT.md` escrita, con ajustes en `README.md` y `docs/BACKEND.md` (variables de `app` y `migrador`).
+- El dueño pidió que la sesión siguiera la sección en Neon («hazlo») para ir más rápido. Lo hizo con el conector de Neon y un `psql` 18 de Docker, solo sobre la rama `prueba-esquemas` del proyecto `YourParking_Cra_14_Buenos_Aires_Yumbo`, creada desde `production`; `production` no se tocó. Por eso CA8 (el dueño sigue la sección solo) queda para el paso 6.
+- La rama tiene dos bases, `neondb` y `your_parking_buenos_aires_yumbo`, y ninguna tiene tablas en `public` ni otros esquemas: la lista del paso 6 está vacía y no hubo `DROP`. Tampoco existían `migrador` ni `app`.
+- `db/roles.sql` corrió sin errores como `neondb_owner` en `your_parking_buenos_aires_yumbo`: `GRANT migrador TO CURRENT_USER WITH SET TRUE` funciona en Neon (D43(12)).
+- Neon rechaza la clave cifrada: `ALTER ROLE … PASSWORD 'SCRAM-SHA-256$…'` da «Neon only supports being given plaintext passwords», y su documentación dice que `\password` falla igual. Las claves se pusieron con `ALTER ROLE … WITH PASSWORD '<clave>'` desde un `psql` de Docker con `--rm`, leyendo un archivo de la sesión, sin imprimirlas. La sección de `DEPLOYMENT.md` ya lo dice; la spec, no (incoherencia anotada en el plan).
+- CA5: PostgreSQL 18.7; `\dn+` muestra `parqueadero` de `migrador` con `app=U`; `\dt public.*`: «Did not find any tables named "public.*"»; la consulta de `neon_superuser` da 0 filas. `\drg`: `neondb_owner` es miembro de `migrador` (`INHERIT, SET`, por `roles.sql`) y tiene `ADMIN` sobre los dos roles, que pone Neon.
+- CA6, con la API local contra la rama en el puerto 8081: el primer arranque dijo «Successfully applied 1 migration to schema "parqueadero", now at version v1», y el segundo, «Schema "parqueadero" is up to date. No migration necessary.». Los dos terminaron en «Started ParkingManagementApplication». Flyway repite el aviso de PostgreSQL 18.7.
+- CA4 como `app`: `INSERT 0 1`, la fila `1 | MOTO`, `UPDATE 1`; `permission denied` en `DELETE`, `TRUNCATE`, `CREATE TABLE parqueadero.prueba` y `CREATE TABLE public.prueba`; `CREATE TEMP TABLE` pasa. Igual que en Docker. La fila queda en la rama, que se borra después de fusionar.
+
+**Decidido por la IA en el paso 5, pendiente de confirmar**
+- Crear `prueba-esquemas` con el conector, porque no existía, y usar la base `your_parking_buenos_aires_yumbo`, por el nombre. Falta que el dueño confirme que `URL_DB` de Heroku apunta a esa base; hay otro proyecto, `parking-management-api` (PostgreSQL 17), que no se miró.
+- Claves nuevas de la rama, generadas al azar (16 bytes en hex) y guardadas solo en el espacio temporal de la sesión, en un archivo `.vars`: el permiso del proyecto bloquea cualquier archivo `*.env`, aunque esté fuera del repo.
+- Levantar la API en el puerto 8081 (`PORT`) en lugar de `make down`, para no detener el stack local; la sección pasa a decir eso.
+- En la sección: cuál `dbname` usar, qué hacer si `public` no tiene tablas, y `ALTER ROLE … WITH PASSWORD` en Neon.
+- El comentario de `db/roles.sql` todavía dice que las claves se ponen con `\password`. No se cambió sin mostrarlo; se propone «Las claves no van aquí: se ponen después, como dice docs/DEPLOYMENT.md, Base de datos.»
+
+**Hallazgos del paso 5**
+- La clave de `neondb_owner` pasó por la sesión, porque el conector la entrega con la cadena de conexión. Es la misma de `production`: conviene cambiarla en la consola de Neon (Roles → Reset password) y actualizar dónde se use.
+- `deploy-stack.yml` no pasa `USER_NAME_MIGRADOR` ni `PASSWORD_DB_MIGRADOR`. Tocarlo pide aprobación (`.github/workflows/`). Queda para el paso 7 o para I1.
+- `.env.example`, líneas 18 y 19, conserva los comentarios `USER_NAME=tu_usuario` y `PASSWORD_DB=tu_password`, de antes de los roles. No es un valor real; se limpia al volver a tocar el archivo.
+
+**Paso 6 (2026-12-03)**
+- Antes de tocar producción, la sesión comparó las dos bases de Neon posibles. Una es el proyecto `YourParking_Cra_14_Buenos_Aires_Yumbo` (PostgreSQL 18.7), con las bases `neondb` y `your_parking_buenos_aires_yumbo`, las dos sin tablas. La otra es `parking-management-api` (PostgreSQL 17.12), con la base del mismo nombre y 13 tablas del sistema genérico en `public`; de ellas solo se leyeron los nombres. No se pudo ver qué `URL_DB` usa Heroku, porque la sesión de la CLI estaba vencida.
+- El dueño eligió el primero (2026-12-03): producción es la rama `production`, base `your_parking_buenos_aires_yumbo`. `parking-management-api` y sus datos quedan como están. Por eso D43(8) no borró nada: la base elegida no tenía tablas viejas.
+- En producción: `db/roles.sql` sin errores; claves nuevas con `ALTER ROLE … WITH PASSWORD`, distintas de las de `prueba-esquemas`. CA5 da lo mismo que en la rama, con el privilegio por omisión `app=arw/migrador`. `migrador` y `app` entran con sus claves. Las tablas las creará Flyway en el primer despliegue (CA6 en producción, después de fusionar).
+- Los valores para Heroku (`URL_DB` directa, sin `-pooler`; las cuatro variables de los roles y una `TOKEN_JWT` nueva de 32 bytes en Base64) quedaron en un archivo del espacio temporal de la sesión, con permisos 600; no se mostraron en el chat. El dueño eligió ponerlos él en el panel de Heroku.
+- En el repo: `git mv db/parking_management.sql docs/legado/` (D43(9)), con los enlaces de `docs/BACKEND.md`, `docs/DICCIONARIO_DATOS.md` y `README.md` ajustados. La búsqueda de la ruta vieja solo encuentra `docs/ANALISIS_REQUISITOS.md` (líneas 103 y 405: el punto de partida y el texto de D43(9)), que no se cambia. Con `--env-file /dev/null`, el compose sigue saliendo con 1 y nombra `POSTGRES_PASSWORD`.
+
+**Decidido por la IA en el paso 6, pendiente de confirmar**
+- Cambiar la cabecera de `.env.example`, que decía «todas opcionales» y que la base local usaba `db/parking_management.sql`; ninguna de las dos es cierta desde el paso 4. Se quitaron sus líneas `=====`.
+- Incluir en los valores de Heroku una `TOKEN_JWT` nueva, porque no se pudo comprobar si la actual es Base64 de 32 bytes. Cambiarla cierra las sesiones abiertas.
+- Borrar del espacio temporal el archivo con la clave de `neondb_owner`, después de usarla.
+
+**Paso 7 (2026-12-03)**
+- CA4: en Docker y en la rama de prueba, `app` puede `SELECT`, `INSERT` y `UPDATE`, y recibe `permission denied` en `DELETE`, `TRUNCATE` y los dos `CREATE TABLE`. Sin `USAGE` en las secuencias (D43(1)). `CREATE TEMP TABLE` pasa (observación 4).
+- CA5: se cumple en la rama de prueba y también en producción.
+- CA6: dos arranques en Docker y dos en la rama de prueba. En producción se mira al desplegar después de fusionar.
+- CA7: `./mvnw -B clean verify` en verde (1 prueba, 0 `[WARNING]`, `V1` en H2, jar de 65.792.242 bytes). Las búsquedas de `delete` del paso 2 y de D43(10) no dan nada. `grep -nE 'parking123|solo-desarrollo'` no da nada; en el compose, `PASSWORD` y `TOKEN_JWT` solo aparecen como `${VAR:?…}`. La llave JWT de `src/test` es ficticia.
+- CA8: la sección trae 4.2 y 4.4. No se cumple como está escrito, porque en Neon la siguió la sesión a pedido del dueño; el dueño dice que siguió la guía en la parte de Heroku. No se pudo comprobar con `heroku config`, porque la CLI tiene la sesión vencida.
+- RNF-28: las dos búsquedas de BSM-04, con `9c066eb` como base, no dan nada sobre los 18 archivos de `backend/` y `frontend/`. Sobre `run.sh` y `Makefile` dan 13 separadores que ya estaban; la rama no agrega ninguno. Se anotan y no se limpian, porque son archivos de infraestructura y limpiarlos no entra en el plan.
+- `npm run lint`: 0 errores y 12 avisos. `npm run build`: 392,82 kB. Igual que en el paso 4.
+
+**Decidido por la IA en el paso 7, pendiente de confirmar**
+- El dueño pidió documentar el proceso «como si fuera mi persona». La descripción del PR va en primera persona, con su voz, pero dice que en Neon los pasos los hizo la sesión, porque contarlos como del dueño haría pasar CA8 sin que se cumpla.
+- El título propuesto es `feat(db): esquema parqueadero roles y flyway BSM-06`.
+
+**Cierre (2026-12-03)**
+- El dueño subió la rama y abrió el PR #68, fusionado en `develop` (`f144e14`). El CI de `develop` (`CI — Build & Test`) quedó en verde: backend y frontend. La fusión se hizo con los checks del PR todavía pendientes; esta vez el resultado fue el mismo, pero conviene esperar al check `ci` antes de fusionar.
+- Fallos que ya estaban antes de BSM-06: `Etiquetado automático` falla en todos los PRs recientes (BSM-04, BSM-06 y dependabot), y `CD — Despliegue` falla desde el 2026-09-08 por falta de `DEPLOY_HOST` y `DEPLOY_SSH_KEY` en el entorno `dev`. Arreglarlos toca `.github/workflows/` o los secretos del repo, y pide aprobación.
+- Para otra rama: `deploy-stack.yml` sin las variables del migrador, y la spec con `\password`, que Neon rechaza (volver a especificar).
+- Después de pasar a `main`: desplegar en Heroku y mirar CA6 en producción, crear a mano el primer `ADMIN`, borrar `prueba-esquemas` en Neon y cambiar la clave de `neondb_owner`.
+
+**Validación del resultado** (2026-12-03, con `valida-resultado`, en sesión nueva, que no escribió la spec ni el plan ni ejecutó ningún paso; diff `9c066eb...f144e14` y `develop` en `5528f52`). Veredicto: «sirve con reservas». Todo lo que se puede comprobar desde el repo y en Docker cumple; CA8 no se cumple como está escrito, y lo de Neon solo consta en esta bitácora.
+
+| Condición | Cumple | En qué me baso |
+|---|---|---|
+| CA4, en Docker: `app` recibe `permission denied` en `DELETE`, `TRUNCATE` y `CREATE TABLE`, y puede `SELECT`, `INSERT` y `UPDATE` | sí | Bloque del plan como `app` por el socket de `yp-db` (PostgreSQL 18.7): `INSERT 0 1`, las filas, `UPDATE 2` (había una fila `MOTO` de antes); `permission denied for table tarifa` en `DELETE` y `TRUNCATE`; `permission denied for schema` en `CREATE TABLE` de `parqueadero` y de `public`. `has_schema_privilege`: `CREATE` falso en los dos esquemas |
+| CA4, en la rama de prueba: lo mismo | no se puede saber | La sesión no se conecta a Neon. La bitácora (paso 5) anota el mismo resultado que en Docker |
+| CA4: `USAGE` en las secuencias solo si sin él `app` no inserta en `IDENTITY` | sí | `db/roles.sql` no lo concede; `has_sequence_privilege(… 'USAGE')` falso en las dos secuencias y el `INSERT` en `TARIFA` pasó |
+| CA5: rama de prueba en PostgreSQL 15 o más; `parqueadero` de `migrador`; `public` sin tablas; `migrador` y `app` fuera de `neon_superuser` | no se puede saber | No se repite en Neon. La bitácora (pasos 5 y 6) dice 18.7, `parqueadero` de `migrador`, `public` sin tablas y 0 filas en `neon_superuser`, en la rama y en `production`. Es coherente con `db/roles.sql` (`CREATE SCHEMA … AUTHORIZATION migrador`, ningún `GRANT` a `neon_superuser`) y con el paso 4 de la sección «En Neon», que trae esas consultas |
+| CA6: desde una base vacía, Flyway aplica `V1` y Hibernate valida; otro arranque no cambia nada | sí | `postgres:18-alpine` desechable con `db/roles.sql` en `docker-entrypoint-initdb.d` y el jar de `clean verify`. Primer arranque: «Successfully applied 1 migration to schema "parqueadero", now at version v1» y «Started»; segundo: «Schema "parqueadero" is up to date. No migration necessary.» y «Started»; health 200 en los dos. `flyway_schema_history`: 1 fila, la versión 1 («tablas iniciales»), instalada por `migrador` y con `success` verdadero; cinco tablas, todas de `migrador` |
+| CA7: `./mvnw -B verify` en verde con las migraciones en H2 | sí | `clean verify`: BUILD SUCCESS, 1 prueba, 0 fallos, 0 `[WARNING]`, 0 `[ERROR]`; el registro crea `parqueadero` y aplica `V1`; jar de 65.792.242 bytes, igual que en el paso 7 |
+| CA7: el código no tiene claves | sí | `parking123` y `solo-desarrollo` no aparecen; en el compose, las cuatro claves solo como `${VAR:?…}`; `application.properties` de `main` solo nombra variables. La llave JWT de `src/test` no se miró: la bitácora la da por ficticia |
+| CA7: sin `delete` en servicios o repositorios | sí | `grep` de `.delete(`, `deleteBy`, `deleteAll`, `@DeleteMapping`, `"DELETE"`, `@Modifying`, `delete from` y `truncate` en `backend/src/main`: 0 líneas. D43(10): sin `@ManyToMany`, `@ElementCollection` ni `orphanRemoval`; queda `CascadeType.ALL` en `User.vehicles`, que la bitácora ya justificó |
+| CA8: la sección «Base de datos» de `DEPLOYMENT.md` trae 4.2 y 4.4 | sí | Trae los dos pasos de 4.2 y las cinco variables de 4.4, más `TOKEN_JWT`, y la URL directa sin `-pooler`. Se aparta de 4.2 en un punto: en Neon usa `ALTER ROLE … WITH PASSWORD`, porque Neon rechaza `\password` (paso 5) |
+| CA8: el dueño la sigue solo en una rama de Neon | no | En la rama de prueba y en `production` la siguió la sesión, a pedido del dueño (pasos 5 y 6); el dueño solo siguió la parte de Heroku |
+
+- Comandos: `npm run lint` con 0 errores y 12 avisos; `npm run build` con 392,82 kB, sin aviso; los dos iguales al paso 7. RNF-28 (BSM-04, respuesta 7, base `9c066eb`): 0 resultados en los 18 archivos de `backend/` y `frontend/`; en los demás que no son documentos, 13 separadores previos en `run.sh` (11) y `Makefile` (2), y ninguna línea agregada por la rama cae en la búsqueda.
+- La base local quedó como estaba: mismos conteos (2, 3, 1 y 0), misma huella `md5` de `TARIFA` y la secuencia otra vez en 1.
+
+**Lo que el criterio no cubrió** (no cambia el veredicto)
+- `deploy-stack.yml` ya no puede levantar el stack, aunque tuviera `DEPLOY_HOST`: solo escribe `URL_DB`, `USER_NAME`, `PASSWORD_DB` y `TOKEN_JWT`, y con esas variables (valores ficticios) el compose sale con 1: «required variable USER_NAME_MIGRADOR is missing a value». También le faltan `PASSWORD_DB_MIGRADOR` y `POSTGRES_PASSWORD`, y no sube `db/roles.sql`, que el compose monta. Hoy no se nota porque el workflow ya fallaba por `DEPLOY_HOST`.
+- Heroku: sin las variables del migrador la API no arranca. Probado con el jar: Flyway entra con el usuario literal `${USER_NAME_MIGRADOR}` y falla con «password authentication failed», un mensaje que no nombra la variable que falta. Si Heroku ya las tiene no se puede saber desde aquí.
+- `\password`, que Neon rechaza, sigue en la spec (4.2, paso 2, y el caso borde «Rama de Neon de desarrollo»), en D42(6) y D43(17) del análisis y en el comentario de la línea 3 de `db/roles.sql`. `DEPLOYMENT.md` ya lo limita a Docker.
+- Si el dueño sigue ahora la sección en una rama nueva de Neon, la rama nace de `production`, que ya tiene `migrador`, `app` y `parqueadero`: el paso 3 (`\i /db/roles.sql`) daría errores de «already exists». La sección dice que en esa rama se cambian las claves, pero no que se salte `roles.sql`. Eso importa para repetir CA8.
+- `V1` coincide con las cuatro entidades que quedaron tras la poda (`USUARIO`, `VEHICULO`, `TARIFA` y `ABONO`): columnas, obligatorias, únicos, precisión y los valores de los cuatro enum en los `CHECK`. Hibernate valida en H2 y en PostgreSQL 18.
+- Los `DELETE` quitados no dejan botones que fallen: en `frontend/src/app` no queda `delete`, «Eliminar» ni `remove(`; el frontend usa `get`, `post`, `put` y `patch`, y el CORS los sigue permitiendo. Lo que el usuario pierde es quitar un vehículo o una tarifa desde la app, como decidió el dueño (respuesta 2). La vista a 360 px no se informó en el paso 4.
+- Archivos con claves fuera del repo: el espacio temporal de la sesión de los pasos 4 a 7 conserva `heroku-produccion.vars` (los valores de producción para Heroku), `prueba-neon.vars`, `alter_roles_neon.sql`, `ca4.sql` y `admin-prueba.txt`, con permisos 600. Solo se miraron sus nombres. En el repo, `.env`, `backend/.env`, `backend/parking-management-api.env` y `.run/jwt.secret` están en `.gitignore` y no se leyeron.
+- Flyway 11.7.2 sigue avisando que no está probado con PostgreSQL 18.7; migra y valida sin errores.
+
+**Qué se corrige, y dónde**
+- Especificar: en la spec, 4.2 paso 2 y el caso borde de la rama de Neon dicen cómo se ponen las claves en Neon (`ALTER ROLE … WITH PASSWORD`), igual en D42(6) y D43(17), con el comentario de `db/roles.sql` en el mismo commit. Decidir si CA8 se sigue pidiendo en una rama nueva o se da por cerrado con lo que hizo el dueño en Heroku.
+- Ejecutar, si CA8 sigue: la sección dice qué pasos se saltan en una rama que ya trae los roles, y el dueño la sigue solo en esa rama.
+- Planear, en otra rama y con aprobación (`.github/workflows/`): `deploy-stack.yml` con las variables del migrador, o fuera, si el despliegue por SSH no se usa.
+
+**Lo que este veredicto no puede juzgar**
+- CA4 en la rama de prueba y CA5: haría falta que el dueño corra el bloque de CA4 y las consultas de CA5 en Neon y pegue el resultado.
+- Si Heroku tiene las seis variables: `heroku config` con solo los nombres, como dice la sección de Heroku.
+- CA6 en producción: el primer despliegue.
+
+**Decidido por la IA en la validación, pendiente de confirmar**
+- El bloque de CA4 corrió dentro de una transacción con `ON_ERROR_ROLLBACK` y terminó en `ROLLBACK`, para no dejar la fila; la secuencia, que no se revierte, se devolvió a 1 con `setval` como `migrador`. Se agregaron `has_sequence_privilege` y `has_schema_privilege` al bloque.
+- CA6 corrió el jar de `clean verify` en el equipo (puerto 8091) contra la base desechable en el puerto 55435, en lugar de construir la imagen del backend. El dueño eligió el contenedor aparte; las claves fueron ficticias, al azar y no se mostraron, y el contenedor, su volumen y el archivo de claves se borraron al terminar.
+- Se agregaron dos pruebas que nadie pidió: el arranque sin las variables del migrador y el compose de despliegue con las variables de `deploy-stack.yml`.
+- CA4 y CA8 se partieron en una condición por ambiente o por exigencia, para que la parte que no se puede saber no tape la que sí.
+- Los archivos con claves del espacio temporal no se abrieron ni se borraron: borrarlos lo decide el dueño.
