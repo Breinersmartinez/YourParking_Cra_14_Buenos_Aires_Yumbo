@@ -757,3 +757,48 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Fallos que ya estaban antes de BSM-06: `Etiquetado automático` falla en todos los PRs recientes (BSM-04, BSM-06 y dependabot), y `CD — Despliegue` falla desde el 2026-09-08 por falta de `DEPLOY_HOST` y `DEPLOY_SSH_KEY` en el entorno `dev`. Arreglarlos toca `.github/workflows/` o los secretos del repo, y pide aprobación.
 - Para otra rama: `deploy-stack.yml` sin las variables del migrador, y la spec con `\password`, que Neon rechaza (volver a especificar).
 - Después de pasar a `main`: desplegar en Heroku y mirar CA6 en producción, crear a mano el primer `ADMIN`, borrar `prueba-esquemas` en Neon y cambiar la clave de `neondb_owner`.
+
+**Validación del resultado** (2026-12-03, con `valida-resultado`, en sesión nueva, que no escribió la spec ni el plan ni ejecutó ningún paso; diff `9c066eb...f144e14` y `develop` en `5528f52`). Veredicto: «sirve con reservas». Todo lo que se puede comprobar desde el repo y en Docker cumple; CA8 no se cumple como está escrito, y lo de Neon solo consta en esta bitácora.
+
+| Condición | Cumple | En qué me baso |
+|---|---|---|
+| CA4, en Docker: `app` recibe `permission denied` en `DELETE`, `TRUNCATE` y `CREATE TABLE`, y puede `SELECT`, `INSERT` y `UPDATE` | sí | Bloque del plan como `app` por el socket de `yp-db` (PostgreSQL 18.7): `INSERT 0 1`, las filas, `UPDATE 2` (había una fila `MOTO` de antes); `permission denied for table tarifa` en `DELETE` y `TRUNCATE`; `permission denied for schema` en `CREATE TABLE` de `parqueadero` y de `public`. `has_schema_privilege`: `CREATE` falso en los dos esquemas |
+| CA4, en la rama de prueba: lo mismo | no se puede saber | La sesión no se conecta a Neon. La bitácora (paso 5) anota el mismo resultado que en Docker |
+| CA4: `USAGE` en las secuencias solo si sin él `app` no inserta en `IDENTITY` | sí | `db/roles.sql` no lo concede; `has_sequence_privilege(… 'USAGE')` falso en las dos secuencias y el `INSERT` en `TARIFA` pasó |
+| CA5: rama de prueba en PostgreSQL 15 o más; `parqueadero` de `migrador`; `public` sin tablas; `migrador` y `app` fuera de `neon_superuser` | no se puede saber | No se repite en Neon. La bitácora (pasos 5 y 6) dice 18.7, `parqueadero` de `migrador`, `public` sin tablas y 0 filas en `neon_superuser`, en la rama y en `production`. Es coherente con `db/roles.sql` (`CREATE SCHEMA … AUTHORIZATION migrador`, ningún `GRANT` a `neon_superuser`) y con el paso 4 de la sección «En Neon», que trae esas consultas |
+| CA6: desde una base vacía, Flyway aplica `V1` y Hibernate valida; otro arranque no cambia nada | sí | `postgres:18-alpine` desechable con `db/roles.sql` en `docker-entrypoint-initdb.d` y el jar de `clean verify`. Primer arranque: «Successfully applied 1 migration to schema "parqueadero", now at version v1» y «Started»; segundo: «Schema "parqueadero" is up to date. No migration necessary.» y «Started»; health 200 en los dos. `flyway_schema_history`: 1 fila, la versión 1 («tablas iniciales»), instalada por `migrador` y con `success` verdadero; cinco tablas, todas de `migrador` |
+| CA7: `./mvnw -B verify` en verde con las migraciones en H2 | sí | `clean verify`: BUILD SUCCESS, 1 prueba, 0 fallos, 0 `[WARNING]`, 0 `[ERROR]`; el registro crea `parqueadero` y aplica `V1`; jar de 65.792.242 bytes, igual que en el paso 7 |
+| CA7: el código no tiene claves | sí | `parking123` y `solo-desarrollo` no aparecen; en el compose, las cuatro claves solo como `${VAR:?…}`; `application.properties` de `main` solo nombra variables. La llave JWT de `src/test` no se miró: la bitácora la da por ficticia |
+| CA7: sin `delete` en servicios o repositorios | sí | `grep` de `.delete(`, `deleteBy`, `deleteAll`, `@DeleteMapping`, `"DELETE"`, `@Modifying`, `delete from` y `truncate` en `backend/src/main`: 0 líneas. D43(10): sin `@ManyToMany`, `@ElementCollection` ni `orphanRemoval`; queda `CascadeType.ALL` en `User.vehicles`, que la bitácora ya justificó |
+| CA8: la sección «Base de datos» de `DEPLOYMENT.md` trae 4.2 y 4.4 | sí | Trae los dos pasos de 4.2 y las cinco variables de 4.4, más `TOKEN_JWT`, y la URL directa sin `-pooler`. Se aparta de 4.2 en un punto: en Neon usa `ALTER ROLE … WITH PASSWORD`, porque Neon rechaza `\password` (paso 5) |
+| CA8: el dueño la sigue solo en una rama de Neon | no | En la rama de prueba y en `production` la siguió la sesión, a pedido del dueño (pasos 5 y 6); el dueño solo siguió la parte de Heroku |
+
+- Comandos: `npm run lint` con 0 errores y 12 avisos; `npm run build` con 392,82 kB, sin aviso; los dos iguales al paso 7. RNF-28 (BSM-04, respuesta 7, base `9c066eb`): 0 resultados en los 18 archivos de `backend/` y `frontend/`; en los demás que no son documentos, 13 separadores previos en `run.sh` (11) y `Makefile` (2), y ninguna línea agregada por la rama cae en la búsqueda.
+- La base local quedó como estaba: mismos conteos (2, 3, 1 y 0), misma huella `md5` de `TARIFA` y la secuencia otra vez en 1.
+
+**Lo que el criterio no cubrió** (no cambia el veredicto)
+- `deploy-stack.yml` ya no puede levantar el stack, aunque tuviera `DEPLOY_HOST`: solo escribe `URL_DB`, `USER_NAME`, `PASSWORD_DB` y `TOKEN_JWT`, y con esas variables (valores ficticios) el compose sale con 1: «required variable USER_NAME_MIGRADOR is missing a value». También le faltan `PASSWORD_DB_MIGRADOR` y `POSTGRES_PASSWORD`, y no sube `db/roles.sql`, que el compose monta. Hoy no se nota porque el workflow ya fallaba por `DEPLOY_HOST`.
+- Heroku: sin las variables del migrador la API no arranca. Probado con el jar: Flyway entra con el usuario literal `${USER_NAME_MIGRADOR}` y falla con «password authentication failed», un mensaje que no nombra la variable que falta. Si Heroku ya las tiene no se puede saber desde aquí.
+- `\password`, que Neon rechaza, sigue en la spec (4.2, paso 2, y el caso borde «Rama de Neon de desarrollo»), en D42(6) y D43(17) del análisis y en el comentario de la línea 3 de `db/roles.sql`. `DEPLOYMENT.md` ya lo limita a Docker.
+- Si el dueño sigue ahora la sección en una rama nueva de Neon, la rama nace de `production`, que ya tiene `migrador`, `app` y `parqueadero`: el paso 3 (`\i /db/roles.sql`) daría errores de «already exists». La sección dice que en esa rama se cambian las claves, pero no que se salte `roles.sql`. Eso importa para repetir CA8.
+- `V1` coincide con las cuatro entidades que quedaron tras la poda (`USUARIO`, `VEHICULO`, `TARIFA` y `ABONO`): columnas, obligatorias, únicos, precisión y los valores de los cuatro enum en los `CHECK`. Hibernate valida en H2 y en PostgreSQL 18.
+- Los `DELETE` quitados no dejan botones que fallen: en `frontend/src/app` no queda `delete`, «Eliminar» ni `remove(`; el frontend usa `get`, `post`, `put` y `patch`, y el CORS los sigue permitiendo. Lo que el usuario pierde es quitar un vehículo o una tarifa desde la app, como decidió el dueño (respuesta 2). La vista a 360 px no se informó en el paso 4.
+- Archivos con claves fuera del repo: el espacio temporal de la sesión de los pasos 4 a 7 conserva `heroku-produccion.vars` (los valores de producción para Heroku), `prueba-neon.vars`, `alter_roles_neon.sql`, `ca4.sql` y `admin-prueba.txt`, con permisos 600. Solo se miraron sus nombres. En el repo, `.env`, `backend/.env`, `backend/parking-management-api.env` y `.run/jwt.secret` están en `.gitignore` y no se leyeron.
+- Flyway 11.7.2 sigue avisando que no está probado con PostgreSQL 18.7; migra y valida sin errores.
+
+**Qué se corrige, y dónde**
+- Especificar: en la spec, 4.2 paso 2 y el caso borde de la rama de Neon dicen cómo se ponen las claves en Neon (`ALTER ROLE … WITH PASSWORD`), igual en D42(6) y D43(17), con el comentario de `db/roles.sql` en el mismo commit. Decidir si CA8 se sigue pidiendo en una rama nueva o se da por cerrado con lo que hizo el dueño en Heroku.
+- Ejecutar, si CA8 sigue: la sección dice qué pasos se saltan en una rama que ya trae los roles, y el dueño la sigue solo en esa rama.
+- Planear, en otra rama y con aprobación (`.github/workflows/`): `deploy-stack.yml` con las variables del migrador, o fuera, si el despliegue por SSH no se usa.
+
+**Lo que este veredicto no puede juzgar**
+- CA4 en la rama de prueba y CA5: haría falta que el dueño corra el bloque de CA4 y las consultas de CA5 en Neon y pegue el resultado.
+- Si Heroku tiene las seis variables: `heroku config` con solo los nombres, como dice la sección de Heroku.
+- CA6 en producción: el primer despliegue.
+
+**Decidido por la IA en la validación, pendiente de confirmar**
+- El bloque de CA4 corrió dentro de una transacción con `ON_ERROR_ROLLBACK` y terminó en `ROLLBACK`, para no dejar la fila; la secuencia, que no se revierte, se devolvió a 1 con `setval` como `migrador`. Se agregaron `has_sequence_privilege` y `has_schema_privilege` al bloque.
+- CA6 corrió el jar de `clean verify` en el equipo (puerto 8091) contra la base desechable en el puerto 55435, en lugar de construir la imagen del backend. El dueño eligió el contenedor aparte; las claves fueron ficticias, al azar y no se mostraron, y el contenedor, su volumen y el archivo de claves se borraron al terminar.
+- Se agregaron dos pruebas que nadie pidió: el arranque sin las variables del migrador y el compose de despliegue con las variables de `deploy-stack.yml`.
+- CA4 y CA8 se partieron en una condición por ambiente o por exigencia, para que la parte que no se puede saber no tape la que sí.
+- Los archivos con claves del espacio temporal no se abrieron ni se borraron: borrarlos lo decide el dueño.
