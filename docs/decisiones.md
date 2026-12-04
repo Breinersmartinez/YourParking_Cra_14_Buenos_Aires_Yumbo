@@ -975,3 +975,15 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - «Sirve con reservas» y no «sirve», como en la validación 3 de BSM-04: las condiciones se cumplen y las reservas son hallazgos fuera del criterio. Por eso se propone el PR.
 - La prohibición de `CREATE INDEX CONCURRENTLY` se da por citada en (h), porque está en el mismo párrafo y la bitácora la incluye en (h).
 - La documentación de GitHub Actions y de Flyway se leyó con un agente de lectura web, sin conectarse a ninguna plataforma.
+
+**Respuestas del dueño a la validación 2 (2026-12-04)**
+- Confirma el texto de dueño(3) que puso la v0.3: «reemplazar los dos workflows y la integración por uno que sube lo mismo que el script, que queda de respaldo».
+- Pide que los tres arreglos chicos de la validación 2 entren en una v0.4, con otra validación antes del PR, en lugar de dejarlos al plan.
+
+**Qué cambió en la v0.4** (2026-12-04, con `especifica-encargo`, en la sesión que escribió la v0.1 a la v0.3). 899 palabras con el conteo de CA2; el `grep` de CA8 encuentra lo mismo que en la v0.3.
+- Caso borde «Sin cambios en `backend/`»: vuelve «verde», que la v0.2 tenía y que se perdió al recortar la v0.3. Error de la IA, no de la validación.
+- 4.4, regla (h): entre lo que va en dos releases entra «escribir lo que no sabe leer (un valor nuevo de un enum)». Al rollback automático no le pasa, porque la release nueva no llegó a responder; sí le pasa a un `git revert` después de un error de negocio (validación 2).
+- 4.4: «El número de una migración revertida no se reusa». Después de un `git revert`, Flyway la sigue teniendo aplicada en la base, y otra con el mismo número fallaría al validar (validación 2).
+- Para seguir en 900 palabras: sale «avisos fuera de GitHub» de «Fuera de alcance», porque el workflow no propone avisos y no hace falta excluirlos. 4.3 dice «con cuál falló y cuál volvió» en lugar de «si respondió», porque eso ya lo dice el rojo. Sale «ningún PR lo lee» de 4.2, porque su razón está en (d). El último caso borde se acorta.
+
+**Quedan para el plan** (de la validación 2, sin cambio en la spec): traer la historia completa del repositorio, porque sin ella `git subtree` no da los mismos commits y Heroku rechaza la subida; volver a pedir health cuando el dyno ya está `up` en la release nueva, porque el primer 200 puede ser de la anterior; cuánto espera la comprobación de la restaurada; y qué pasa al volver a correr un CI viejo o con `[skip ci]`.
