@@ -726,3 +726,15 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - La clave de `neondb_owner` pasó por la sesión, porque el conector la entrega con la cadena de conexión. Es la misma de `production`: conviene cambiarla en la consola de Neon (Roles → Reset password) y actualizar dónde se use.
 - `deploy-stack.yml` no pasa `USER_NAME_MIGRADOR` ni `PASSWORD_DB_MIGRADOR`. Tocarlo pide aprobación (`.github/workflows/`). Queda para el paso 7 o para I1.
 - `.env.example`, líneas 18 y 19, conserva los comentarios `USER_NAME=tu_usuario` y `PASSWORD_DB=tu_password`, de antes de los roles. No es un valor real; se limpia al volver a tocar el archivo.
+
+**Paso 6 (2026-12-03)**
+- Antes de tocar producción, la sesión comparó las dos bases de Neon posibles. Una es el proyecto `YourParking_Cra_14_Buenos_Aires_Yumbo` (PostgreSQL 18.7), con las bases `neondb` y `your_parking_buenos_aires_yumbo`, las dos sin tablas. La otra es `parking-management-api` (PostgreSQL 17.12), con la base del mismo nombre y 13 tablas del sistema genérico en `public`; de ellas solo se leyeron los nombres. No se pudo ver qué `URL_DB` usa Heroku, porque la sesión de la CLI estaba vencida.
+- El dueño eligió el primero (2026-12-03): producción es la rama `production`, base `your_parking_buenos_aires_yumbo`. `parking-management-api` y sus datos quedan como están. Por eso D43(8) no borró nada: la base elegida no tenía tablas viejas.
+- En producción: `db/roles.sql` sin errores; claves nuevas con `ALTER ROLE … WITH PASSWORD`, distintas de las de `prueba-esquemas`. CA5 da lo mismo que en la rama, con el privilegio por omisión `app=arw/migrador`. `migrador` y `app` entran con sus claves. Las tablas las creará Flyway en el primer despliegue (CA6 en producción, después de fusionar).
+- Los valores para Heroku (`URL_DB` directa, sin `-pooler`; las cuatro variables de los roles y una `TOKEN_JWT` nueva de 32 bytes en Base64) quedaron en un archivo del espacio temporal de la sesión, con permisos 600; no se mostraron en el chat. El dueño eligió ponerlos él en el panel de Heroku.
+- En el repo: `git mv db/parking_management.sql docs/legado/` (D43(9)), con los enlaces de `docs/BACKEND.md`, `docs/DICCIONARIO_DATOS.md` y `README.md` ajustados. La búsqueda de la ruta vieja solo encuentra `docs/ANALISIS_REQUISITOS.md` (líneas 103 y 405: el punto de partida y el texto de D43(9)), que no se cambia. Con `--env-file /dev/null`, el compose sigue saliendo con 1 y nombra `POSTGRES_PASSWORD`.
+
+**Decidido por la IA en el paso 6, pendiente de confirmar**
+- Cambiar la cabecera de `.env.example`, que decía «todas opcionales» y que la base local usaba `db/parking_management.sql`; ninguna de las dos es cierta desde el paso 4. Se quitaron sus líneas `=====`.
+- Incluir en los valores de Heroku una `TOKEN_JWT` nueva, porque no se pudo comprobar si la actual es Base64 de 32 bytes. Cambiarla cierra las sesiones abiertas.
+- Borrar del espacio temporal el archivo con la clave de `neondb_owner`, después de usarla.

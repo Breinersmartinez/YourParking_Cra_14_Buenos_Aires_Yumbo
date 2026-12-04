@@ -29,7 +29,7 @@ Sistema de gestión de parqueaderos de código abierto. Incluye una **API REST**
 .
 ├── backend/       # API Spring Boot (Java 17, Maven)
 ├── frontend/      # SPA Angular 19 + Tailwind CSS (servida por Nginx)
-├── db/            # Esquema SQL de referencia
+├── db/            # Roles y esquema de la base (roles.sql)
 ├── scripts/       # Despliegue y preparación de release
 ├── docs/          # Documentación (índice en docs/README.md)
 ├── run.sh         # Arranque local en frío

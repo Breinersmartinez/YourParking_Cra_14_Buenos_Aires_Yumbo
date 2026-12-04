@@ -95,5 +95,6 @@ cd backend
 ## Base de datos
 
 - Motor: **PostgreSQL** (driver `org.postgresql`).
-- Script base / esquema de referencia: `db/parking_management.sql`.
+- Las tablas las crea Flyway con `src/main/resources/db/migration/` en el esquema `parqueadero`; los roles y el esquema, `db/roles.sql` (ver `docs/DEPLOYMENT.md`, «Base de datos»).
+- El script del sistema anterior quedó en `docs/legado/parking_management.sql`.
 - En pruebas automáticas se usa **H2** en memoria (`src/test/resources/application.properties`).

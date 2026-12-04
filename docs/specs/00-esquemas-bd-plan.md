@@ -1,6 +1,6 @@
 # Plan de esquemas, roles y Flyway de I0
 
-**Estado:** v0.2 · 2026-12-02 · plan de [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.4 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · pasos 1 a 5 hechos; corrige `run.sh` y agrega el CORS con lo que encontró el paso 1 (respuesta 4); la v0.4 ya está validada («sirve», validación 3)
+**Estado:** v0.2 · 2026-12-02 · plan de [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.4 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · pasos 1 a 5 hechos y el 6 salvo Heroku; corrige `run.sh` y agrega el CORS con lo que encontró el paso 1 (respuesta 4); la v0.4 ya está validada («sirve», validación 3)
 **Depende de:** [`00-esquemas-bd.md`](./00-esquemas-bd.md) v0.4, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.31 (RN-10, RNF-16, RNF-19, RNF-25, RNF-26, D39, D42 y D43), [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22 y las pruebas del dueño en Neon (`docs/decisiones.md`, BSM-06).
 
 Un paso por sesión, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde. Después, la sesión propone el commit y el dueño lo corre. Si un paso choca con algo que la spec no dice, se detiene y pregunta (AGENTS.md). La IA no se conecta a Neon: lo que pasa en Neon lo hace y lo cuenta el dueño.
@@ -80,7 +80,10 @@ Se espera: `app`; `INSERT 0 1`; la fila con su `ID_TARIFA`; `UPDATE 1`; y `permi
   > 2026-12-03, sin commit sobre `ff3fb12`. A pedido del dueño («hazlo»), la sesión siguió la sección en `prueba-esquemas` (creada desde `production`, base `your_parking_buenos_aires_yumbo`), así que CA8 queda para el paso 6, cuando el dueño la siga solo. `\dt public.*` no mostró tablas en ninguna de las dos bases: la lista para el paso 6 está vacía y no hubo `DROP`. `db/roles.sql` corrió sin errores.
   > CA5: PostgreSQL 18.7; `parqueadero` de `migrador` (`app=U`); `public` sin tablas; 0 filas de `migrador` o `app` en `neon_superuser`. CA6 con la API local en el puerto 8081: el primer arranque aplicó `V1` («Successfully applied 1 migration»), el segundo dijo «up to date». CA4 como `app`: lo mismo que en Docker (`INSERT 0 1`, `UPDATE 1`, `permission denied` en `DELETE`, `TRUNCATE` y los dos `CREATE TABLE`; `CREATE TEMP TABLE` pasa). Queda una fila `MOTO` en `TARIFA` de la rama.
   > OJO: Neon rechaza `\password` («Neon only supports being given plaintext passwords»); la sección usa `ALTER ROLE … WITH PASSWORD` en el `psql` de Docker con `--rm`. También se agregó cuál `dbname` usar, qué hacer si `public` no tiene tablas y `PORT=8081` en lugar de `make down`.
-- [ ] 6. Pasar la Neon de producción
+- [ ] 6. Pasar la Neon de producción (falta que el dueño ponga las variables en Heroku)
+  > 2026-12-03, sobre `589ef6a`. El dueño eligió como producción la rama `production` del proyecto de Neon `YourParking_Cra_14_Buenos_Aires_Yumbo`, base `your_parking_buenos_aires_yumbo` (PostgreSQL 18.7). Las 13 tablas viejas están en otro proyecto, `parking-management-api` (PostgreSQL 17.12), que no se tocó. En la elegida, `public` no tenía tablas, igual que en la rama: no hubo `DROP`. La sesión corrió `db/roles.sql` y puso claves nuevas, distintas de las de la rama, con `ALTER ROLE … WITH PASSWORD`.
+  > CA5 en producción da lo mismo que en la rama: 18.7, `parqueadero` de `migrador` con `app=U`, `public` sin tablas, 0 filas en `neon_superuser`, y el privilegio por omisión `app=arw/migrador`. `migrador` y `app` entran con sus claves. En el repo, `git mv db/parking_management.sql docs/legado/`, con los enlaces de `BACKEND.md`, `DICCIONARIO_DATOS.md` y `README.md` ajustados, y la cabecera de `.env.example`, que todavía lo nombraba. La búsqueda del paso da 2 líneas del análisis (el punto de partida y el texto de D43(9)), que no se cambia.
+  > Falta: el dueño copia `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `USER_NAME_MIGRADOR`, `PASSWORD_DB_MIGRADOR` y `TOKEN_JWT` al panel de Heroku y comprueba los nombres. La CLI de Heroku tenía la sesión vencida, así que `heroku config` no se pudo correr. CA8 sigue sin cumplirse: la sesión hizo los pasos a pedido del dueño.
 - [ ] 7. Comprobar CA4 a CA8 y proponer el PR
 
 ## El paso más riesgoso
@@ -121,6 +124,7 @@ Por eso el paso 5 lo ensaya completo en una copia de producción, con la misma s
 
 - Resueltas en la v0.4: 4.1 decía PostgreSQL 17 en Docker (respuesta 1), y CA5 nombraba `\du`, que desde psql 16 no mostraría las membresías. Ahora CA5 dice «`migrador` y `app`, fuera de `neon_superuser`» y el paso 4 anota si sirve `\du` o `\drg`.
 - Abiertas: `AGENTS.md` dice Spring Boot 3.4.3 y `pom.xml` usa 3.5.15 desde `aa98de0`; «Depende de» y CA2 de la spec citan el análisis v0.27, y este plan, la v0.31.
+- Abierta, del paso 6: D43(8) supone tablas viejas en la `public` de producción, pero la base elegida estaba vacía; las tablas viejas están en otro proyecto de Neon. La búsqueda de `parking_management.sql` del paso 6 no excluye `docs/ANALISIS_REQUISITOS.md`, que la nombra con razón.
 - Abierta, del paso 5: la spec (4.2, paso 2, y el caso «Rama de Neon de desarrollo») pone las claves con `\password`, que Neon rechaza. `DEPLOYMENT.md` usa `ALTER ROLE … WITH PASSWORD` en Neon y `\password` en Docker; la spec se vuelve a especificar.
 - El paso 1 encontró que `application.properties` de `main` trae `show-sql=true`. No entra aquí: el resto de RNF-19 llega en I1 (D45(3)).
 
