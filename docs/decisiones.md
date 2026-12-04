@@ -839,7 +839,7 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - La spec dice «de infraestructura, antes de I1»: el despliegue continuo no está en ningún incremento de `PLAN_DESARROLLO.md`, y I6 da por hecho que Heroku ya está configurado.
 - El `grep` de CA8 excluye `VERCEL_DEPLOY_HOOK_URL`, que se queda en `DEPLOYMENT.md`.
 
-**Preguntas pendientes** (no impiden planear; cambian 4.5)
+**Preguntas al dueño en la v0.1** (respondidas abajo)
 - `heroku.yml`: `AGENTS.md` (Stack) dice que el backend se despliega con `heroku.yml`, y `DEPLOYMENT.md` dice que la app no lo usa. ¿Se borra `heroku.yml` y se corrige esa línea de `AGENTS.md`?
 - `docker-compose.prod.yml` solo lo usan `deploy-stack.yml` y `DEPLOYMENT.md`: queda sin uso al borrar los workflows. ¿Se borra con ellos?
 - ¿Se borran los secretos `DEPLOY_*`, los entornos `dev`, `staging` y `prod` de GitHub y el entorno `yourparking-cra14-buenos-aires` que dejó la integración?
@@ -854,3 +854,20 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - `backend/` no tiene `system.properties`: la versión de Java con que compila Heroku la elige el buildpack, mientras el CI usa la 17. Si difieren, Heroku puede fallar donde el CI pasa (caso borde 3).
 
 **Pruebas añadidas:** ninguna; es un documento.
+
+**Respuestas del dueño (2026-12-03):** sí a las cinco. La spec pasa a v0.2 y las cita como dueño(4) a dueño(8): (4) borrar `heroku.yml` y corregir `AGENTS.md`; (5) borrar `docker-compose.prod.yml`; (6) borrar los secretos `DEPLOY_*` y los entornos `dev`, `staging`, `prod` y `yourparking-cra14-buenos-aires`; (7) la regla de migraciones en `AGENTS.md` y en la plantilla del PR; (8) quitar el correo de `DEPLOYMENT.md`.
+
+**Qué cambió en la v0.2** (con `especifica-encargo`, en la misma sesión)
+- 4.5 lista los cuatro archivos que se borran, los documentos que dejan de nombrar `heroku.yml`, dónde entra la regla y lo que hace el dueño fuera del repo. `heroku.yml` sale de «Fuera de alcance».
+- `git grep` encontró `heroku.yml` en dos sitios más de los que nombraba la pregunta: `docs/PLANIFICACION.md`, línea 87 («Backend en contenedor (`heroku.yml`)», que ya no era cierto) y `docs/PLAN_DESARROLLO.md`, línea 125 (I6). También en el comentario de la línea 7 del script. Entran en 4.5 y en CA8.
+- CA8 busca también `docker-compose.prod` y `heroku.yml`, y no confunde `heroku.yml` con un workflow nuevo llamado, por ejemplo, `deploy-heroku.yml`. CA9 pasa a «se cumple cada punto de 4.5».
+- Para seguir en 900 palabras, las razones de (a) a (f) se quedan solo en esta bitácora. La spec conserva la letra de cada propuesta, y «permisos `contents: read`» pasa a (d).
+
+**Decidido por la IA en la v0.2, pendiente de confirmar**
+- (g) El script pierde solo la frase «El archivo heroku.yml NO se usa en esta app»: sin `heroku.yml`, nombra un archivo que no existe. Su comportamiento no cambia (dueño(3)). Por eso CA9 ya no dice «`scripts/` no cambia».
+- Textos que se proponen para el paso que los escriba (se muestran al dueño antes de escribirlos):
+  - `AGENTS.md`, Stack: «Despliegue: backend en Heroku (dyno Eco o Basic; el subárbol `backend/` se despliega solo cuando el CI de `main` sale en verde), frontend en Vercel, PostgreSQL en Neon.»
+  - `AGENTS.md`, Reglas: «Una migración deja la base de modo que la versión anterior arranca y trabaja, porque el rollback de Heroku no devuelve la base: renombrar, quitar o volver obligatorio va en dos releases (`docs/specs/00-cd-heroku.md`, 4.4).»
+  - Plantilla del PR: «**Base de datos:** ninguno / migración `____` (¿la versión anterior arranca con ella? 4.4 de `00-cd-heroku.md`)».
+- Con la regla nueva, `AGENTS.md` pasa de 60 a 61 líneas. `PLAN_DESARROLLO.md` (sección 2) dice «máximo unas 60»: se acepta una de más en lugar de juntar dos reglas que no tienen que ver.
+- `PLAN_DESARROLLO.md`, I6, queda: «Heroku y Vercel ya están configurados en el repo: el despliegue automático del backend, `frontend/vercel.json` y `docs/DEPLOYMENT.md`». `PLANIFICACION.md`, línea 87, dice «Backend con el buildpack de Java (subárbol `backend/`)».
