@@ -84,11 +84,4 @@ public class VehicleController {
             return ResponseEntity.badRequest().build();
         }
     }
-
-
-    @DeleteMapping("/{plate}")
-    public void saveOrUpdate(@PathVariable("plate") String plate) {
-        vehicleService.delete(plate);
-    }
-
 }

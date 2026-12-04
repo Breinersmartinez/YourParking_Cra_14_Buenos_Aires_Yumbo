@@ -1,68 +1,81 @@
-# 📚 Documentación del Proyecto — YourParking
+# Documentación — YourParking
 
-Sistema de gestión de parqueaderos de código abierto que consta de dos partes:
+Índice canónico de la documentación del core. El harness de IA no forma parte de este índice: vive
+solo en las ramas de desarrollo y se excluye de `main` con `scripts/prepare-release.sh`.
 
-- **`backend/`** — API REST con **Spring Boot 3.4.3** (Java 17, Spring Security + JWT, Spring Data JPA, PostgreSQL).
-- **`frontend/`** — aplicación web **Angular 19** con Tailwind CSS, estilizada con la paleta corporativa de parqueadero (naranja, negro, grises y amarillo).
+> **Alcance:** backend, frontend, datos y operación.
+> **Audiencia:** desarrollo, operaciones y mantenimiento.
 
-Este índice reúne toda la documentación técnica del proyecto.
+## Estado del proyecto
 
----
+YourParking — Community Edition es un monorepo con:
 
-## Índice de documentación
+- **Backend:** API REST con Spring Boot 3.5.15 (Java 17), Spring Security + JWT, Spring Data JPA y
+  PostgreSQL.
+- **Frontend:** SPA Angular 19 con Tailwind CSS 3.
+- **Operación:** Docker Compose y GitHub Actions.
 
-| Documento | Descripción |
-| --------- | ----------- |
-| [ARQUITECTURA.md](./ARQUITECTURA.md) | Visión general del monorepo: componentes, stack tecnológico y diagrama de arquitectura. |
-| [API.md](./API.md) | Referencia completa de los endpoints REST del backend. |
-| [BACKEND.md](./BACKEND.md) | Estructura del backend, seguridad, autenticación y modelo de datos. |
-| [FRONTEND.md](./FRONTEND.md) | Estructura del frontend, sistema de rutas, diseño de UI y servicios. |
-| [DEPLOYMENT.md](./DEPLOYMENT.md) | Despliegue: Docker, CI/CD (GitHub Actions), variables de entorno. |
-| [DICCIONARIO_DATOS.md](./DICCIONARIO_DATOS.md) | Diccionario de datos de la BD: tablas, columnas, tipos y relaciones. |
-| [METRICAS.md](./METRICAS.md) | Observabilidad: Actuator, Prometheus y Grafana, métricas clave y alertas. |
-| [Requeriments.md](./Requeriments.md) | Documento de requerimientos funcionales y diseño del modelo de datos. |
-| [HELP.md](./HELP.md) | Referencia autogenerada de Spring Initializr / plugins (legado). |
+## Índice
 
----
+| Área | Documento | Contenido | Estado |
+| ---- | --------- | --------- | ------ |
+| Backend | [BACKEND.md](./BACKEND.md) | Estructura, seguridad, configuración y modelo de datos. | Vigente |
+| API | [API.md](./API.md) | Endpoints REST, autenticación y códigos de respuesta. | Vigente |
+| Frontend | [FRONTEND.md](./FRONTEND.md) | Estructura, rutas, servicios y variables de entorno. | Vigente |
+| Datos | [DICCIONARIO_DATOS.md](./DICCIONARIO_DATOS.md) | Tablas, columnas, tipos y relaciones. | Vigente |
+| Dominio | [MODELO_DOMINIO.md](./MODELO_DOMINIO.md) | Entidades, relaciones y decisiones de modelado. | Vigente |
+| Operación | [DEPLOYMENT.md](./DEPLOYMENT.md) | Docker, CI/CD, release y variables de entorno. | Vigente |
+| Legado | [legado/HELP.md](./legado/HELP.md) | Boilerplate de Spring Initializr; no refleja la versión actual. | Legado |
+| Legado | [legado/ARQUITECTURA.md](./legado/ARQUITECTURA.md) | Componentes, stack y flujo de autenticación. | Legado |
+| Legado | [legado/METRICAS.md](./legado/METRICAS.md) | Actuator, Prometheus, Grafana y alertas. | Legado |
+
+## Organización
+
+- `docs/` se mantiene **plano** para los documentos vigentes. El volumen actual y la convivencia con
+  el harness no justifican subcarpetas.
+- Los documentos obsoletos se aíslan en `docs/legado/`.
+- Nombres en MAYÚSCULAS y guiones bajos, en español. `DEPLOYMENT.md` conserva su nombre histórico
+  porque lo referencian los scripts de despliegue y el harness.
+- Un único índice canónico: este archivo. El [README raíz](../README.md) enlaza aquí y no duplica la
+  tabla.
+- Enlaces relativos; sin rutas absolutas ni enlaces a archivos que no existen en `main`.
+- Sin secretos, credenciales ni datos reales de clientes.
 
 ## Inicio rápido
 
-### 1. Backend
+### Todo el stack
+
+Desde la raíz del repositorio:
+
+```bash
+cp .env.example .env   # ajustar valores; nunca versionar .env
+./run.sh up            # PostgreSQL + backend + frontend
+./run.sh status
+./run.sh stop
+```
+
+### Backend
 
 ```bash
 cd backend
-# Configurar variables de entorno (ver DEPLOYMENT.md)
-cp .env.example .env   # si existe; en su defecto exportar las variables
 ./mvnw spring-boot:run
 ```
 
-La API queda disponible en `http://localhost:8080` y la documentación Swagger en `http://localhost:8080/swagger-ui.html`.
+API: `http://localhost:8080` · Swagger: `http://localhost:8080/swagger-ui.html`.
 
-> **Nota de seguridad:** el backend espera variables de entorno como `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`, etc. **Nunca** commitees credenciales reales; usa un archivo `.env` ignorado por git (ver `.gitignore`).
-
-> **Base de datos:** el esquema de referencia (PostgreSQL) está en [`db/parking_management.sql`](../db/parking_management.sql). El diccionario de datos detallado está en [DICCIONARIO_DATOS.md](./DICCIONARIO_DATOS.md).
-
-### 2. Frontend
+### Frontend
 
 ```bash
 cd frontend
 npm install
-npm start         # servidor de desarrollo (Angular, puerto 4200)
+npm start
 ```
 
-La app abre en `http://localhost:4200` y consume la API en `http://localhost:8080` (configurable vía `environment.apiUrl` / build-arg `API_URL`).
+App: `http://localhost:4200`.
 
----
+Variables, Docker y despliegue en [DEPLOYMENT.md](./DEPLOYMENT.md).
 
-## Rutas principales de la aplicación
+## Contribución y seguridad
 
-| Ruta | Tipo | Descripción |
-| ---- | ---- | ----------- |
-| `/` | Pública | Landing page (navbar, hero, features, pricing, testimonials, footer). |
-| `/login` | Pública | Inicio de sesión único para staff y clientes. |
-| `/clientSignUp` | Pública | Registro de clientes. |
-| `/portal` | Cliente (autenticado) | Dashboard del cliente: vehículos, reservas y suscripciones. |
-| `/admin` | Admin (autenticado) | Panel de administración con 10 secciones de gestión. |
-| `/portal/chatbot` | Cliente (autenticado) | Asistente virtual (depende de `breinLogicUrl`). |
-
-Consulta [FRONTEND.md](./FRONTEND.md) para el detalle de rutas y [API.md](./API.md) para los endpoints, si deseas contribuir.
+- [CONTRIBUTING.md](../CONTRIBUTING.md): entorno, ramas, commits, pruebas y pull requests.
+- [SECURITY.md](../SECURITY.md): reporte de vulnerabilidades y manejo de secretos.

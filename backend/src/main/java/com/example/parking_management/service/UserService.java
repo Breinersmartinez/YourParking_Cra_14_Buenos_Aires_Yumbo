@@ -101,14 +101,6 @@ public class UserService {
         return convertToResponse(updatedUser);
     }
 
-    // Eliminar usuario (eliminación física)
-    @Transactional
-    public void deleteUser(Integer idCard) {
-        User user = userRepository.findById(idCard)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado con ID: " + idCard));
-        userRepository.delete(user);
-    }
-
     // Desactivar usuario (eliminación lógica - recomendado)
     @Transactional
     public UserResponse deactivateUser(Integer idCard) {

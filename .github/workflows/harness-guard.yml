@@ -1,0 +1,51 @@
+name: Guard — Harness fuera de main
+
+# El harness de IA (AGENTS.md, CLAUDE.md, skills/ y .claude/) vive solo en las
+# ramas de desarrollo. Los documentos de las fases del ciclo de vida (planificación,
+# análisis de requisitos, plan, specs y decisiones) sí pasan a main. Este check falla si un PR a main intenta incluir
+# o modificar el harness. Para bloquear el merge de verdad, marca este check
+# como requerido en la protección de la rama main.
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: harness-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: Sin harness de IA en main
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Detectar harness en el diff
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          base="${BASE_SHA:-origin/$BASE_REF}"
+          changed="$(git diff --name-only "$base"...HEAD -- \
+            AGENTS.md \
+            CLAUDE.md \
+            skills \
+            .claude)"
+          if [[ -n "$changed" ]]; then
+            echo "::error::El harness de IA no puede entrar a main."
+            echo "Archivos detectados:"
+            echo "$changed"
+            echo "Genera el release con scripts/prepare-release.sh."
+            exit 1
+          fi
+          echo "Sin harness de IA en el diff."

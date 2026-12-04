@@ -87,13 +87,6 @@ public class SubscriptionService {
         return convertToResponse(saved);
     }
 
-    @Transactional
-    public void deleteSubscription(Long id) {
-        Subscription subscription = subscriptionRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("Abono no encontrado con ID: " + id));
-        subscriptionRepository.delete(subscription);
-    }
-
     private LocalDate calculateEndDate(LocalDate inicio, SubscriptionType tipo) {
         if (tipo == null) {
             return inicio.plusMonths(1);
