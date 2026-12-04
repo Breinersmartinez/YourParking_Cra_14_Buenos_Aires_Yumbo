@@ -1059,3 +1059,62 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - «Nunca desde una migración» incluye los `UPDATE` de datos que escriben un valor que la versión anterior no sabe leer. Una migración de datos con valores que ya existen sigue permitida.
 
 **Quedan para el plan** (de la validación 3, además de los de la validación 2): el registro dice si la restaurada dio health 200; «sin release nueva» se distingue de «falla la compilación» por el resultado del `git push`, no por si apareció una release; ningún CA prueba el caso sin cambios en `backend/`, así que el plan agrega su comprobación.
+
+**Validación 4 de la spec v0.5 (BSM-07)** (2026-12-04, con `valida-resultado`, sobre `d687144`, rama `docs/BSM_07_CD_HEROKU`, en una sesión nueva que no escribió ninguna versión de la spec ni las validaciones 1 a 3). Veredicto: «sirve con reservas». Las seis condiciones se cumplen. Las dos frases nuevas de 4.4 son ciertas: se probaron con el Flyway 11.7.2 que resuelve el `pom.xml`. Las reservas son tres: aplicar 4.4 pide decir qué es «aplicada» y qué es «una release después»; dos recortes quitan detalles de respuestas del dueño, y «Qué cambió en la v0.5» no anota tres cambios.
+
+| Condición del criterio | Cumple | En qué me baso |
+|---|---|---|
+| 1a. Qué dispara el despliegue y cómo espera al CI | sí | 4.1: empieza al terminar `CI — Build & Test` (el `name` de `ci.yml`) y despliega el commit probado solo si ese CI vino de un push a `main` y salió en verde; uno a la vez y, de los que esperan, solo el más nuevo. Sin cambios de fondo desde la v0.4 |
+| 1b. Cómo sube solo `backend/` (lo mismo que el script) y con qué secreto | sí | 4.2: el subárbol `backend/` del commit, como `main` del git de la app, igual que `git subtree push --prefix "$PREFIX" "$REMOTE" main` del script (línea 229); `HEROKU_API_KEY`, un token solo para esto, en el entorno `produccion` |
+| 1c. Qué comprueba al terminar y cómo hace el rollback | sí | 4.3: anota la release en servicio; en 240 s, health 200 y después el dyno `web` `up` en la release nueva; si no, rollback a la anotada, comprobación de la restaurada y rojo «diciendo qué release falló, cuál volvió y si esta respondió», sin segundo intento |
+| 1d. La regla de migraciones compatibles con la versión anterior | sí | 4.4: la regla (h), lo que cabe en una release, lo que va en dos, el orden del valor que la versión anterior no sabe leer, que una migración aplicada no se borra ni se edita, las migraciones futuras y la transacción |
+| 1e. Qué archivos se borran y qué cambia en `DEPLOYMENT.md` | sí | 4.5: los cuatro archivos y la frase del script. En `DEPLOYMENT.md`: sale el despliegue por SSH a `dev`, `staging` y `prod` (ahora alcanza los disparadores de las líneas 237, 238 y 240); la puesta en producción y Heroku abren con 4.1 a 4.3; comandos y script pasan a «Respaldo manual»; entran 4.4, la rotación del token y CORS; sale el correo. «Ningún documento nombra ya `heroku.yml`» alcanza la línea 317 |
+| 2. dueño(1) a dueño(8) están en la spec y nada las contradice | sí | (1): EC1, 4.1 y 4.2; (2): EC2 y 4.3; (3): 4.2, las viñetas 1 y 3 de 4.5 y el tercer caso borde; (4) y (5): viñeta 1; (6): viñeta 3, «los secretos `DEPLOY_*` y los entornos viejos»; (7): viñeta 2; (8): viñeta 4. La sección 7 solo cambia «tras el CI en verde» por «tras el CI verde», con el mismo sentido |
+| 3. CA1, con «mecanismo» como en las validaciones 1 a 3 | sí | 4.1: (a) y (b), y la condición del disparo, citada en EC1 (dueño(1)); 4.2: dueño(3), (c), (d) y dueño(1); 4.3: (e) y (f); 4.4: «Regla (h)» abre el párrafo, y la bitácora («Qué cambió en la v0.5») pone las dos frases nuevas bajo «4.4, (h)»; CA7 cubre lo que hace Flyway; 4.5: dueño(4) a dueño(8) y (g), y el token y `produccion` vienen de (d). Sin claves: la spec solo nombra `HEROKU_API_KEY`; el `grep` de `http`, `@`, `herokuapp` y `.com` no encuentra nada |
+| 4. CA2: 900 palabras o menos con el conteo dado | sí | El comando da 898. «Qué cambió en la v0.5» dice 899; la v0.4, con el mismo conteo, da 899 |
+| 5. CA3 a CA9 de sí o no, y el `grep` de CA8 sobre el repo actual | sí | CA3 a CA8, como en la validación 3. CA9 remite a 4.5, que ahora dice «Ningún documento nombra ya `heroku.yml`». Al pie de la letra, `git grep` lo encuentra también en esta spec (3 veces) y en esta bitácora (10), pero la spec no se puede aplicar a sí misma y la bitácora es historia: se comprueba sin preguntar (ver abajo). El `grep` de CA8 encuentra lo mismo que en las validaciones 2 y 3, y todo es lo que 4.5 manda quitar: `deploy-stack.yml` (27 líneas), `deploy.yml` (7), `AGENTS.md`:12, `DEPLOYMENT.md`:229, 254, 256 y 317, `PLANIFICACION.md`:87, `PLAN_DESARROLLO.md`:125 y la línea 7 del script. No encuentra `DEPLOY_BRANCH` (script, líneas 31, 40 y 93) ni `VERCEL_DEPLOY_HOOK_URL` (`DEPLOYMENT.md`:301 y 308, y el script de Vercel), que se quedan |
+| 6. No contradice `AGENTS.md`, `DEPLOYMENT.md` ni `00-esquemas-bd.md`, salvo lo de 4.5 | sí | Lo mismo que en las validaciones 1 a 3. Lo nuevo tampoco contradice. «Una migración aplicada no se borra ni se edita: se deshace con otra» va con EB2 de `00-esquemas-bd.md` (todo cambio es una migración versionada) y con «`app` modifica `flyway_schema_history`: Flyway falla al validar», que da por hecho que Flyway valida. «Despliegue o cambio de variables a mano» va con `DEPLOYMENT.md`, que cambia las variables con `heroku config:set`. Que la regla entre en `AGENTS.md` sin nombrar la sección no choca con nada |
+
+**Las frases nuevas de 4.4** (no cambia el veredicto)
+- «Una migración aplicada no se borra ni se edita: se deshace con otra». Es cierta. Se probó con el Flyway 11.7.2 que resuelve el `pom.xml` (Spring Boot 3.5.15), sobre H2 en memoria, con la configuración por omisión que también usa la API (`validateOnMigrate`, `ignoreMigrationPatterns` = `*:future`). Datos ficticios y sin conectarse a ninguna plataforma:
+  - Con `V1` y `V2` aplicadas, arrancar solo con `V1` (lo que hace el rollback) funciona: `V2` es futura y se ignora.
+  - Si se borra `V2` y llega `V3` (un `git revert` del PR, y después otra migración), falla: «Detected applied migration not resolved locally: 2». Esto cierra lo que la validación 3 no pudo juzgar.
+  - Si se edita `V1`, falla: «Migration checksum mismatch for migration version 1».
+  - Si `V2` se queda y `V3` la deshace, funciona.
+
+  La validación de Flyway no depende de la base, así que PostgreSQL debe dar lo mismo; CA7 lo prueba en Docker.
+
+  Se puede aplicar, con una duda. «Aplicada» no dice dónde. Quien escribe `V2` en su rama la aplica en su base local de Docker al probar, y corregirla ahí es lo normal. Al pie de la letra, la regla lo prohíbe. Las pruebas de H2 no tienen el problema, porque crean la base cada vez. Con el despliegue continuo, lo que pesa es lo que llegó a `main`. Dos cuidados más:
+  - El revert del caso borde «200 con un error de negocio» tiene que dejar el archivo de la migración.
+  - La plantilla del PR, en «Riesgos y cómo deshacerlo», dice «revertir el commit de este PR», y eso lo borra.
+- «Un valor que la versión anterior no sabe leer se escribe una release después del código que lo lee, nunca desde una migración». Es cierta con `ddl-auto=validate`, que no mira los `CHECK`: ampliar el `CHECK` de `V1` en la misma release del código que lee no le quita nada a la versión anterior. «Nunca desde una migración» es más de lo que (h) exige: un `UPDATE` en la release siguiente al código que lee también la cumple. Es más simple así, y con 30 motos no hace falta más (RNF-26). Se puede aplicar si «una release» quiere decir lo que Heroku llegó a poner en servicio. Pero dos PR fusionados seguidos pueden llegar en una sola release. Si el push del segundo llega mientras corre el CI del primero, `ci.yml` cancela ese CI (`cancel-in-progress: true`). Además, (b) deja en espera solo el despliegue más nuevo. En este caso el riesgo es chico: la release combinada no escribe el valor hasta que responde, así que solo queda la ventana entre el health 200 y el `up`. Pasa lo mismo con la receta de dos releases para renombrar o quitar, que viene de la v0.1. Ahí sí rompe el rollback: si la release combinada quita una columna y no arranca, la versión restaurada no la encuentra y `ddl-auto=validate` la detiene. Quien escribe la segunda parte tiene que esperar a que la primera esté en verde en Heroku antes de fusionar.
+
+**Los recortes de la v0.5** (no cambian el veredicto)
+- «Reglas que no se rompen»: la pregunta 4 al dueño nombraba esa sección y el dueño dijo sí. La spec ahora solo dice `AGENTS.md`, y CA9 se cumpliría con la regla en cualquier sección. No contradice dueño(7) tal como lo escribe la sección 7, y el texto propuesto («Decidido por la IA en la v0.5») sí dice dónde va. Se pierde precisión, no una decisión.
+- Lista de entornos: la bitácora dice que siguen en la viñeta de `DEPLOYMENT.md` y en dueño(6). La viñeta de `DEPLOYMENT.md` solo nombra `dev`, `staging` y `prod`, y la sección 7 no nombra ninguno. El entorno de la integración (`yourparking-cra14-buenos-aires`), que el dueño mandó borrar en su respuesta a la pregunta 3, ya no aparece por su nombre en la spec. «Entornos viejos» lo incluye si se lee con la bitácora. Es un paso fuera del repo y ningún CA lo comprueba.
+- «propio», el encabezado de los CA (la aprobación de `.github/workflows/` la pide `AGENTS.md`), Preboot «desde Standard», el entorno en 4.2 y el resumen: no quitan nada que pidieran el encargo, el dueño o una validación.
+- «Aquí van todos» no es exacto. Hay tres cambios que «Qué cambió en la v0.5» no anota, ninguno de fondo:
+  - EC1 pierde «el» («con CI en verde»).
+  - La sección 7 cambia «tras el CI en verde» por «tras el CI verde», en un texto que se atribuye al dueño.
+  - 4.4 pierde «por omisión» en «Flyway ignora las migraciones futuras». Esto es cierto con la configuración actual, que no toca `ignoreMigrationPatterns`, pero sin «por omisión» parece que no se puede cambiar.
+
+**Qué se corrige, y dónde**
+- Tramo: planear. La spec cumple el criterio y puede ir al PR tal como está.
+- En el paso que escribe la regla en `AGENTS.md` y en la plantilla del PR, mostrar el texto al dueño antes de escribirlo, como ya dice la v0.5:
+  - «Aplicada» pasa a «en `main`»: «Una migración en `main` no se borra ni se edita».
+  - Agregar que la segunda parte se fusiona cuando la primera ya está en verde en Heroku.
+  - En «Riesgos y cómo deshacerlo» de la plantilla, el revert deja el archivo de la migración.
+- Si el dueño prefiere que esto quede en la spec, es una v0.6 de 4.4 (tramo especificar). «Aplicada» por «en `main`» suma una palabra (899). La frase sobre fusionar no cabe sin quitar otra.
+- En el paso que borra los entornos (fuera del repo), nombrar los cuatro de dueño(6), incluido el de la integración.
+
+**Lo que este veredicto no puede juzgar**
+- CA3 a CA9, que se comprueban al programar.
+- Flyway sobre PostgreSQL: la prueba corrió en H2. La lógica de validación es la misma, y CA7 lo comprueba en Docker.
+- Cuánto tarda la API en arrancar en el dyno de producción, como en las validaciones anteriores.
+
+**Decidido por la IA en la validación 4, pendiente de confirmar**
+- CA9 se da por comprobable aunque «Ningún documento nombra ya `heroku.yml`», leído al pie de la letra, alcanza esta spec y esta bitácora. Se leyó como los documentos que describen el estado actual del repo, que son los que busca el `grep` de CA8.
+- Las dos frases nuevas de 4.4 se dan por citadas en (h), porque están en su párrafo y la bitácora las anota bajo «4.4, (h)».
+- Flyway se probó en local, con un programa de Java en una carpeta temporal fuera del repo, el classpath del backend (`./mvnw -o dependency:build-classpath`) y migraciones de prueba. No se leyó documentación en línea ni se conectó a ninguna plataforma. El repo no cambió.
+- «Sirve con reservas» y no «sirve»: las seis condiciones se cumplen y las reservas quedan fuera del criterio, como en las validaciones 2 y 3. Por eso se propone el PR.
+- La diferencia entre las 898 palabras medidas y las 899 que anota «Qué cambió en la v0.5» no se corrige: la bitácora de versiones anteriores no se toca.
