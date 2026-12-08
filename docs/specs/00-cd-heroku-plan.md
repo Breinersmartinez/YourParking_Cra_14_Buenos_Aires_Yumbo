@@ -59,7 +59,9 @@ La URL de health sale del `web_url` de `GET /apps/{app}` más `/actuator/health`
 
 ## Avance
 
-- [ ] 1. Medir el punto de partida sin cambiar nada
+- [x] 1. Medir el punto de partida sin cambiar nada
+  > 2026-12-08, sobre `ba05a9b` (`develop` con el plan, PR #77). Igual a la línea base: `clean verify` con 1 prueba, 0 `[WARNING]` y un jar de 65.792.242 bytes; `lint` con 0 errores y 12 avisos; `build` con 392,82 kB, sin aviso. El `grep` de CA8 da las mismas 42 líneas. En GitHub sigue sin haber secretos, y los entornos son los mismos cinco. `main` y `develop` no difieren en `backend/`, `frontend/` ni `.github/`. El split de `origin/main` da `58d483b`, igual a `heroku/main`. `git status --short` vacío.
+  > OJO para los pasos 3 y 6: el split de `origin/develop` da otro commit (`53a0ad9`), aunque `backend/` sea idéntico. El split depende de la historia de la rama, no solo del árbol. Solo coincide con Heroku el de `main`, así que el workflow nunca debe subir un commit de otra rama (lo asegura la condición `head_branch == 'main'`). La prueba local del paso 3 se arma desde `heroku/main` y commits de `main`.
 - [ ] 2. Probar CA7 en un PostgreSQL 18 desechable
 - [ ] 3. Escribir el workflow
 - [ ] 4. Borrar y reescribir lo de 4.5

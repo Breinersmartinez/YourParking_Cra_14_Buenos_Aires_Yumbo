@@ -1156,3 +1156,11 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Los textos para `AGENTS.md` y la plantilla del PR (en el plan, «Textos propuestos») juntan la v0.2 y la v0.5 con las tres correcciones de la validación 4 y la versión 3.5.15 de Spring Boot. Se muestran al dueño antes de escribirlos.
 - `Production` (Vercel) y `produccion` (este workflow) van a convivir con nombres parecidos. No se renombra ninguno: `Production` no es de este trabajo.
 - `system.properties` sigue como hallazgo abierto (respuesta 1).
+
+**Paso 1 del plan: medir el punto de partida** (2026-12-08, con `ejecuta-plan`, sobre `ba05a9b`, en la rama `ci/BSM_07_CD_HEROKU` recreada desde `develop` después de fusionar el PR #77)
+- Las cifras son las de la línea base: `./mvnw -B clean verify` en verde, con 1 prueba, 0 `[WARNING]` y un jar de 65.792.242 bytes; `npm run lint` con 0 errores y 12 avisos; `npm run build` con 392,82 kB, sin aviso.
+- El `grep` de CA8 da 42 líneas: `deploy-stack.yml` (27), `deploy.yml` (7), `DEPLOYMENT.md` (4), y una en `AGENTS.md`, `PLANIFICACION.md`, `PLAN_DESARROLLO.md` y el script.
+- GitHub, solo nombres: ningún secreto en el repositorio. Los entornos `dev`, `Preview`, `Production`, `yourparking-buenos-aires` y `yourparking-cra14-buenos-aires` no tienen secretos.
+- `git diff --stat origin/main origin/develop -- backend frontend .github` no da nada: la release A no correrá el CI.
+- `git subtree split --prefix backend origin/main` da `58d483b`, igual a `heroku/main`. El de `origin/develop` da `53a0ad9`, con el mismo `backend/`: el split depende de la historia de la rama. Solo se puede subir a Heroku lo que viene de `main`, como ya pide el disparo.
+- `git status --short` quedó vacío; el paso no cambió nada del repo, salvo esta nota y el avance del plan.
