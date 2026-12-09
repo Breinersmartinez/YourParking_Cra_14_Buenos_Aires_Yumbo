@@ -1318,3 +1318,17 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
   - El dueño hizo sus pasos fuera del repo (paso 5).
   - Los tres comandos, en verde e iguales a la línea base: `./mvnw -B clean verify` con 1 prueba, 0 fallos, 0 `[WARNING]` y un jar de 65.792.242 bytes; `npm run lint` con 0 errores y 12 avisos; `npm run build` con 392,82 kB iniciales y sin aviso de presupuesto.
 - Todas las reservas de «Qué cubre cada reserva» quedaron cubiertas. La validación 1 (medir el arranque) dio de 12,5 a 14,5 s hasta `up`. La validación 3 (el caso sin cambios en `backend/`) es 6c.
+
+### BSM-08 · Explicación del sistema tras I0 (2026-12-08)
+
+`docs/EXPLICACION_SISTEMA.md` pasa de la v0.1 (2026-11-23) a la v0.2 para contar BSM-06 y BSM-07. El dueño aprobó el resumen de cambios antes de escribir.
+
+**Decidido por la IA sin preguntar**
+- Las palabras se cuentan como manda RNF-26 (`wc -w` sin la línea `**Estado:**` ni bloques de código): la v0.1 tiene 806 y la v0.2, 898. El tope de C1 (806 + 15 % = 926) es más alto que el de RNF-26 (900), así que manda el de RNF-26.
+- C5 (sin jerga sin explicar) se aplica a toda la página y no solo a lo nuevo, porque C7 la lee entera una persona que no programa. Salen JWT, BCrypt, CORS, Swagger, `health`, Spring, JPA, ArchUnit y `controller → service → repository`; quedan dichos con palabras del negocio o se quitan. «Esquema», «Flyway», «rollback», «frontend», «backend», «pruebas automáticas» y «repositorio» se explican en la misma frase.
+- Para caber en 900 palabras se quitaron detalles que viven en otros documentos: el párrafo sobre los comentarios del código (queda una línea con RNF-27 y RNF-28), la viñeta de los módulos de listas simples, el CORS y el anuncio de la matriz de permisos en I9 dentro de «Seguridad» (I9 sigue en «Cómo se pone en marcha»).
+- La sección nueva «Dónde viven los datos y cómo se publica» entra como 6, y las siguientes corren un número. La regla de la base va en «Reglas para no complicarlo ni romperlo» (antes «Regla para no complicarlo»), como se aprobó.
+- El dibujo se corrige como en la validación 1 de BSM-01: el navegador baja las pantallas de Vercel y habla directo con el backend.
+- «4 minutos» redondea los 240 s de `docs/specs/00-cd-heroku.md`, 4.3. «Cortes de mes» pasa a «cierres de mes».
+- «Hoy funcionan los cimientos (I0)» dice lo que BSM-06 y BSM-07 dejaron en producción y que las tres piezas están en internet; no dice que I0 esté terminado, porque el plan le pone más tareas. Que el frontend sigue publicado en Vercel se toma de `AGENTS.md` y `docs/DEPLOYMENT.md`, sin entrar a Vercel.
+- C7 queda pendiente: el dueño lee la página a alguien de la familia y se corrige solo lo que no se entienda.
