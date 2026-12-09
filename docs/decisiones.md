@@ -1164,3 +1164,15 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - `git diff --stat origin/main origin/develop -- backend frontend .github` no da nada: la release A no correrá el CI.
 - `git subtree split --prefix backend origin/main` da `58d483b`, igual a `heroku/main`. El de `origin/develop` da `53a0ad9`, con el mismo `backend/`: el split depende de la historia de la rama. Solo se puede subir a Heroku lo que viene de `main`, como ya pide el disparo.
 - `git status --short` quedó vacío; el paso no cambió nada del repo, salvo esta nota y el avance del plan.
+
+**Paso 2 del plan: CA7 en un PostgreSQL 18 desechable** (2026-12-08, con `ejecuta-plan`, sobre `119b4cc`; con aprobación del dueño para cambiar el esquema de una base local desechable)
+- Un contenedor `postgres:18-alpine` (PostgreSQL 18.7), `yp-ca7`, en el puerto 5435, con `db/roles.sql` montado como en el compose. Las claves de prueba se generaron con `openssl rand` en el espacio temporal de la sesión, sin leer `.env`. La API corrió en el puerto 8091 con el jar de `develop` del paso 1. La base del compose (`yp-db`, en el 5434) no se tocó.
+- Los arranques:
+  1. El jar de `develop` aplica `V1`.
+  2. Una copia de `backend/` con `V2__ca7_columna_nula.sql` (`ALTER TABLE parqueadero.TARIFA ADD COLUMN NOTA_CA7 varchar(100);`) aplica `V2`.
+  3. El jar de `develop` otra vez: health 200, `Schema "parqueadero" is up to date`, y Flyway solo avisa que la base tiene una versión más nueva que la última migración que conoce. Hibernate valida. **CA7 se cumple.**
+- El caso extra: con `V2` borrada de la copia y `V3` nueva, la API se detiene con `FlywayValidateException`: «Detected applied migration not resolved locally: 2». El historial se queda en `1` y `2`. Es lo que la validación 4 probó en H2, ahora en PostgreSQL. Sostiene la frase de 4.4 «una migración en `main` no se borra ni se edita».
+- El error del paso: la primera prueba de `V3` compiló la copia sin `clean`. `V2` quedó en `target/classes` y dentro del jar, Flyway validó 3 migraciones y aplicó `V3`, como si la regla no hiciera falta. Se vio con `unzip -l` y se repitió desde una base nueva con `clean package`. Toda prueba que borra una migración compila con `clean`.
+- Las cifras del arranque, en un equipo cargado (carga 8 con 4 núcleos): health 200 a los 91, 68, 61, 54, 56 y 55 s según la corrida. No dicen cuánto tarda un Eco, pero acercan el riesgo de pasar los 90 s de R10. Lo mide 6a.
+- Hallazgo, no se tocó: Flyway 11.7.2 avisa «PostgreSQL 18.7 is newer than this version of Flyway and support has not been tested». No falla, y también saldrá en producción, que es 18.7.
+- Se borró el contenedor. El permiso para borrar los archivos del espacio temporal (la copia de `backend/`, los jars y las claves de prueba de un contenedor que ya no existe) se negó, y no se volvió a intentar. El repo no cambió, salvo esta nota y el avance del plan.
