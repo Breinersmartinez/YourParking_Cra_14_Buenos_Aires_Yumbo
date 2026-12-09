@@ -47,7 +47,7 @@ Pantallas nuevas o cambiadas: adjunta captura a 360 px y a escritorio.
 
 ## Impacto
 
-- **Base de datos:** ninguno / migración `____` (¿se puede deshacer?)
+- **Base de datos:** ninguno / migración `____` (¿la versión anterior arranca con ella?, 4.4 de `docs/specs/00-cd-heroku.md`; si es la segunda de dos releases, ¿la primera ya está en verde en Heroku?)
 - **API:** endpoints nuevos o cambiados y el permiso que exige cada uno (módulo + acción)
 - **Configuración:** variables de entorno nuevas o cambiadas
 - **Dependencias:** ninguna / `____` (necesita aprobación)
@@ -73,7 +73,7 @@ Pantallas nuevas o cambiadas: adjunta captura a 360 px y a escritorio.
 
 ## Riesgos y cómo deshacerlo
 
-<!-- ¿Qué puede salir mal? Si falla en producción: revertir el commit de este PR (se fusiona con squash) y, si hay migración, cómo volver atrás. -->
+<!-- ¿Qué puede salir mal? Si falla en producción: revertir el commit de este PR (se fusiona con squash), dejando el archivo de la migración si la hay: una migración en `main` no se borra ni se edita, se deshace con otra (4.4 de `docs/specs/00-cd-heroku.md`). -->
 
 ## Notas para quien revisa
 

@@ -4,8 +4,7 @@
 #
 # La app de Heroku usa el Java buildpack y espera el pom.xml en la raíz del
 # repositorio remoto. Por eso se publica únicamente el subárbol backend/ con
-# `git subtree push`. El archivo heroku.yml NO se usa en esta app
-# (ver docs/DEPLOYMENT.md).
+# `git subtree push` (ver docs/DEPLOYMENT.md).
 #
 # Uso:
 #   scripts/deploy-backend-heroku.sh [opciones]
