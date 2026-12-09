@@ -71,8 +71,14 @@ La URL de health sale del `web_url` de `GET /apps/{app}` más `/actuator/health`
   > Prueba local de la subida, contra un repo desnudo que empieza en `58d483b`, como Heroku. El mismo commit da «sin release nueva»; un descendiente, release nueva; un ancestro, «ya tiene uno más nuevo»; el split de `develop`, rojo sin forzar («historia distinta»); un `pre-receive` que rechaza, rojo sin rollback. En los tres últimos, el `main` del repo desnudo no se movió. El archivo de `GIT_ASKPASS` guarda el nombre de la variable, no el valor.
   > Los tres comandos, en verde e iguales a la línea base: 1 prueba, 0 `[WARNING]`, jar de 65.792.242 bytes; 12 avisos de lint; 392,82 kB.
   > Cambio respecto del plan: `timeout-minutes` es 20 y no 15, porque una compilación de varios minutos en Heroku, más 240 s de comprobación y 240 s de la restaurada, podía cortar la corrida a mitad del rollback. OJO para el paso 6: lo que no se probó en local (la autenticación con el token, `Range` en la lista de releases, el texto real del rechazo de Heroku y el `POST` del rollback) lo prueba 6a.
-- [ ] 4. Borrar y reescribir lo de 4.5
-- [ ] 5. Activar sin desplegar
+- [x] 4. Borrar y reescribir lo de 4.5
+  > 2026-12-08, sobre `833e81c`. Se borraron `deploy.yml`, `deploy-stack.yml`, `docker-compose.prod.yml` y `heroku.yml` (242 líneas). El script pierde la frase sobre `heroku.yml` (2 líneas por 1, solo comentario; `bash -n` pasa). `PLANIFICACION.md`:87 y `PLAN_DESARROLLO.md`:125 llevan los textos del plan. `AGENTS.md` (Spring Boot 3.5.15, la línea del despliegue y la regla de 4.4 después de «Acceso a datos») y la plantilla del PR (Base de datos, y Riesgos y cómo deshacerlo) llevan los textos que el dueño aprobó. `AGENTS.md` pasa de 60 a 61 líneas. `DEPLOYMENT.md`: 85 líneas agregadas y 52 quitadas en los seis archivos de texto, casi todas aquí.
+  > El `grep` de CA8 da 0 líneas (antes, 42). Los 26 puntos de «Qué entra en DEPLOYMENT.md» se encuentran con `grep`: lo que sale da 0 y lo que entra, 1 o más; no queda ningún correo. Los tres comandos, iguales a la línea base: 1 prueba, 0 `[WARNING]`, jar de 65.792.242 bytes; 12 avisos; 392,82 kB.
+  > La búsqueda `git grep -n 'heroku\.yml'` del plan, al pie de la letra, encuentra cuatro líneas de `DEPLOYMENT.md` que nombran `deploy-heroku.yml`. Con el patrón de CA8 (`(^|[^-])heroku\.yml`), da 0: ningún documento vigente nombra el archivo borrado.
+  > Al reescribir la sección de Heroku, los bloques de comandos quedaron sin comentarios `#`, que en zsh se pegan como comandos. Las explicaciones pasaron al texto.
+- [ ] 5. Activar sin desplegar (en curso)
+  > 2026-12-08. El PR #79 se fusionó en `develop` (`dfb36c1`) solo con el workflow y los cuatro archivos borrados. Los textos del paso 4 y las notas de los pasos 3 y 4 quedaron fuera del commit, así que van en otro PR desde `ci/BSM_07_DOCS_CD_HEROKU`, antes de la release A. Sin él, `main` recibiría el `DEPLOYMENT.md` del despliegue por SSH.
+  > Hecho por el dueño: los entornos son `Preview` y `Production` (`gh api …/environments`), y `gh secret list` del repositorio no da nada. Falta confirmar la integración desconectada, el token y `produccion`.
 - [ ] 6. Ensayar CA5 y hacer el primer despliegue sano
 - [ ] 7. Comprobar CA3 a CA9 y proponer el PR del informe
 

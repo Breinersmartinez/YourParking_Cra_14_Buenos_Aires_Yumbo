@@ -6,10 +6,10 @@ Partió de un sistema genérico de parqueaderos; se adapta por incrementos. Regl
 
 ## Stack
 
-- `backend/`: Java 17, Spring Boot 3.4.3, Spring Security con JWT, Spring Data JPA, PostgreSQL (pruebas con H2).
+- `backend/`: Java 17, Spring Boot 3.5.15, Spring Security con JWT, Spring Data JPA, PostgreSQL (pruebas con H2).
 - `frontend/`: Angular 19, TypeScript, Tailwind CSS 3, RxJS.
 - Inicio de sesión propio (JWT con vencimiento, contraseñas con BCrypt). Permisos: matriz rol × módulo × acción en la base de la app. Informes PDF: JasperReports.
-- Base local: `make up SVC=db`. Despliegue: backend en Heroku (dyno Eco o Basic, `heroku.yml`), frontend en Vercel, PostgreSQL en Neon. Nada debe depender de si el dyno es Eco o Basic.
+- Base local: `make up SVC=db`. Despliegue: backend en Heroku (dyno Eco o Basic; el subárbol `backend/` se despliega solo cuando el CI de `main` sale en verde), frontend en Vercel, PostgreSQL en Neon. Nada debe depender de si el dyno es Eco o Basic.
 
 ## Comandos
 
@@ -28,6 +28,7 @@ Partió de un sistema genérico de parqueaderos; se adapta por incrementos. Regl
 - Toda autorización se verifica en el backend contra la matriz de permisos; ocultar un botón no cuenta. `ADMIN` siempre tiene todos los permisos. `ELIMINAR` significa anular o desactivar.
 - Los PDF salen de JasperReports con los objetos que calculan los servicios; el informe nunca recalcula saldos con SQL propio.
 - Acceso a datos solo con Spring Data o consultas con parámetros con nombre; nunca concatenes texto en SQL ni JPQL. Todo DTO de entrada lleva `@Valid`.
+- Una migración deja la base de modo que la versión anterior arranca y trabaja, porque el rollback de Heroku no devuelve la base: renombrar, quitar o volver obligatorio va en dos releases, y la segunda se fusiona cuando la primera ya está en verde en Heroku; un valor nuevo se escribe una release después del código que lo lee; una migración en `main` no se borra ni se edita: se deshace con otra (`docs/specs/00-cd-heroku.md`, 4.4).
 - Seguridad: antes de tocar `SecurityConfig` lee RNF-13 a RNF-19. La API no usa cookies (CSRF desactivado a propósito; si propones una cookie, activa CSRF antes), la IP del cliente es la última entrada de `X-Forwarded-For` y en producción Swagger y `actuator` (salvo `health`) están apagados.
 - Landing y diseño: antes de tocar `frontend/src/app/landing/` o los estilos lee RF-35 a RF-37, RNF-21, RNF-22 y el Anexo C del análisis. Las tarifas salen del endpoint público; nunca escribas un precio en el frontend.
 - El dyno de Heroku puede dormir: ninguna regla depende de una tarea programada a hora exacta. Los cargos se generan al abrir la app, calculando todo lo omitido hasta hoy y sin duplicar.

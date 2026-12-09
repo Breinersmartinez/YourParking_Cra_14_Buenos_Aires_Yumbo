@@ -226,40 +226,32 @@ Pipelines bajo `.github/workflows/` (puertas obligatorias en ramas estables):
 | `docker-image.yml` | **CD de imágenes:** build de `backend`/`frontend` (matrix) con Docker Buildx, etiquetas automáticas (sha/develop/latest/semver), **SBOM + SLSA provenance**, escaneo **Trivy** y firma **cosign keyless (OIDC)**. Publica en GHCR. |
 | `codeql.yml` | Análisis estático **CodeQL** (Java + JavaScript), con consultas *security-and-quality*, en PRs y semanal. |
 | `security.yml` | **Dependency Review** (bloquea PRs con vulns altas) y escaneo **Trivy** del repositorio (semanal). |
-| `deploy.yml` | **CD de despliegue:** orquesta entornos protegidos `dev`/`staging`/`prod` (`deploy-stack.yml` reutilizable, SSH + docker compose contra imágenes de GHCR). |
+| `deploy-heroku.yml` | **CD del backend:** cuando el CI de un push a `main` sale en verde, sube el subárbol `backend/` a Heroku, lo comprueba y, si no responde, vuelve a la release anterior (ver «Despliegue del backend en Heroku»). |
 | `pr-hygiene.yml` | **Controles de PR:** título con **Conventional Commits** y etiquetado automático por rutas (`labeler.yml`). |
 | `dependabot.yml` | Actualizaciones automáticas de dependencias (Maven, npm, GitHub Actions, Docker). |
 
 ### Disparadores principales
 
 - **PR / push a `main`/`develop`** → `ci.yml`, y `docker-image.yml` en PR construye solo para verificar (sin publicar).
-- **push a `main`** → imagen `latest` en GHCR.
-- **push a `develop`** → imagen `develop` y despliegue al entorno `dev`.
-- **tag `v*`** → imágenes semver (p. ej. `v1.2.3`) + despliegue a `prod`.
+- **push a `main`** → imagen `latest` en GHCR y, si el CI sale en verde, `deploy-heroku.yml` despliega el backend.
+- **push a `develop`** → imagen `develop`.
+- **tag `v*`** → imágenes semver (p. ej. `v1.2.3`).
 - **semanal** → CodeQL y Trivy (seguridad continua).
-- **`workflow_dispatch`** → ejecución manual (build, deploy a dev/staging/prod).
+- **`workflow_dispatch`** → ejecución manual de `docker-image.yml`, `security.yml` y `qodana_code_quality.yml`.
 
 ### Seguridad del pipeline
 
 - Actions **pineadas a SHA** completos (inmutabilidad/supply-chain).
 - Permisos por workflow con **mínimo privilegio** (`contents: read`, etc.).
-- `concurrency` para cancelar ejecuciones obsoletas en la misma rama.
+- `concurrency`: el CI cancela la corrida obsoleta de la misma rama; el despliegue nunca corta la que corre.
 - Firma de imágenes con **cosign keyless** vía OIDC (`id-token: write`).
 - Reglas de protección de rama recomendadas: `ci` (job `required`), CodeQL, Dependency Review y PR con título semántico como checks obligatorios.
-
-### Despliegue por entornos
-
-El flujo de despliegue (SSH) espera estos secretos (repo o por entorno):
-
-`DEPLOY_SSH_KEY`, `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PORT`, `DEPLOY_GHCR_USER`, `DEPLOY_GHCR_PAT` y opcionalmente `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `TOKEN_JWT`.
-
-En el servidor se suben `docker-compose.yml` + `docker-compose.prod.yml` (que hace pull de las imágenes GHCR) y un `.env` generado desde los secretos. Luego ejecuta `docker compose ... up -d --no-build`.
 
 ---
 
 ## Puesta en producción (resumen)
 
-1. Desplegar el **backend** en cualquier proveedor compatible con Docker (Render, Railway, Fly.io, un VPS, etc.) pasando las variables de entorno.
+1. El **backend** se despliega solo en Heroku: cuando el CI de un push a `main` sale en verde, `deploy-heroku.yml` sube `backend/`, comprueba health y el dyno, y si la release nueva no responde vuelve a la anterior y termina en rojo. El resultado se lee en la anotación de la corrida (ver «Despliegue del backend en Heroku»). Las variables de entorno se ponen una vez en Heroku.
 2. Crear los roles y el esquema de la base **PostgreSQL** como dice «Base de datos» y apuntar `URL_DB`; las tablas las crea Flyway al arrancar.
 3. Construir y servir el **frontend** como estático (Vercel, Netlify, GitHub Pages, S3 + CDN).
 4. Configurar la URL del backend apuntando al dominio del backend desplegado — en Docker el build-arg `API_URL`, en Vercel la variable `VITE_API_URL` — y habilitar el **CORS** del backend para ese dominio.
@@ -312,51 +304,92 @@ scripts/deploy-frontend-vercel.sh --hook "$VERCEL_DEPLOY_HOOK_URL" --url https:/
 
 ## Despliegue del backend en Heroku
 
-La app de Heroku **`yourparking-cra14-buenos-aires`** usa el **Java buildpack** (no container stack): espera el `pom.xml` del backend en la raíz. Por eso se despliega empujando un **subtree** `backend/` al remote de Heroku.
+La app de Heroku **`yourparking-cra14-buenos-aires`** usa el buildpack de Java, que espera el `pom.xml` en la raíz. Por eso se sube solo el subárbol `backend/`. Lo hace el workflow `deploy-heroku.yml` (`docs/specs/00-cd-heroku.md`, 4.1 a 4.3); el script queda de respaldo manual.
 
-> ⚠️ Aunque existe `heroku.yml` en el repo, la app NO lo usa. No cambies el stack a container ni intentes `git push` de la rama completa a Heroku: falla porque la raíz no tiene `pom.xml`.
+### Cómo se despliega
 
-### Requisitos
+1. Cuando el CI (`CI — Build & Test`) de un push a `main` sale en verde, empieza `CD — Heroku`. Un PR, un push a otra rama o un CI en rojo o cancelado no despliegan nada. Corre un despliegue a la vez, sin cortar el que corre; de los que esperan, solo sigue el más nuevo.
+2. Anota la release en servicio y sube el subárbol `backend/` del commit probado como `main` del git de la app. Heroku compila durante el push.
+3. En 240 s: health 200 en `/actuator/health`, el dyno `web` `up` en la release nueva y health 200 otra vez.
+4. Si no, vuelve a la release anotada (rollback), espera hasta 240 s a que responda y termina en rojo. No hay segundo intento.
 
-- CLI de Heroku instalado y autenticado:
-  ```bash
-  heroku login
-  heroku auth:whoami     # debe mostrar breiner.martinez@campusucc.edu.co
-  ```
-- Remote `heroku` configurado (un solo `main` local apuntando al backend):
-  ```bash
-  git remote add heroku https://git.heroku.com/yourparking-cra14-buenos-aires.git
-  ```
+Un push que no cambia `backend/` (solo frontend, por ejemplo) termina en verde sin release nueva. Un push con `[skip ci]` en el mensaje no corre el CI y no despliega: lo despliega el siguiente push que corra el CI, porque siempre sube todo `backend/`. Volver a correr el CI de un commit viejo no despliega lo viejo.
 
-### Comandos de despliegue
+### Cómo leer el resultado
+
+El resultado sale como anotación en la página de la corrida (Actions → CD — Heroku):
+
+| Anotación | Qué pasó | Qué se hace |
+| --------- | -------- | ----------- |
+| «Desplegado … como vN: health 200 a los … s y dyno up a los … s» | La release nueva está en servicio | Nada |
+| «Sin release nueva: Heroku ya tiene este backend/» | El commit no cambia `backend/` | Nada |
+| «Heroku ya tiene este commit o uno más nuevo» | Se volvió a correr un CI viejo | Nada |
+| «Falló vN; volvió vA como vR; respondió: sí» | La release nueva no respondió; la anterior está en servicio | Leer `heroku logs` y corregir por PR |
+| «Falló vN; volvió vA como vR; respondió: no» | Tampoco responde la anterior | Volver al cuaderno (RNF-05), leer `heroku logs` y seguir «Respaldo manual» |
+| «Falló la subida (compilación en Heroku o token)» | No hay release nueva; nada cambió | Leer el error del push en el registro; si es el token, ver «Token del workflow» |
+| «Heroku rechazó la subida por historia distinta» | El git de la app tiene commits que `main` no tiene | Decidirlo a mano, con el script y `--force-subtree` |
+| «No se pudo anotar la release en servicio» | La API de Heroku no respondió; no se subió nada | Volver a correr la corrida |
+
+El rollback copia el código **y las variables** de la release anotada: un cambio de variables hecho mientras corría un despliegue que falló se pierde y hay que repetirlo. No devuelve la base de Neon; por eso las migraciones siguen la regla de abajo.
+
+Si se acaban las horas Eco del mes, todos los dynos Eco de la cuenta duermen hasta el mes siguiente: los despliegues quedan en rojo y el rollback no lo arregla. Se sigue con el cuaderno, o se pasa el dyno a Basic.
+
+### Migraciones compatibles con la versión anterior
+
+Con la base migrada, la versión anterior arranca y trabaja, porque el rollback no devuelve la base (`docs/specs/00-cd-heroku.md`, 4.4):
+
+- Una release solo agrega tablas, índices y columnas con nulo o con valor por omisión.
+- Renombrar, quitar, cambiar un tipo, volver obligatoria una columna o restringir lo que escribe la versión anterior va en dos releases: primero lo nuevo y el código que deja lo viejo; después, quitar lo viejo. La segunda se fusiona cuando la primera ya está en verde en Heroku.
+- Un valor que la versión anterior no sabe leer se escribe una release después del código que lo lee, nunca desde una migración. Con un valor nuevo de un enum: en la primera release, la migración que amplía el `CHECK` y el código que sabe leer el valor sin escribirlo; en la segunda, el código que lo escribe.
+- Una migración en `main` no se borra ni se edita: se deshace con otra. Si una release responde 200 pero trae un error de negocio, no hay rollback automático: se hace `git revert` por PR **dejando el archivo de la migración**, y si hay que deshacer el cambio en la base, va en una migración nueva. Borrar o editar una migración aplicada hace fallar la validación de Flyway, y la siguiente release no arranca.
+- Ninguna sentencia que no corra en una transacción, como `CREATE INDEX CONCURRENTLY`: si falla a mitad, Flyway no la revierte.
+
+### Token del workflow
+
+`HEROKU_API_KEY` es un token creado solo para el workflow, no la API key de la cuenta: se revoca sin cerrar la sesión de la CLI. Vive en el entorno `produccion` de GitHub (Settings → Environments), limitado a `main` y sin revisores (RNF-06). Vence al año: con el token vencido o revocado, el despliegue queda en rojo en la subida, sin release ni rollback.
+
+Para rotarlo, cada año o si se expone:
+
+1. Crear uno nuevo. El valor solo se pega en el paso 2, nunca en un chat, un issue ni un commit.
+   ```bash
+   heroku authorizations:create --description "GitHub Actions: despliegue continuo" --expires-in 31536000
+   ```
+2. En GitHub, entorno `produccion` → `HEROKU_API_KEY` → actualizar el valor.
+3. Revocar el anterior: `heroku authorizations` muestra su id, y `heroku authorizations:revoke <id>` lo revoca.
+
+### Respaldo manual
+
+Solo para cuando el workflow no puede: horas Eco agotadas, GitHub caído o historia distinta.
+
+Requisitos: la CLI de Heroku autenticada (`heroku login`; `heroku auth:whoami` muestra la cuenta) y el remote `heroku`:
 
 ```bash
-# 1. Estar en main con lo último
+git remote add heroku https://git.heroku.com/yourparking-cra14-buenos-aires.git
+```
+
+Desplegar desde `main` actualizado y verificar: `heroku releases` muestra la release nueva, `heroku ps` muestra `web.1` en `up` y health responde 200.
+
+```bash
 git checkout main
 git pull origin main
-
-# 2. Desplegar el backend (subtree) a Heroku
 git subtree push --prefix backend heroku main
-
-# 3. Verificar
-heroku releases --app yourparking-cra14-buenos-aires   # aparece una nueva release
-heroku ps --app yourparking-cra14-buenos-aires         # web.1 debe estar "up"
+heroku releases --app yourparking-cra14-buenos-aires
+heroku ps --app yourparking-cra14-buenos-aires
 curl -s https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/actuator/health
 ```
 
-### Script automatizado (`scripts/deploy-backend-heroku.sh`)
-
-Automatiza el flujo anterior: valida el entorno, corre las pruebas, hace el
-`git subtree push` y verifica el health check.
+Volver a una release: la CLI acepta su número. Como el workflow, no devuelve la base.
 
 ```bash
-# Despliegue normal (pide confirmación y corre ./mvnw -B verify)
+heroku releases --app yourparking-cra14-buenos-aires
+heroku rollback v12 --app yourparking-cra14-buenos-aires
+```
+
+El script `scripts/deploy-backend-heroku.sh` hace lo mismo que la subida manual: valida el entorno, corre las pruebas, hace el `git subtree push` y verifica health. `--yes --skip-tests` omite la confirmación y las pruebas; `--dry-run` muestra qué haría sin desplegar.
+
+```bash
 scripts/deploy-backend-heroku.sh
-
-# Sin confirmación ni pruebas (para CI o prisa consciente)
 scripts/deploy-backend-heroku.sh --yes --skip-tests
-
-# Ver qué haría, sin desplegar
 scripts/deploy-backend-heroku.sh --dry-run
 ```
 
@@ -376,7 +409,7 @@ Ver solo los nombres: `heroku config --app yourparking-cra14-buenos-aires --json
 El origen permitido del backend está en `backend/src/main/java/com/example/parking_management/config/SecurityConfig.java` (`corsConfigurationSource`). Al cambiar el dominio de Vercel hay que:
 
 1. Actualizar la lista `setAllowedOrigins(...)` con el dominio nuevo.
-2. Commit + merge, y re-desplegar con `git subtree push --prefix backend heroku main`.
+2. Fusionar por PR y llevarlo a `main` con la release: el workflow lo despliega solo.
 3. Probar el preflight desde la consola del navegador o con curl:
    ```bash
    curl -si -X OPTIONS https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/api/auth/login \

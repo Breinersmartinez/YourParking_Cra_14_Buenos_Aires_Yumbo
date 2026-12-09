@@ -1197,3 +1197,36 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Los mensajes que importan salen como anotaciones (`::notice::` y `::error::`), que se ven en la página de la corrida desde el celular sin abrir el registro.
 - El askpass responde vacío al usuario y el token a la contraseña, como dice la documentación de Heroku leída al especificar.
 - Lo que la prueba local no alcanza se prueba en 6a: la autenticación con el token, `Range` en la lista de releases, el texto real del rechazo de Heroku y el `POST` del rollback.
+
+**Paso 4 del plan: borrar y reescribir lo de 4.5** (2026-12-08, con `ejecuta-plan`, sobre `833e81c`; el dueño aprobó el borrado («continúa») y los textos de `AGENTS.md` y la plantilla antes de escribirlos)
+- Borrados (242 líneas): `.github/workflows/deploy.yml`, `.github/workflows/deploy-stack.yml`, `docker-compose.prod.yml` y `heroku.yml`. Antes de borrar se buscó quién los nombraba en todo el repo, fuera de las specs y de esta bitácora. Salieron las mismas líneas que el `grep` de CA8; ningún otro archivo (el etiquetado, `docker-image.yml`, `README.md`) los usaba.
+- El script solo pierde «El archivo heroku.yml NO se usa en esta app» (g).
+- `PLANIFICACION.md`:87 y `PLAN_DESARROLLO.md`:125 llevan los textos de la v0.2.
+- `AGENTS.md` y la plantilla del PR llevan los textos que el dueño aprobó. `AGENTS.md` pasa de 60 a 61 líneas.
+- `DEPLOYMENT.md`:
+  - Sale de CI/CD la fila de `deploy.yml`, los disparadores de `dev`, `prod` y `workflow_dispatch` hacia los entornos, y la sección «Despliegue por entornos».
+  - «Puesta en producción» abre con el workflow.
+  - La sección de Heroku se reescribió: cómo se despliega, cómo leer el resultado (una tabla con cada anotación del workflow y qué se hace), migraciones compatibles con la versión anterior (4.4, con el ejemplo del enum y el revert que deja el archivo de la migración), el token del workflow y su rotación, y el respaldo manual (requisitos, comandos, `heroku rollback` por número y el script).
+  - CORS ya no pide desplegar a mano.
+- Comprobaciones:
+  - El `grep` de CA8 da 0 líneas (antes, 42).
+  - Los 26 puntos de «Qué entra en DEPLOYMENT.md» se encuentran con `grep`.
+  - Ningún correo en `DEPLOYMENT.md`.
+  - `bash -n` del script pasa.
+  - Los tres comandos, iguales a la línea base.
+
+**Decidido por la IA en el paso 4, pendiente de confirmar**
+- La búsqueda de `heroku.yml` del plan, leída al pie de la letra, encuentra `deploy-heroku.yml`. Se da por cumplida con el patrón de CA8 (`(^|[^-])heroku\.yml`), que da 0. El plan no lo previó al elegir el nombre del workflow.
+- Los disparadores que quedan en `DEPLOYMENT.md` se corrigieron con lo que dicen `docker-image.yml`, `security.yml` y `qodana_code_quality.yml`. `workflow_dispatch` ya no despliega: corre esos tres. La línea de `concurrency` dice ahora que el CI cancela la corrida obsoleta y que el despliegue nunca corta la que corre.
+- En la sección de Heroku, los bloques de comandos quedaron sin comentarios `#`, porque en zsh se pegan como comandos (lo mismo que se pide para los comandos que se proponen al dueño). Las explicaciones pasaron al texto. El resto de `DEPLOYMENT.md` (el título con emoji, la sección de Vercel) no se tocó: está fuera de 4.5.
+- «para CI o prisa consciente», junto a `--yes --skip-tests`, sale: el CI ya no usa el script.
+- En la tabla de «Cómo leer el resultado», el rojo con «respondió: no» manda al cuaderno (RNF-05) y al respaldo manual, como el caso borde 3 de la spec.
+
+**Paso 5 del plan, en curso** (2026-12-08)
+- El PR #79 («ci(ci): despliegue continuo del backend a heroku BSM-07») se fusionó en `develop` como `dfb36c1`. Llevaba el workflow (`833e81c`) y los cuatro archivos borrados (`0ae68ff`). El commit `0ae68ff` no llevó los ocho archivos de texto del paso 4: `DEPLOYMENT.md`, `AGENTS.md`, la plantilla del PR, el script, `PLANIFICACION.md`, `PLAN_DESARROLLO.md`, este archivo y el plan. Sobre `develop`, el `grep` de CA8 volvía a encontrar líneas, y `DEPLOYMENT.md` describía el despliegue por SSH. Se vio con `git show --stat 0ae68ff` al comprobar el paso 5.
+- La IA pasó esos cambios, sin commit, a `ci/BSM_07_DOCS_CD_HEROKU`, creada desde `origin/develop` (mismo árbol que `0ae68ff`). Con ellos, el `grep` de CA8 da 0. Van en su propio PR antes de la release A.
+- Lo que hizo el dueño: borró los entornos `dev`, `yourparking-cra14-buenos-aires` y `yourparking-buenos-aires`. Con `gh`, solo nombres, los entornos son `Preview` y `Production`, sin reglas, y el repositorio no tiene secretos.
+- Falta: confirmar que la integración quedó desconectada, crear el token y el entorno `produccion` con su secreto, fusionar el PR de los documentos y, después, la release A.
+
+**Decidido por la IA en el paso 5, pendiente de confirmar**
+- Los documentos van en una rama nueva con el mismo número (`ci/BSM_07_DOCS_CD_HEROKU`), porque es el mismo trabajo, y no en `ci/BSM_07_CD_HEROKU`, cuyo PR ya está fusionado.
