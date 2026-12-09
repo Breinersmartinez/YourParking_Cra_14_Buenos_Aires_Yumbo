@@ -130,7 +130,7 @@ Por eso el paso 5 lo ensaya completo en una copia de producción, con la misma s
 - Resueltas en la v0.4: 4.1 decía PostgreSQL 17 en Docker (respuesta 1), y CA5 nombraba `\du`, que desde psql 16 no mostraría las membresías. Ahora CA5 dice «`migrador` y `app`, fuera de `neon_superuser`» y el paso 4 anota si sirve `\du` o `\drg`.
 - Abiertas: `AGENTS.md` dice Spring Boot 3.4.3 y `pom.xml` usa 3.5.15 desde `aa98de0`; «Depende de» y CA2 de la spec citan el análisis v0.27, y este plan, la v0.31.
 - Abierta, del paso 6: D43(8) supone tablas viejas en la `public` de producción, pero la base elegida estaba vacía; las tablas viejas están en otro proyecto de Neon. La búsqueda de `parking_management.sql` del paso 6 no excluye `docs/ANALISIS_REQUISITOS.md`, que la nombra con razón.
-- Abierta, del paso 5: la spec (4.2, paso 2, y el caso «Rama de Neon de desarrollo») pone las claves con `\password`, que Neon rechaza. `DEPLOYMENT.md` usa `ALTER ROLE … WITH PASSWORD` en Neon y `\password` en Docker; la spec se vuelve a especificar.
+- Resuelta en la spec v0.5 y el análisis v0.32 (D46, 2026-12-08), del paso 5: la spec (4.2, paso 2, y el caso «Rama de Neon de desarrollo») pone las claves con `\password`, que Neon rechaza. `DEPLOYMENT.md` usa `ALTER ROLE … WITH PASSWORD` en Neon y `\password` en Docker; la spec se vuelve a especificar.
 - El paso 1 encontró que `application.properties` de `main` trae `show-sql=true`. No entra aquí: el resto de RNF-19 llega en I1 (D45(3)).
 
 ## Después de fusionar (pasos manuales del dueño, fuera de los 7)

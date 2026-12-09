@@ -816,6 +816,18 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Documentar las ramas de Neon en `DEPLOYMENT.md`, debajo de «En Neon», y no en un documento aparte: es donde se lee antes de tocar la base.
 - Escribir en esa sección que, en una rama creada desde `production`, los pasos 2 y 3 de «En Neon» no se repiten. Lo había encontrado la validación del resultado.
 
+**Reespecificación después de ejecutar (2026-12-08)**
+- El dueño pidió hacer las correcciones que dejó abiertas la validación del resultado. Decidió además que la sección «Base de datos» de `docs/DEPLOYMENT.md` le sirve como evidencia de los procesos que se hicieron en la práctica, sin repetir el ensayo de Neon él solo.
+- Análisis v0.32: agrega D46. D42(6) y D43(17) dicen ahora que en Neon las claves se ponen con `ALTER ROLE … WITH PASSWORD`, porque Neon rechaza la clave cifrada que manda `\password`; en Docker sigue `\password`.
+- Spec v0.5: 4.2, paso 2, y el caso «Rama de Neon de desarrollo» siguen D46; ese caso dice además que una rama nacida de producción ya trae los roles y no corre `db/roles.sql`. CA8 pasa de «el dueño la sigue solo en una rama de Neon» a «registra lo que se hizo en la rama de prueba y en producción». Con el texto anterior, CA8 no se cumplió: los pasos de Neon los hizo la sesión a pedido del dueño. El cambio lo decidió el dueño después de ejecutar, y no lo convierte en cumplido hacia atrás.
+- `db/roles.sql`: solo cambia el comentario de la línea 3; el script hace lo mismo y no se vuelve a correr en ningún ambiente.
+- El plan marca como resuelta la incoherencia del paso 5. La del paso 6 (D43(8) suponía tablas viejas en producción) sigue anotada: es un hecho de lo que pasó y no cambia ningún requisito.
+
+**Decidido por la IA en la reespecificación, pendiente de confirmar**
+- Anotar las dos correcciones como una decisión nueva, D46, y no solo editar D42 y D43, porque el análisis pide que un cambio se anote como decisión y suba la versión.
+- Acortar 4.2, paso 2, y el caso de la rama para que la spec siga en una página: queda con 956 palabras, 15 más que la v0.4. La spec ya no repite que `\password` manda la clave cifrada; eso está en `DEPLOYMENT.md`.
+- Hacer todo en esta sesión, que es la misma que ejecutó BSM-06, porque el dueño lo pidió. La revisión de estas correcciones la tendría que hacer una sesión nueva.
+
 ### BSM-07 · Spec del despliegue continuo a Heroku (2026-12-03)
 
 **Especificar** (con `especifica-encargo`; sin entrevista: el dueño fijó tres decisiones al abrir la tarea)
