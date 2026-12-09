@@ -84,7 +84,7 @@ Un pedido nuevo entra solo si responde a N1 a N5. Antes de aceptarlo se anota qu
 | Recurso | Uso | Estado |
 |---------|-----|--------|
 | Repositorio en GitHub con CI | Código, pruebas y despliegue | Existe (`./mvnw -B verify` y `npm ci`, lint y build) |
-| Heroku (dyno Eco o Basic) | Backend en contenedor (`heroku.yml`) | Existe la configuración; hoy con el crédito de estudiante de GitHub |
+| Heroku (dyno Eco o Basic) | Backend con el buildpack de Java (subárbol `backend/`) | Existe la configuración; hoy con el crédito de estudiante de GitHub |
 | Neon (PostgreSQL) | Base de datos remota | Existe |
 | Vercel (plan Hobby) | Frontend del monorepo (`vercel.json`) | Existe la configuración; se mantiene por ahora (P18) |
 | Docker y `make up SVC=db` | Base local de desarrollo | Existe |
