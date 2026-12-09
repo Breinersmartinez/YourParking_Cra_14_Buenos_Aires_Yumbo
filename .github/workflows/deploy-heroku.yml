@@ -77,9 +77,10 @@ jobs:
           set -euo pipefail
           remoto="https://git.heroku.com/${HEROKU_APP}.git"
           # El token entra por GIT_ASKPASS y nunca en la URL ni en la línea de comandos (CA6).
-          # Heroku lo acepta como contraseña con usuario vacío.
+          # Heroku solo valida la clave (la API key); el usuario no va vacío porque, con
+          # usuario vacío, git no envía credenciales y Heroku rechaza la subida.
           askpass="$RUNNER_TEMP/askpass.sh"
-          printf '%s\n' '#!/bin/sh' 'case "$1" in Username*) echo "" ;; *) echo "$HEROKU_API_KEY" ;; esac' > "$askpass"
+          printf '%s\n' '#!/bin/sh' 'case "$1" in Username*) echo "heroku" ;; *) echo "$HEROKU_API_KEY" ;; esac' > "$askpass"
           chmod 700 "$askpass"
           export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
           split="$(git subtree split --prefix backend "$COMMIT" | tail -n 1)"
