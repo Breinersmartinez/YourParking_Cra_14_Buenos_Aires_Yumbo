@@ -1334,3 +1334,36 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 
 **Prueba de lectura (C7, RNF-26)**
 - El dueño leyó la v0.2 a una persona de la familia que no programa, y la entendió sin correcciones (2026-12-08).
+
+**Validación 1 de la explicación v0.2 (BSM-08)** (2026-12-08, con `valida-resultado`, sobre `6f055a2`, en una sesión nueva que no escribió la v0.2; anotada en la rama `docs/BSM_08_VALIDACION_EXPLICACION`). Veredicto: «sirve con reservas». Las ocho condiciones se cumplen. Las reservas son hallazgos fuera del criterio: la sección 7 cuenta en presente cosas que llegan desde I1, y «sin inteligencia artificial» perdió «dentro del producto».
+
+Cuando se validó, la rama `docs/BSM_08_EXPLICACION_I0` ya estaba fusionada en `develop` (`56261ef`, PR #91 y #92). Por eso se comparó contra `28d4f34`, el `develop` de antes de BSM-08: `git log 28d4f34..6f055a2` da los dos commits de BSM-08 y `git diff --stat 28d4f34 6f055a2` toca solo `docs/EXPLICACION_SISTEMA.md` y `docs/decisiones.md`. La v0.1 se tomó de `git show 28d4f34:docs/EXPLICACION_SISTEMA.md`. La revisión llegó después de fusionar, y no antes, como pide el ciclo (definición de terminado: «La revisión la hizo una sesión nueva contra el criterio escrito»). Si hay correcciones, van en un PR aparte sobre `develop`.
+
+| Condición del criterio | Cumple | En qué me baso |
+|---|---|---|
+| C1. Una página: no más que la v0.1 + 15 % y 900 o menos | sí | Conteo de RNF-26 (`grep -v '\*\*Estado:\*\*' \| awk '/^```/{f=!f;next} !f' \| wc -w`): v0.1, 806; v0.2, 898. Tope del 15 %: 926,9; manda el de 900. Ninguna versión tiene línea `**Estado:**`; la de «Versión» se cuenta |
+| C2. Datos, dos llaves, tablas solas, publicación automática y vuelta atrás, con palabras de quien no programa y ciertas | sí | Línea 52 (esquema propio en Neon): `00-esquemas-bd.md` 1 y 4.1, `DEPLOYMENT.md` «Base de datos». Línea 53 (migrador construye; app lee, anota y corrige, no borra; la base lo impide): EB1 y 4.1. Línea 54 (Flyway al arrancar, en orden, sin repetir): 4.3, EB2 y CA6; «En Neon», paso 5 («up to date»). Línea 55 (automático con las pruebas en verde; si no responde en 4 minutos vuelve la anterior y avisa): `00-cd-heroku.md` 4.1 y 4.3 (240 s, rojo), EC1 y EC2; `DEPLOYMENT.md` «Cómo se despliega» |
+| C3. La regla: un cambio en la base no rompe la versión anterior, porque volver atrás devuelve el programa y no los datos; no contradice 4.4 | sí | Línea 72. Es la regla (h) de 4.4; «quitar o renombrar en dos publicaciones, cuando funciona se quita lo viejo» es parte de 4.4 y coincide con `DEPLOYMENT.md` («la segunda se fusiona cuando la primera ya está en verde»). Omite el enum y la transacción; no los contradice |
+| C4. Nada que ya no exista, y nada presentado como hecho hoy si es de un incremento posterior | sí | `grep -niE "mercado ?pago\|reserva\|piso\|zona\|ssh\|servidor propio"` sin resultados. La única frase en «hoy» (línea 66) nombra lo que BSM-06 y BSM-07 dejaron en producción y dice «Lo demás llega desde I1». «Ya probada» la respalda el paso 6a de BSM-07 (CA5: volvió v16 como v18, health 200). Ver el primer hallazgo |
+| C5. Sin claves, hosts, correos ni datos reales; cada término técnico explicado en la misma frase | sí | `grep` de `@`, `http`, `.com`, `ep-`, el nombre de la app de Heroku y `neondb` sin resultados; el nombre del repositorio no cuenta como dirección (D41). Explicados en la frase donde aparecen por primera vez: frontend y backend (dibujo y línea 47), Vercel, Heroku y Neon (47), esquema (52), Flyway (54), pruebas automáticas y rollback (55). La línea 55 repite «backend» ya explicado. No queda ninguno de los que BSM-08 dice quitar (`grep` de JWT, BCrypt, CORS, Swagger, health, Spring, JPA, ArchUnit, controller, Angular, PostgreSQL, LLM, `POR_COBRAR`) |
+| C6. Dice v0.2 con fecha 2026-12-08 | sí | Línea 3: «Versión 0.2 · 2026-12-08» |
+| C7. La entendió una persona que no programa (testimonio anotado) | sí | BSM-08, «Prueba de lectura (C7, RNF-26)», con fecha 2026-12-08 |
+| C8. El dibujo: 6 cajas o menos y 64 columnas o menos | sí | 4 cajas (navegador, frontend, backend y base de datos); la línea más ancha tiene 46 caracteres (`wc -m` por línea) |
+
+**Lo que el criterio no cubrió** (no cambia el veredicto)
+- La sección 7 cuenta en presente la clave cifrada, el vencimiento de la sesión, los 5 intentos, que en producción solo quede la página técnica, el aviso «Despertando el servidor…» y la copia semanal. Son de I1, I6 o del piloto: «Despertando» no está en `frontend/src`. Lo acota la línea 66, que viene después y no la nombra. Una persona de la familia puede creer que ya funcionan. Las secciones 3 y 4 hablan igual, como en la v0.1, pero se leen como diseño.
+- Línea 49: «Sin pasarela de pagos ni inteligencia artificial.» La v0.1 decía «ni LLM dentro del producto». Sin «dentro del producto» se puede leer que el sistema se hizo sin IA, y RNF-28 pide que su uso no se oculte.
+- Quedan 2 palabras de margen (898 de 900). La explicación de I1 tendrá que quitar para poder agregar.
+- La entrada BSM-08 cuenta «repositorio» entre los términos explicados en la misma frase; la v0.2 ya no lo usa (la línea 61 dice «código»). No anota estos cambios del diff, que pueden estar en el resumen que aprobó el dueño y que no se vio: salen «Sin microservicios ni colas», «canal opcional», «(pocos días)» y «Cada fin de mes se comparan app y cuaderno»; «una sola vez por moto y fecha» pasa a «sin duplicarse nunca». Lo demás que anota sí está en el diff: conteos, jerga, recortes, secciones, dibujo, «4 minutos», «cierres» y «Hoy funcionan los cimientos».
+- Las entradas de los pasos 5 a 7 de BSM-07 llevan fecha 2026-12-09, que es la fecha en UTC (el PR #81 se fusionó a las 01:20 UTC); el commit que las trae es del 2026-12-08.
+
+**Qué se corrige, y dónde** (propuesto, sin aplicar; PR aparte sobre `develop`)
+- Tramo: ejecutar, sobre `docs/EXPLICACION_SISTEMA.md`; el encargo no cambia.
+- Sección 7: abrirla con «Desde I1:» o pasar su título a «Seguridad y resistencia (se construye desde I1)».
+- Línea 49: «Sin pasarela de pagos ni inteligencia artificial en la app.» Son 3 palabras más (901): hay que quitar al menos una, por ejemplo «(explicable en una página)» de la línea 3.
+- En la entrada BSM-08, quitar «repositorio» de la lista de términos explicados.
+
+**Decidido sin preguntar**
+- C5, «se explica en la misma frase»: se exige en la frase donde el término aparece por primera vez, no en cada repetición.
+- C4: la frase de la línea 66 basta para que las secciones 3, 4 y 7 no cuenten como «hecho hoy»; el riesgo de leerlo así queda como primer hallazgo.
+- C8: el dibujo no traza cajas; se cuentan sus 4 elementos.
