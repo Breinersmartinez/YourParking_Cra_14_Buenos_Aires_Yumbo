@@ -1325,7 +1325,7 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 
 **Decidido por la IA sin preguntar**
 - Las palabras se cuentan como manda RNF-26 (`wc -w` sin la línea `**Estado:**` ni bloques de código): la v0.1 tiene 806 y la v0.2, 898. El tope de C1 (806 + 15 % = 926) es más alto que el de RNF-26 (900), así que manda el de RNF-26.
-- C5 (sin jerga sin explicar) se aplica a toda la página y no solo a lo nuevo, porque C7 la lee entera una persona que no programa. Salen JWT, BCrypt, CORS, Swagger, `health`, Spring, JPA, ArchUnit y `controller → service → repository`; quedan dichos con palabras del negocio o se quitan. «Esquema», «Flyway», «rollback», «frontend», «backend», «pruebas automáticas» y «repositorio» se explican en la misma frase.
+- C5 (sin jerga sin explicar) se aplica a toda la página y no solo a lo nuevo, porque C7 la lee entera una persona que no programa. Salen JWT, BCrypt, CORS, Swagger, `health`, Spring, JPA, ArchUnit y `controller → service → repository`; quedan dichos con palabras del negocio o se quitan. «Esquema», «Flyway», «rollback», «frontend», «backend», y «pruebas automáticas» se explican en la misma frase.
 - Para caber en 900 palabras se quitaron detalles que viven en otros documentos: el párrafo sobre los comentarios del código (queda una línea con RNF-27 y RNF-28), la viñeta de los módulos de listas simples, el CORS y el anuncio de la matriz de permisos en I9 dentro de «Seguridad» (I9 sigue en «Cómo se pone en marcha»).
 - La sección nueva «Dónde viven los datos y cómo se publica» entra como 6, y las siguientes corren un número. La regla de la base va en «Reglas para no complicarlo ni romperlo» (antes «Regla para no complicarlo»), como se aprobó.
 - El dibujo se corrige como en la validación 1 de BSM-01: el navegador baja las pantallas de Vercel y habla directo con el backend.
@@ -1367,3 +1367,7 @@ Cuando se validó, la rama `docs/BSM_08_EXPLICACION_I0` ya estaba fusionada en `
 - C5, «se explica en la misma frase»: se exige en la frase donde el término aparece por primera vez, no en cada repetición.
 - C4: la frase de la línea 66 basta para que las secciones 3, 4 y 7 no cuenten como «hecho hoy»; el riesgo de leerlo así queda como primer hallazgo.
 - C8: el dibujo no traza cajas; se cuentan sus 4 elementos.
+
+**Correcciones tras la validación 1 (v0.3)**
+- Se atienden las reservas 1 y 2 y la de la bitácora. La sección 7 dice «de I1 a I6» y no «Desde I1», porque mezcla I1 (clave y 5 intentos), I2 (aviso «Despertando el servidor…», animación A4) e I6 (copia semanal). «En la app» devuelve el sentido de «dentro del producto» (D36).
+- **Decidido por la IA en la v0.2 y no anotado entonces:** para caber en 900 salieron «Sin microservicios ni colas», «canal opcional», «(pocos días)» y «Cada fin de mes se comparan app y cuaderno», y «una sola vez por moto y fecha» pasó a «sin duplicarse nunca». El detalle sigue en el análisis y en la spec de arquitectura.
