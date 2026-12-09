@@ -1331,4 +1331,6 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - El dibujo se corrige como en la validación 1 de BSM-01: el navegador baja las pantallas de Vercel y habla directo con el backend.
 - «4 minutos» redondea los 240 s de `docs/specs/00-cd-heroku.md`, 4.3. «Cortes de mes» pasa a «cierres de mes».
 - «Hoy funcionan los cimientos (I0)» dice lo que BSM-06 y BSM-07 dejaron en producción y que las tres piezas están en internet; no dice que I0 esté terminado, porque el plan le pone más tareas. Que el frontend sigue publicado en Vercel se toma de `AGENTS.md` y `docs/DEPLOYMENT.md`, sin entrar a Vercel.
-- C7 queda pendiente: el dueño lee la página a alguien de la familia y se corrige solo lo que no se entienda.
+
+**Prueba de lectura (C7, RNF-26)**
+- El dueño leyó la v0.2 a una persona de la familia que no programa, y la entendió sin correcciones (2026-12-08).
