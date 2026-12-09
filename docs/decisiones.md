@@ -1176,3 +1176,24 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Las cifras del arranque, en un equipo cargado (carga 8 con 4 núcleos): health 200 a los 91, 68, 61, 54, 56 y 55 s según la corrida. No dicen cuánto tarda un Eco, pero acercan el riesgo de pasar los 90 s de R10. Lo mide 6a.
 - Hallazgo, no se tocó: Flyway 11.7.2 avisa «PostgreSQL 18.7 is newer than this version of Flyway and support has not been tested». No falla, y también saldrá en producción, que es 18.7.
 - Se borró el contenedor. El permiso para borrar los archivos del espacio temporal (la copia de `backend/`, los jars y las claves de prueba de un contenedor que ya no existe) se negó, y no se volvió a intentar. El repo no cambió, salvo esta nota y el avance del plan.
+
+**Paso 3 del plan: el workflow** (2026-12-08, con `ejecuta-plan`, sobre `1dbfe3d`; el dueño aprobó el contenido antes de escribirlo en `.github/workflows/`)
+- `.github/workflows/deploy-heroku.yml` (`CD — Heroku`) sigue «Cómo trabaja el workflow» del plan, en cinco tramos: checkout del `head_sha` con la historia completa; anotar la release en servicio (`id`, versión y URL de health; si no puede, rojo sin subir); subir el subárbol y clasificar el push; comprobar en 240 s (health, dyno `up` en la release nueva, health otra vez, con los segundos anotados); y volver, solo si falló la comprobación (rollback por `id`, 240 s, rojo con «respondió: sí|no»).
+- Comprobaciones: lee bien como YAML; el `if` pide `success`, `event == 'push'`, `head_branch == 'main'` y el mismo repositorio; `cancel-in-progress: false`, `environment: produccion`, `fetch-depth: 0` y `contents: read`; `HEROKU_API_KEY` solo en este archivo y en bloques `env:`; ningún `${{` dentro de un `run:`; el SHA de `actions/checkout` es el de `ci.yml`; `bash -n` pasa en los cuatro bloques.
+- Prueba local de la subida: el bloque «Subir» se copió al espacio temporal, solo con la URL del remoto cambiada, y se corrió contra un repo desnudo que empieza en `58d483b`. Los cinco casos del plan dieron lo esperado, y el repo desnudo no se movió en los casos que no deben subir:
+
+  | Caso | Resultado |
+  |---|---|
+  | El mismo commit | verde, `sin_release` (`Everything up-to-date`) |
+  | Descendiente con `backend/` cambiado | `nueva`, con T0 |
+  | Ancestro | `[rejected] (non-fast-forward)` y después verde, `ya_desplegado` |
+  | El split de `develop` | `[rejected]` y rojo, «historia distinta», sin forzar |
+  | `pre-receive` que rechaza | `[remote rejected]` y rojo, sin rollback |
+- Los tres comandos, iguales a la línea base: `clean verify` con 1 prueba, 0 `[WARNING]` y jar de 65.792.242 bytes; `lint` con 12 avisos; `build` con 392,82 kB.
+
+**Decidido por la IA en el paso 3, pendiente de confirmar**
+- `timeout-minutes: 20` y no 15, como decía el plan: la compilación en Heroku, más 240 s de comprobación y 240 s de la restaurada, podía pasar de 15 minutos y cortar la corrida a mitad del rollback.
+- Cada tramo es un paso del job, y no un solo bloque, para que el registro muestre en cuál se detuvo. Los datos pasan por `GITHUB_OUTPUT`. La función `api` se repite en tres tramos, porque compartirla pedía otro archivo.
+- Los mensajes que importan salen como anotaciones (`::notice::` y `::error::`), que se ven en la página de la corrida desde el celular sin abrir el registro.
+- El askpass responde vacío al usuario y el token a la contraseña, como dice la documentación de Heroku leída al especificar.
+- Lo que la prueba local no alcanza se prueba en 6a: la autenticación con el token, `Range` en la lista de releases, el texto real del rechazo de Heroku y el `POST` del rollback.
