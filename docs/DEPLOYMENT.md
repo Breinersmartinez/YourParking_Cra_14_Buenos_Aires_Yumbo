@@ -317,7 +317,7 @@ Un push que no cambia `backend/` (solo frontend, por ejemplo) termina en verde s
 
 ### Cómo leer el resultado
 
-El resultado sale como anotación en la página de la corrida (Actions → CD — Heroku):
+El resultado sale como anotación en la página de la corrida (Actions → CD — Heroku). En la lista de corridas, cada una aparece con el último commit de `main` y no con el que desplegó, porque `workflow_run` corre sobre la rama por omisión. El commit desplegado y el CI que lo probó están en la primera línea del tramo «Anotar la release en servicio» («Commit …, probado por …») y en la anotación «Desplegado …».
 
 | Anotación | Qué pasó | Qué se hace |
 | --------- | -------- | ----------- |
