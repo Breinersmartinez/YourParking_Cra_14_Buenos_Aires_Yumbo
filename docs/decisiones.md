@@ -1230,3 +1230,79 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 
 **Decidido por la IA en el paso 5, pendiente de confirmar**
 - Los documentos van en una rama nueva con el mismo número (`ci/BSM_07_DOCS_CD_HEROKU`), porque es el mismo trabajo, y no en `ci/BSM_07_CD_HEROKU`, cuyo PR ya está fusionado.
+
+**Paso 5 del plan: activar sin desplegar, cerrado** (2026-12-09)
+- Lo comprobado con `gh`, solo nombres:
+  - Entornos: `Preview`, `Production` (de Vercel) y `produccion`. `produccion` tiene la regla de ramas `main`, ningún revisor y el secreto `HEROKU_API_KEY`. El repositorio no tiene secretos.
+  - La primera vez, `produccion` tenía «Selected branches and tags» sin ninguna regla, así que aceptaba cualquier rama. El dueño agregó `main` después de la comprobación.
+- Lo que hizo el dueño fuera del repo:
+  - Creó el token con `--expires-in 31536000`. En el chat solo mostró el comienzo, que no alcanza para usarlo, y no se anotó.
+  - Desconectó la integración de Heroku. La captura de Deploy muestra «Connect to GitHub», sin «Automatic deploys».
+- El PR #80 llevó los documentos a `develop`, y el `grep` de CA8 da 0 sobre `origin/develop`.
+- Release A: el PR #81 se fusionó en `main` como `eb1a95e` (2026-12-09 01:20 UTC). `main` tiene `deploy-heroku.yml`, y no `deploy.yml` ni `deploy-stack.yml`.
+- **CA8, segunda mitad, se cumple.** Desde el push, `gh api …/deployments` solo muestra despliegues de `vercel[bot]` (`Production` en `eb1a95e`, y `Preview` en las ramas), y el entorno `yourparking-cra14-buenos-aires` no reapareció.
+- El CI no corrió en `main` (la release no cambia `backend/` ni `frontend/`), y `CD — Heroku` no tiene corridas. Es lo que decía el primer supuesto del plan.
+- Hallazgos que no se tocaron, porque son configuración del repositorio fuera de 00-cd-heroku.md (no son checks obligatorios y ya fallaban en la release #71):
+  - CodeQL y Trivy del repositorio: «Code scanning is not enabled for this repository».
+  - Revisión de dependencias: «Dependency review is not supported on this repository» (pide el gráfico de dependencias o Advanced Security).
+  - Etiquetado automático: `.github/labeler.yml` usa un formato viejo para la etiqueta `backend`.
+  - «CD — Imágenes Docker» falla en todas las ramas: el escaneo Trivy de la imagen no puede leer el nombre de la imagen.
+
+  Se proponen como una tarea aparte.
+
+**Paso 6 del plan: ensayo de CA5 y primer despliegue sano, cerrado** (2026-12-09)
+- Release B: el PR #82 agregó `backend/Procfile` (`web: java -jar target/ensayo-ca5-no-existe.jar`), y la release #83 lo llevó a `main` (`fc2c0b1`). El primer despliegue (corrida 48206395970) anotó v16, lo que prueba el token contra la API y que `Range` se acepta. El push falló con «Authentication failed».
+- Causa: la documentación de Heroku pide un usuario vacío y la clave como contraseña, pero con el usuario vacío git no manda el encabezado `Authorization`. Se probó en local con un servidor que registra la autenticación Basic. Heroku no cambió (sin release nueva y sin rollback, como debía).
+- Arreglo, aprobado por el dueño: `GIT_ASKPASS` responde `heroku` como usuario y el token como contraseña (PR #84). La release #85 lo llevó a `main` (`f20aa67`).
+- Tropiezo con esa release: `prepare-release.sh --fetch` y después `--push`, en dos llamadas, armaron la segunda vez la rama sobre el `main` local, que estaba 4 commits atrás. Además, el PR #86 fusionó `develop` en `release`. El PR #85 llegó a mostrar 100 commits, 1.694 archivos y el harness, y no se fusionó así. Se rehízo con `git branch -f main origin/main` y una sola llamada `--fetch --push`. El #85 quedó con 1 commit y 1 archivo, y el check del harness en verde.
+- **6a (CA5) se cumple.** Se volvió a correr el CI 48206139853 de `fc2c0b1` (despliegue 48209740811):
+  - Anotó v16. El push tardó 38 s (02:02:18 a 02:02:56 UTC) y creó v17 («Procfile declares types -> web»).
+  - v17 no dio health 200 en 241 s. Según `heroku logs`, se cayó a las 02:02:53 y a las 02:02:59.
+  - El rollback por `id` creó v18, copia de v16, con health 200 y dyno `up` en 16 s.
+  - Terminó en rojo con «Falló v17; volvió v16 como v18; respondió: sí», 4 min 17 s después de que volvió el push (el límite son 10 min).
+  - La API estuvo caída unos 4 min 23 s (02:02:48 a 02:07:11), con el permiso del dueño (la base solo tiene datos de prueba y nadie usa la API).
+- **6b (CA4) se cumple.** El PR #87 borró el `Procfile`, y la release #88 llevó `main` a `dd7a699`:
+  - El CI 48211849326 salió en verde a las 02:19:05, y el despliegue 48212081297 corrió solo.
+  - Anotó v18. El push tardó 38 s (Maven 4,8 s; «Procfile declares types -> (none)»).
+  - Terminó con «Desplegado dd7a699c45c5513cffa8c227195ba06979ffb216 como v19: health 200 a los 6 s y dyno up a los 6 s», 1 min 2 s después del CI en verde.
+  - Los segundos cuentan desde que vuelve el push. Heroku reinicia el dyno durante el push: según `heroku logs`, v19 pasó de `starting` (02:19:52) a `up` (02:20:04,8), en 12,7 s, con Spring en 6,6 s.
+- **6c se cumple:** el CI de `dd7a699`, vuelto a correr, da verde «Sin release nueva: Heroku ya tiene este backend/» (48213143314, 16 s).
+- **6d se cumple:** el CI de `fc2c0b1`, vuelto a correr, da verde «Heroku ya tiene este commit o uno más nuevo; no se despliega» (48213418655). El push salió `[rejected] 91ff455 -> main (fetch first)`, y `91ff455` es ancestro de `8eb5cee`.
+- Volver a correr un CI sí emite `workflow_run`. El caso que el plan temía no se dio.
+- Lo que confirmó el dueño en Heroku:
+  - Activity: v17 «Deployed 91ff455», v18 «Rollback to v16», v19 «Deployed 8eb5cee». Ninguna release después de 6c y 6d.
+  - `heroku releases`: la actual es v19.
+  - `heroku ps`: `web.1` Eco `up` en v19, con el comando por omisión del buildpack (`java -Dserver.port=$PORT $JAVA_OPTS -jar target/parking_management-0.0.1-SNAPSHOT.jar`).
+  - `heroku logs`: ningún R10.
+- **Arranque (validación 1):** en los seis arranques del registro, Spring tarda de 6,4 a 8,7 s y el dyno queda `up` de 12,5 a 14,5 s después de empezar. Está muy lejos de los 90 s, y el plan no se detuvo. El riesgo que dejó el paso 2 (54 a 91 s en este equipo cargado) no se da en Heroku. Un despliegue sano deja la API sin responder unos 13 s, porque Eco no tiene preboot.
+- Hallazgos:
+  - En la lista de corridas, `CD — Heroku` aparece con el último commit de `main`, no con el desplegado (`workflow_run` corre en la rama por omisión). El ensayo de `fc2c0b1` aparece como `f20aa67`. El workflow sube bien el `head_sha`. Se agrega a `DEPLOYMENT.md`, «Cómo leer el resultado».
+  - Heroku instala OpenJDK 25, porque `backend/` no tiene `system.properties`, mientras el CI y el `Dockerfile` usan 17. La API arranca bien con 25. El dueño ya decidió al planear que `system.properties` no entra (respuesta 1), y queda así.
+  - `actions/checkout` y `amannn/action-semantic-pull-request` avisan que usan Node 20, que está obsoleto. Por ahora no falla nada.
+  - `scripts/prepare-release.sh` termina recomendando `--push` solo, que es lo que armó la release sobre el `main` local viejo. Además, propone el título «chore(release): core de la aplicación», que el patrón de `pr-hygiene.yml` (`^[A-Za-z0-9\-\s]{1,100}$`) rechaza por la tilde, aunque el mensaje habla de longitud. `DEPLOYMENT.md` («Ramas y release») enseña las dos cosas. Se propone como una tarea aparte, porque cambia el script de releases, fuera de esta spec.
+
+**Decidido por la IA en el paso 6, pendiente de confirmar**
+- Para el ensayo se volvió a correr el CI de `fc2c0b1` en lugar de armar otra release B, porque `main` ya tenía el `Procfile` y el arreglo de la subida no cambia `backend/` (su release no corre el CI).
+- La tarea del script de releases queda fuera del PR del informe, que solo agrega a `DEPLOYMENT.md` la nota sobre el commit de cada corrida.
+
+**Paso 7 del plan: informe de CA3 a CA9** (2026-12-09)
+- **CA3 se cumple.**
+  - `CD — Heroku` tiene 12 corridas. Las 7 que vienen de un CI de PR (`release`, `ci/BSM_07_ENSAYO_CA5`, `ci/BSM_07_FIN_ENSAYO_CA5` y una de Dependabot) o de un push a `develop` salen `skipped`.
+  - Las 5 que corrieron nombran en su registro un CI de push a `main` (48206139853 y 48211849326).
+  - El `if` pide `conclusion == 'success'`, `event == 'push'`, `head_branch == 'main'` y el mismo repositorio, así que un CI en rojo o cancelado en `main` tampoco despliega.
+- **CA4 se cumple:** paso 6b, corrida 48212081297, `dd7a699` como v19, sin ningún paso manual.
+- **CA5 se cumple:** paso 6a, corrida 48209740811. Volvió v16 como v18, con health 200, y terminó en rojo 4 min 17 s después de la compilación.
+- **CA6 se cumple.**
+  - El repositorio no tiene secretos, y `produccion` solo tiene `HEROKU_API_KEY`, con la regla de ramas `main` y sin revisores.
+  - En `origin/main` y en `origin/develop`, `HEROKU_API_KEY` solo aparece en `deploy-heroku.yml`, en sus cuatro bloques `env:`.
+  - Los registros de las 5 corridas que corrieron muestran `HEROKU_API_KEY: ***`, con 0 líneas `HRKU-` y 0 `Bearer` seguidos del token.
+- **CA7 se cumple:** paso 2, en PostgreSQL 18.7.
+- **CA8 se cumple.** El `grep` da 0 líneas en `origin/main` y en `origin/develop`. La segunda mitad se comprobó en el paso 5.
+- **CA9 se cumple.**
+  - Los cuatro archivos no están en `main` ni en `develop`, y el `Procfile` del ensayo tampoco.
+  - El script ya no nombra `heroku.yml`.
+  - La regla de 4.4 está en `AGENTS.md` (línea 31, en `develop`, porque `AGENTS.md` no va a `main`) y en la plantilla del PR.
+  - `DEPLOYMENT.md` trae lo de 4.5 (paso 4) y ningún correo.
+  - El dueño hizo sus pasos fuera del repo (paso 5).
+  - Los tres comandos, en verde e iguales a la línea base: `./mvnw -B clean verify` con 1 prueba, 0 fallos, 0 `[WARNING]` y un jar de 65.792.242 bytes; `npm run lint` con 0 errores y 12 avisos; `npm run build` con 392,82 kB iniciales y sin aviso de presupuesto.
+- Todas las reservas de «Qué cubre cada reserva» quedaron cubiertas. La validación 1 (medir el arranque) dio de 12,5 a 14,5 s hasta `up`. La validación 3 (el caso sin cambios en `backend/`) es 6c.
