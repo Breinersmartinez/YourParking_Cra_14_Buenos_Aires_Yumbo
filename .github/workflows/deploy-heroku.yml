@@ -1,0 +1,183 @@
+name: CD — Heroku
+
+# Despliega el subárbol backend/ en Heroku cuando el CI de un push a main sale en verde,
+# y si la release nueva no responde vuelve a la que estaba en servicio
+# (docs/specs/00-cd-heroku.md, 4.1 a 4.3; dueño(1) y dueño(2)). El script
+# scripts/deploy-backend-heroku.sh queda de respaldo manual (dueño(3)).
+
+on:
+  workflow_run:
+    workflows: ["CI — Build & Test"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+# (b): uno a la vez y sin cortar el que corre, porque cortarlo entre la subida y la
+# comprobación dejaría una release sin rollback; de los que esperan, solo el más nuevo.
+concurrency:
+  group: despliegue-heroku
+  cancel-in-progress: false
+
+env:
+  HEROKU_APP: yourparking-cra14-buenos-aires
+
+jobs:
+  desplegar:
+    name: Backend a Heroku
+    # Se compara el evento y no solo la rama: el CI de un PR desde un fork con una rama
+    # llamada main también trae head_branch main (validación 1 de la spec).
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # (d): el token vive solo en este entorno, limitado a main.
+    environment: produccion
+    steps:
+      - name: Checkout del commit probado
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          # git subtree split necesita la historia completa para rehacer los mismos
+          # commits que Heroku ya tiene; con un clon superficial, Heroku rechazaría todo.
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Anotar la release en servicio
+        id: anotar
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+          CI_RUN: ${{ github.event.workflow_run.html_url }}
+        run: |
+          set -euo pipefail
+          api() { curl -fsS -H 'Accept: application/vnd.heroku+json; version=3' -H "Authorization: Bearer $HEROKU_API_KEY" "$@"; }
+          echo "Commit $COMMIT, probado por $CI_RUN"
+          # 4.3, (f): se vuelve a esta release y no a «una atrás», porque un cambio de
+          # variables durante el despliegue también crea una release.
+          en_servicio="$(api -H 'Range: version ..; order=desc, max=10' "https://api.heroku.com/apps/$HEROKU_APP/releases" \
+            | jq -c '[.[] | select(.current)][0] // empty')"
+          [[ -n "$en_servicio" ]] || { echo "::error::No se pudo anotar la release en servicio; no se sube nada."; exit 1; }
+          version="$(jq -r .version <<<"$en_servicio")"
+          echo "id=$(jq -r .id <<<"$en_servicio")" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          web_url="$(api "https://api.heroku.com/apps/$HEROKU_APP" | jq -r .web_url)"
+          echo "health=${web_url%/}/actuator/health" >> "$GITHUB_OUTPUT"
+          echo "En servicio: v$version"
+
+      - name: Subir el subárbol backend/
+        id: subir
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          remoto="https://git.heroku.com/${HEROKU_APP}.git"
+          # El token entra por GIT_ASKPASS y nunca en la URL ni en la línea de comandos (CA6).
+          # Heroku lo acepta como contraseña con usuario vacío.
+          askpass="$RUNNER_TEMP/askpass.sh"
+          printf '%s\n' '#!/bin/sh' 'case "$1" in Username*) echo "" ;; *) echo "$HEROKU_API_KEY" ;; esac' > "$askpass"
+          chmod 700 "$askpass"
+          export GIT_ASKPASS="$askpass" GIT_TERMINAL_PROMPT=0
+          split="$(git subtree split --prefix backend "$COMMIT" | tail -n 1)"
+          echo "Subárbol backend/ del commit: $split"
+          set +e
+          salida="$(git -c credential.helper= push "$remoto" "$split:refs/heads/main" 2>&1)"
+          estado=$?
+          set -e
+          printf '%s\n' "$salida"
+          # Se clasifica por el resultado del push y no por si apareció una release (validación 3).
+          if (( estado == 0 )); then
+            if grep -q 'Everything up-to-date' <<<"$salida"; then
+              echo "::notice::Sin release nueva: Heroku ya tiene este backend/."
+              echo "resultado=sin_release" >> "$GITHUB_OUTPUT"
+            else
+              echo "resultado=nueva" >> "$GITHUB_OUTPUT"
+              echo "t0=$(date +%s)" >> "$GITHUB_OUTPUT"
+            fi
+          elif grep -q '\[rejected\]' <<<"$salida"; then
+            # (c): no se fuerza. Si Heroku ya tiene este commit o uno que lo contiene (un CI
+            # viejo que se vuelve a correr), no hay nada que desplegar.
+            if git -c credential.helper= fetch --quiet "$remoto" main && git merge-base --is-ancestor "$split" FETCH_HEAD; then
+              echo "::notice::Heroku ya tiene este commit o uno más nuevo; no se despliega."
+              echo "resultado=ya_desplegado" >> "$GITHUB_OUTPUT"
+            else
+              echo "::error::Heroku rechazó la subida por historia distinta; no se fuerza. Se resuelve a mano con el script y --force-subtree."
+              exit 1
+            fi
+          else
+            echo "::error::Falló la subida (compilación en Heroku o token): no hay release nueva ni rollback."
+            exit 1
+          fi
+
+      - name: Comprobar la release nueva
+        id: comprobar
+        if: steps.subir.outputs.resultado == 'nueva'
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          COMMIT: ${{ github.event.workflow_run.head_sha }}
+          HEALTH: ${{ steps.anotar.outputs.health }}
+          ANOTADA: ${{ steps.anotar.outputs.version }}
+          T0: ${{ steps.subir.outputs.t0 }}
+        run: |
+          set -euo pipefail
+          api() { curl -fsS -H 'Accept: application/vnd.heroku+json; version=3' -H "Authorization: Bearer $HEROKU_API_KEY" "$@"; }
+          nueva="$(api -H 'Range: version ..; order=desc, max=1' "https://api.heroku.com/apps/$HEROKU_APP/releases" | jq -r '.[0].version')"
+          (( nueva > ANOTADA )) || { echo "::error::No aparece una release más nueva que v$ANOTADA."; exit 1; }
+          echo "nueva=$nueva" >> "$GITHUB_OUTPUT"
+          limite=$(( T0 + 240 ))
+          health_200() {
+            while (( $(date +%s) < limite )); do
+              [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$HEALTH" || true)" == 200 ]] && return 0
+              sleep 5
+            done
+            return 1
+          }
+          web_up() {
+            while (( $(date +%s) < limite )); do
+              api "https://api.heroku.com/apps/$HEROKU_APP/dynos" \
+                | jq -e --argjson v "$1" '[.[] | select(.type == "web")] | length > 0 and all(.state == "up" and .release.version == $v)' >/dev/null && return 0
+              sleep 5
+            done
+            return 1
+          }
+          # (e): health primero, porque despierta un Eco dormido; después el dyno up en la
+          # release nueva; y health otra vez, porque el primer 200 pudo ser de la anterior.
+          health_200 || { echo "::error::v$nueva no dio health 200 en 240 s."; exit 1; }
+          s_health=$(( $(date +%s) - T0 ))
+          web_up "$nueva" || { echo "::error::El dyno web no quedó up en v$nueva en 240 s."; exit 1; }
+          s_up=$(( $(date +%s) - T0 ))
+          health_200 || { echo "::error::v$nueva quedó up pero no volvió a dar health 200."; exit 1; }
+          echo "::notice::Desplegado $COMMIT como v$nueva: health 200 a los ${s_health} s y dyno up a los ${s_up} s."
+
+      - name: Volver a la release anotada
+        if: failure() && steps.comprobar.outcome == 'failure'
+        env:
+          HEROKU_API_KEY: ${{ secrets.HEROKU_API_KEY }}
+          HEALTH: ${{ steps.anotar.outputs.health }}
+          ANOTADA_ID: ${{ steps.anotar.outputs.id }}
+          ANOTADA: ${{ steps.anotar.outputs.version }}
+          NUEVA: ${{ steps.comprobar.outputs.nueva }}
+        run: |
+          set -euo pipefail
+          api() { curl -fsS -H 'Accept: application/vnd.heroku+json; version=3' -H "Authorization: Bearer $HEROKU_API_KEY" "$@"; }
+          # (f): el rollback copia el código y las variables de la release anotada; no devuelve la
+          # base, por eso cada migración cumple 4.4. No hay segundo intento.
+          restaurada="$(api -X POST -H 'Content-Type: application/json' -d "{\"release\": \"$ANOTADA_ID\"}" \
+            "https://api.heroku.com/apps/$HEROKU_APP/releases" | jq -r .version)"
+          limite=$(( $(date +%s) + 240 ))
+          respondio=no
+          while (( $(date +%s) < limite )); do
+            if [[ "$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$HEALTH" || true)" == 200 ]] \
+              && api "https://api.heroku.com/apps/$HEROKU_APP/dynos" \
+                | jq -e --argjson v "$restaurada" '[.[] | select(.type == "web")] | length > 0 and all(.state == "up" and .release.version == $v)' >/dev/null; then
+              respondio=sí
+              break
+            fi
+            sleep 5
+          done
+          echo "::error::Falló v${NUEVA:-?}; volvió v$ANOTADA como v$restaurada; respondió: $respondio."
+          exit 1
