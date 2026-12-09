@@ -1,6 +1,6 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.2 · 2026-12-08 · Cumple RNF-26 (explicable en una página). Si el sistema cambia, se actualiza en el mismo incremento.
+> Versión 0.3 · 2026-12-08 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). El cuaderno funciona porque se anota en el momento; lo que cuesta es calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes. La app conserva la lógica del cuaderno y quita el cálculo y el olvido.
@@ -46,7 +46,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 ```
 - **Tres piezas:** las pantallas (frontend), el programa que hace las cuentas (backend) y la base de datos, cada una en un servicio de internet (Vercel, Heroku, Neon).
 - **Las reglas del dinero** van aparte y se prueban sin base de datos (RNF-23).
-- **Sin pasarela de pagos ni inteligencia artificial.**
+- **Sin pasarela de pagos ni inteligencia artificial en la app.**
 
 ## 6. Dónde viven los datos y cómo se publica
 - **Datos:** en Neon, en un esquema propio: un apartado de la base solo para el parqueadero.
@@ -54,13 +54,13 @@ Navegador ──► Frontend (Vercel): las pantallas
 - **Las tablas se crean solas** al arrancar: Flyway, un programa con la lista numerada de cambios de la base, aplica en orden los que falten, sin repetir.
 - **Publicar el backend es automático** cuando un cambio se aprueba y pasan las pruebas automáticas (programas que revisan el sistema). Si la nueva versión no responde en 4 minutos, vuelve sola la anterior (eso es el rollback) y avisa.
 
-## 7. Seguridad y resistencia (solo lo necesario)
+## 7. Seguridad y resistencia (de I1 a I6, solo lo necesario)
 - Cada usuario entra con su clave, que se guarda cifrada; la sesión vence sola y 5 intentos fallidos en un minuto obligan a esperar.
 - Dos roles; los permisos los revisa el servidor, no basta esconder botones.
 - En producción solo queda abierta la página técnica que dice si el servidor vive; todo dato que entra se revisa.
 - Sin claves ni datos reales en el código.
 - Si el servidor duerme (plan económico), la app avisa «Despertando el servidor…».
-- Copia semanal de la base, con restauración probada antes del piloto. Si la app falla, queda el cuaderno.
+- Copia semanal de la base, con restauración probada. Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
 **Hoy funcionan los cimientos (I0):** las tres piezas en internet, la base con sus dos llaves y la publicación automática con vuelta atrás, ya probada. Lo demás llega desde I1.
