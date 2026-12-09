@@ -1230,3 +1230,22 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 
 **Decidido por la IA en el paso 5, pendiente de confirmar**
 - Los documentos van en una rama nueva con el mismo número (`ci/BSM_07_DOCS_CD_HEROKU`), porque es el mismo trabajo, y no en `ci/BSM_07_CD_HEROKU`, cuyo PR ya está fusionado.
+
+**Paso 5 del plan: activar sin desplegar, cerrado** (2026-12-09)
+- Lo comprobado con `gh`, solo nombres:
+  - Entornos: `Preview`, `Production` (de Vercel) y `produccion`. `produccion` tiene la regla de ramas `main`, ningún revisor y el secreto `HEROKU_API_KEY`. El repositorio no tiene secretos.
+  - La primera vez, `produccion` tenía «Selected branches and tags» sin ninguna regla, así que aceptaba cualquier rama. El dueño agregó `main` después de la comprobación.
+- Lo que hizo el dueño fuera del repo:
+  - Creó el token con `--expires-in 31536000`. En el chat solo mostró el comienzo, que no alcanza para usarlo, y no se anotó.
+  - Desconectó la integración de Heroku. La captura de Deploy muestra «Connect to GitHub», sin «Automatic deploys».
+- El PR #80 llevó los documentos a `develop`, y el `grep` de CA8 da 0 sobre `origin/develop`.
+- Release A: el PR #81 se fusionó en `main` como `eb1a95e` (2026-12-09 01:20 UTC). `main` tiene `deploy-heroku.yml`, y no `deploy.yml` ni `deploy-stack.yml`.
+- **CA8, segunda mitad, se cumple.** Desde el push, `gh api …/deployments` solo muestra despliegues de `vercel[bot]` (`Production` en `eb1a95e`, y `Preview` en las ramas), y el entorno `yourparking-cra14-buenos-aires` no reapareció.
+- El CI no corrió en `main` (la release no cambia `backend/` ni `frontend/`), y `CD — Heroku` no tiene corridas. Es lo que decía el primer supuesto del plan.
+- Hallazgos que no se tocaron, porque son configuración del repositorio fuera de 00-cd-heroku.md (no son checks obligatorios y ya fallaban en la release #71):
+  - CodeQL y Trivy del repositorio: «Code scanning is not enabled for this repository».
+  - Revisión de dependencias: «Dependency review is not supported on this repository» (pide el gráfico de dependencias o Advanced Security).
+  - Etiquetado automático: `.github/labeler.yml` usa un formato viejo para la etiqueta `backend`.
+  - «CD — Imágenes Docker» falla en todas las ramas: el escaneo Trivy de la imagen no puede leer el nombre de la imagen.
+
+  Se proponen como una tarea aparte.

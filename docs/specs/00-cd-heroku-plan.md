@@ -76,9 +76,12 @@ La URL de health sale del `web_url` de `GET /apps/{app}` más `/actuator/health`
   > El `grep` de CA8 da 0 líneas (antes, 42). Los 26 puntos de «Qué entra en DEPLOYMENT.md» se encuentran con `grep`: lo que sale da 0 y lo que entra, 1 o más; no queda ningún correo. Los tres comandos, iguales a la línea base: 1 prueba, 0 `[WARNING]`, jar de 65.792.242 bytes; 12 avisos; 392,82 kB.
   > La búsqueda `git grep -n 'heroku\.yml'` del plan, al pie de la letra, encuentra cuatro líneas de `DEPLOYMENT.md` que nombran `deploy-heroku.yml`. Con el patrón de CA8 (`(^|[^-])heroku\.yml`), da 0: ningún documento vigente nombra el archivo borrado.
   > Al reescribir la sección de Heroku, los bloques de comandos quedaron sin comentarios `#`, que en zsh se pegan como comandos. Las explicaciones pasaron al texto.
-- [ ] 5. Activar sin desplegar (en curso)
+- [x] 5. Activar sin desplegar
   > 2026-12-08. El PR #79 se fusionó en `develop` (`dfb36c1`) solo con el workflow y los cuatro archivos borrados. Los textos del paso 4 y las notas de los pasos 3 y 4 quedaron fuera del commit, así que van en otro PR desde `ci/BSM_07_DOCS_CD_HEROKU`, antes de la release A. Sin él, `main` recibiría el `DEPLOYMENT.md` del despliegue por SSH.
   > Hecho por el dueño: los entornos son `Preview` y `Production` (`gh api …/environments`), y `gh secret list` del repositorio no da nada. Falta confirmar la integración desconectada, el token y `produccion`.
+  > 2026-12-09. Con `gh`, solo nombres: `produccion` tiene la regla `main` (branch), ningún revisor y el secreto `HEROKU_API_KEY`; el repositorio no tiene secretos. El dueño creó el token con vencimiento de un año y mostró que la integración de Heroku está desconectada (Deploy dice «Connect to GitHub», sin «Automatic deploys»). El PR #80 llevó los documentos a `develop` (CA8 en 0 sobre `origin/develop`). La release A es el PR #81, fusionado en `main` como `eb1a95e`: `deploy-heroku.yml` está en `main`, y `deploy.yml` y `deploy-stack.yml` ya no.
+  > CA8, segunda mitad: después del push a `main`, los únicos despliegues son de Vercel (`Production`, `eb1a95e`), y el entorno de la integración no reapareció. El CI no corrió en `main`, porque la release no cambia `backend/` ni `frontend/`, así que `CD — Heroku` no tiene corridas: lo esperado.
+  > OJO: los checks que fallan en la release (CodeQL, Trivy, revisión de dependencias, etiquetado) y «CD — Imágenes Docker» en `main` ya fallaban antes de BSM-07 y no son obligatorios. Son configuración del repositorio, fuera de esta spec (ver la bitácora).
 - [ ] 6. Ensayar CA5 y hacer el primer despliegue sano
 - [ ] 7. Comprobar CA3 a CA9 y proponer el PR del informe
 
