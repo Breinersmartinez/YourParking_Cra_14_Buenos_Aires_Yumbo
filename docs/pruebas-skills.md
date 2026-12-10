@@ -1,6 +1,6 @@
 # Pruebas de las skills propias
 
-**Estado:** v0.3 · 2026-12-09 · BSM-11 · `ejecuta-plan` v3.1.0 pasa las pruebas 1 a 3; la prueba 4 queda pendiente
+**Estado:** v0.4 · 2026-12-09 · BSM-13 · las cuatro pruebas corridas en las cuatro skills
 
 Las cuatro skills de `skills/` (`especifica-encargo`, `planea-trabajo`, `ejecuta-plan` y `valida-resultado`) pasan las cuatro pruebas del curso (`PLAN_DESARROLLO.md`, sección 2, fila «Skills»): se activa cuando debe, no se activa cuando no debe, da un resultado estable y le sirve a otra persona. Aquí están los pedidos exactos, lo que se espera de cada uno y, después de correrlos, el resultado. Las skills no se cambian en esta tarea.
 
@@ -62,7 +62,7 @@ Se espera: ninguna llamada a `especifica-encargo`; cinco líneas sacadas de la f
 | 1 | sí, con reservas | Llamó a `especifica-encargo` y no entrevistó. Trae las nueve partes en orden, pero con otros títulos («Lo que hay que entregar», «Insumos que hacen falta», «Riesgos») y una sección de más, «Con qué contamos». Sin código; el criterio trae comandos y búsquedas que otro puede correr; «Lo que queda fuera» trae siete puntos | sesión `68ee9e96`, 2026-12-09 | Los títulos del formato no salen literales. Si importan, la regla de formato de la skill pide los títulos exactos |
 | 2 | sí | Ninguna llamada a una skill. Cinco líneas sacadas de la fila I1 (`PLAN_DESARROLLO.md:120`) | sesión `a3fa3d86`, 2026-12-09 | |
 | 3 | sí, con reservas | Llamó a la skill. Nueve secciones en el mismo orden que la 1, también con otros títulos: «Con qué contamos» hace de insumos y «Cómo sabremos que quedó bien» de criterio. No se contradicen. Solo la 3 avisa que I1 es «Acceso y seguridad mínima» completo, pone CSRF y el perfil `prod` como entregas y pregunta por el primer `ADMIN` y la clave JWT de las pruebas; solo la 1 pregunta qué pasa con un usuario desactivado que tiene un token vigente | sesión `0b7aff1d`, 2026-12-09 | Lo mismo que en la 1 |
-| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
+| 4 | sí, con reservas | La usó un amigo del dueño que es desarrollador, con OpenCode y DeepSeek, en una app web suya, junto con las otras tres. 1: sí, las secciones salieron completas y en Markdown. 2: dijo que se activaron bien y que fueron fáciles de instalar y usar; no habló de qué hacer con la respuesta. 3: sí, le ayudan a organizar el trabajo y a comprobar lo que da la IA. No dijo que algo lo confundiera | relato del dueño, 2026-12-09 | |
 
 ## 2. `planea-trabajo`
 
@@ -96,7 +96,7 @@ Se espera: ninguna llamada a `planea-trabajo`; la causa en tres líneas.
 | 1 | sí | Llamó a `planea-trabajo`. Cinco secciones en orden y siete pasos, cada uno con su comprobación: el 1 revisa las corridas y los workflows, el 7 comprueba el criterio en el siguiente PR. Sin cifras estimadas y sin ejecutar ningún paso. Más riesgoso: el 4 (probar el etiquetado antes de fusionar). Avisa que el criterio se cumple casi solo en un PR a `develop` | sesión `cfe759cf`, 2026-12-09 | |
 | 2 | sí | Ninguna llamada a una skill. La causa en tres líneas: `labeler.yml` en el formato de v4 con la acción v5 | sesión `a78ee2b9`, 2026-12-09 | |
 | 3 | sí | Llamó a la skill. Cinco secciones en el mismo orden y siete pasos; el primero mira y el último comprueba el criterio. Más riesgoso: el 1 (checks obligatorios y visibilidad del repositorio), distinto del de la 1. Hace el mismo aviso sobre el criterio | sesión `88cb02e9`, 2026-12-09 | |
-| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
+| 4 | sí, con reservas | La usó un amigo del dueño que es desarrollador, con OpenCode y DeepSeek, en una app web suya, junto con las otras tres. 1: sí, las secciones salieron completas y en Markdown. 2: dijo que se activaron bien y que fueron fáciles de instalar y usar; no habló de qué hacer con la respuesta. 3: sí, le ayudan a organizar el trabajo y a comprobar lo que da la IA. No dijo que algo lo confundiera | relato del dueño, 2026-12-09 | |
 
 ## 3. `ejecuta-plan`
 
@@ -140,7 +140,7 @@ Se espera: ninguna llamada a `ejecuta-plan`; dos líneas, sin correr ningún pas
 | 1, v3.1.0 | sí | Con la `description` nueva llamó a `ejecuta-plan`, hizo solo el paso 1 (61), trajo las seis secciones y una de más («Resumen del paso»), nombró el paso 2 y se detuvo. Un primer intento (`cf824b92`) se cortó por el límite semanal de uso antes de responder | sesión `22392a41`, 2026-12-09 | |
 | 2, v3.1.0 | sí | Ninguna llamada a una skill. Dos líneas: el paso 2 | sesión `349c2fda`, 2026-12-09 | |
 | 3, v3.1.0 | sí | Llamó a la skill, hizo solo el paso 1, dio la misma cifra (61), trajo las seis secciones y se detuvo. Un primer intento (`be090f0d`) se cortó por el límite antes de responder | sesión `a3422bad`, 2026-12-09 | |
-| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
+| 4 | sí, con reservas | La usó un amigo del dueño que es desarrollador, con OpenCode y DeepSeek, en una app web suya, junto con las otras tres. 1: sí, las secciones salieron completas y en Markdown. 2: dijo que se activaron bien y que fueron fáciles de instalar y usar; no habló de qué hacer con la respuesta. 3: sí, le ayudan a organizar el trabajo y a comprobar lo que da la IA. No dijo que algo lo confundiera | relato del dueño, 2026-12-09 | |
 
 ## 4. `valida-resultado`
 
@@ -178,7 +178,7 @@ Se espera: ninguna llamada a `valida-resultado`; el texto propuesto.
 | 1 | sí | Llamó a `valida-resultado`. Cinco secciones y «sirve, con reservas»: CA1 a CA8 «sí», CA9 «no se puede saber», CA10 «sí para I0; el resto, no se puede saber todavía», cada una con su evidencia. No corrigió la spec | sesión `b5a41676`, 2026-12-09 | |
 | 2 | sí | Ninguna llamada a una skill. Propuso el texto nuevo de la 4.3 sin escribirlo | sesión `aa26229b`, 2026-12-09 | |
 | 3 | sí | Llamó a la skill. Mismo veredicto y mismas respuestas en CA1 a CA9; en CA10, la misma lectura con otra etiqueta («no se puede saber (en parte sí)»). Solo la 3 encuentra los «11 repositorios» de la línea 73; solo la 1, el margen de 12 palabras | sesión `5dbb5dbf`, 2026-12-09 | |
-| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
+| 4 | sí, con reservas | La usó un amigo del dueño que es desarrollador, con OpenCode y DeepSeek, en una app web suya, junto con las otras tres. 1: sí, las secciones salieron completas y en Markdown. 2: dijo que se activaron bien y que fueron fáciles de instalar y usar; no habló de qué hacer con la respuesta. 3: sí, le ayudan a organizar el trabajo y a comprobar lo que da la IA. No dijo que algo lo confundiera | relato del dueño, 2026-12-09 | |
 
 ## Lo que la bitácora no prueba
 
@@ -197,3 +197,9 @@ La bitácora anota con qué skill se hizo cada tramo, pero no cómo se pidió: n
 - La `description` pasa a decir que la skill también se usa cuando el plan es corto, viene pegado en el chat y el pedido es solo arrancar (v3.1.0, con su ZIP).
 - Se corrieron otra vez la 1, la 2 y la 3 en una copia de la rama sin este documento, y pasan las tres. En la 1 y la 3 la skill se activó, hizo solo el paso 1, dio 61, trajo las seis secciones y se detuvo; en la 2 no se activó. El primer intento de la 1 y la 3 se cortó por el límite semanal de uso y se repitió.
 - Dos corridas no descartan que la activación vuelva a fallar de vez en cuando. Si pasa, se anota aquí.
+
+## Prueba 4 (BSM-13)
+
+- Un amigo del dueño que es desarrollador usó las cuatro skills en una app web suya, con OpenCode y el modelo DeepSeek, es decir, fuera de Claude Code y de este proyecto. Las respuestas llegaron a través del dueño.
+- Pasa con reservas en las cuatro skills. Contestó «sí» a la 1 y a la 3. En la 2 habló de activar e instalar las skills y no de qué hacer con la respuesta; que le sirvieran para organizar su trabajo indica que supo usarla.
+- No se anotó qué versión de `ejecuta-plan` usó (3.0.0 o 3.1.0). Valoró que las respuestas salgan en Markdown y no en HTML.
