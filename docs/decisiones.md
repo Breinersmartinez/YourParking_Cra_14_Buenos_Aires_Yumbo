@@ -1464,3 +1464,12 @@ Atiende la prueba 3 de BSM-10: con el mismo pedido de la prueba 1, la segunda se
 - La prueba pasa con la reserva de las omisiones: el plan pide comprobar que el contexto se carga, y la respuesta muestra que sí.
 - `PLAN_DESARROLLO.md` pasa a v0.23 con el estado de la prueba de carga y de las pruebas de las skills. La fila de I0 nombra lo que falta: `/permissions` y la prueba 4 de las skills.
 - `/permissions` se da por comprobado con la pestaña Allow, los avisos y el archivo. La captura no muestra las pestañas Ask y Deny; los avisos prueban que esas reglas se leen.
+
+### BSM-13 · Prueba 4 de las skills (2026-12-09)
+
+`docs/pruebas-skills.md` v0.4. Un amigo del dueño que es desarrollador usó las cuatro skills con OpenCode y DeepSeek en una app web suya, y el dueño trajo sus respuestas. La prueba 4 pasa con reservas en las cuatro. Con esto, las cuatro pruebas de las skills quedan corridas, y a I0 solo le falta la validación del cierre (`PLAN_DESARROLLO.md` v0.24).
+
+**Decidido por la IA sin preguntar**
+- «Con reservas» por tres motivos: en la pregunta 2 la respuesta habló de activar e instalar las skills y no de qué hacer con la respuesta; las respuestas llegaron a través del dueño; y no se sabe qué versión de `ejecuta-plan` usó.
+- La persona se anota como «amigo del dueño que es desarrollador», sin nombre, como pide el documento.
+- El mismo resultado va en la fila 4 de las cuatro skills, porque el dueño confirmó que las usó todas.
