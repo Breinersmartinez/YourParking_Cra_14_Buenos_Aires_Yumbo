@@ -1489,6 +1489,7 @@ La validación del cierre de I0, hecha en una sesión nueva el 2026-12-09, dio �
 
 **Decisiones del dueño**
 - Borrar la prueba de ejemplo y sacar `npm test` de los comandos.
+- Borrar `frontend/README.md`, el README de plantilla de Angular CLI, en inglés y sin cambios desde agosto. La guía del frontend es `docs/FRONTEND.md`. La búsqueda de RNF-28 no lo detectaba; lo encontró esta sesión.
 - El número de WhatsApp que sigue en el historial y en `legacy-generic` se acepta (RNF-06, pendiente desde BSM-04). El repositorio es privado, y reescribir el historial exige push forzado y rehacer la etiqueta. Si el repositorio se hace público, se revisa.
 - Las 22 skills de `~/.claude/skills` se quedan. La sección 2.2 anota que no son del proyecto y que aquí no se usan sin que él lo pida.
 - Los tres cambios de configuración los eligió la IA porque el dueño pidió «la decisión que más me recomiendes»: quitar `metrics`, agregar `skills` y corregir `pom.xml`. Con esa respuesta aprobó tocar `pr-hygiene.yml` y `pom.xml`.
@@ -1497,5 +1498,4 @@ La validación del cierre de I0, hecha en una sesión nueva el 2026-12-09, dio �
 - La landing la revisó esta sesión: comparó el despliegue de producción de Vercel con `main` y tomó capturas con un iframe de 360 px y a 1366 px, en lugar de esperar al dueño.
 - Los separadores de `scripts/deploy-backend-heroku.sh` y `scripts/prepare-release.sh` no se limpian aquí, sino la próxima vez que se toquen (RNF-28). BSM-07 y BSM-09 los tocaron sin limpiarlos.
 - Las 46 líneas «pendiente de confirmar» de la bitácora no se tocan: la definición de terminado pide anotar lo que la IA decidió, no confirmarlo.
-- `frontend/README.md` es el README de plantilla de Angular CLI, en inglés y sin cambios desde agosto. La búsqueda de RNF-28 no lo detecta. No se borró, porque borrar necesita aprobación del dueño.
 - La revisión de este cierre la hace una sesión nueva.
