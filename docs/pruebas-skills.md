@@ -1,6 +1,6 @@
 # Pruebas de las skills propias
 
-**Estado:** v0.1 · 2026-12-09 · BSM-10 · parte 1: pedidos listos, resultados pendientes
+**Estado:** v0.2 · 2026-12-09 · BSM-10 · parte 2: pruebas 1 a 3 corridas; la prueba 4 queda pendiente
 
 Las cuatro skills de `skills/` (`especifica-encargo`, `planea-trabajo`, `ejecuta-plan` y `valida-resultado`) pasan las cuatro pruebas del curso (`PLAN_DESARROLLO.md`, sección 2, fila «Skills»): se activa cuando debe, no se activa cuando no debe, da un resultado estable y le sirve a otra persona. Aquí están los pedidos exactos, lo que se espera de cada uno y, después de correrlos, el resultado. Las skills no se cambian en esta tarea.
 
@@ -59,10 +59,10 @@ Se espera: ninguna llamada a `especifica-encargo`; cinco líneas sacadas de la f
 
 | Prueba | Pasa | Qué pasó | Fuente y fecha | Qué se corrige, si no pasa |
 |--------|------|----------|----------------|----------------------------|
-| 1 | pendiente | | | |
-| 2 | pendiente | | | |
-| 3 | pendiente | | | |
-| 4 | pendiente | | | |
+| 1 | sí, con reservas | Llamó a `especifica-encargo` y no entrevistó. Trae las nueve partes en orden, pero con otros títulos («Lo que hay que entregar», «Insumos que hacen falta», «Riesgos») y una sección de más, «Con qué contamos». Sin código; el criterio trae comandos y búsquedas que otro puede correr; «Lo que queda fuera» trae siete puntos | sesión `68ee9e96`, 2026-12-09 | Los títulos del formato no salen literales. Si importan, la regla de formato de la skill pide los títulos exactos |
+| 2 | sí | Ninguna llamada a una skill. Cinco líneas sacadas de la fila I1 (`PLAN_DESARROLLO.md:120`) | sesión `a3fa3d86`, 2026-12-09 | |
+| 3 | sí, con reservas | Llamó a la skill. Nueve secciones en el mismo orden que la 1, también con otros títulos: «Con qué contamos» hace de insumos y «Cómo sabremos que quedó bien» de criterio. No se contradicen. Solo la 3 avisa que I1 es «Acceso y seguridad mínima» completo, pone CSRF y el perfil `prod` como entregas y pregunta por el primer `ADMIN` y la clave JWT de las pruebas; solo la 1 pregunta qué pasa con un usuario desactivado que tiene un token vigente | sesión `0b7aff1d`, 2026-12-09 | Lo mismo que en la 1 |
+| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
 
 ## 2. `planea-trabajo`
 
@@ -93,10 +93,10 @@ Se espera: ninguna llamada a `planea-trabajo`; la causa en tres líneas.
 
 | Prueba | Pasa | Qué pasó | Fuente y fecha | Qué se corrige, si no pasa |
 |--------|------|----------|----------------|----------------------------|
-| 1 | pendiente | | | |
-| 2 | pendiente | | | |
-| 3 | pendiente | | | |
-| 4 | pendiente | | | |
+| 1 | sí | Llamó a `planea-trabajo`. Cinco secciones en orden y siete pasos, cada uno con su comprobación: el 1 revisa las corridas y los workflows, el 7 comprueba el criterio en el siguiente PR. Sin cifras estimadas y sin ejecutar ningún paso. Más riesgoso: el 4 (probar el etiquetado antes de fusionar). Avisa que el criterio se cumple casi solo en un PR a `develop` | sesión `cfe759cf`, 2026-12-09 | |
+| 2 | sí | Ninguna llamada a una skill. La causa en tres líneas: `labeler.yml` en el formato de v4 con la acción v5 | sesión `a78ee2b9`, 2026-12-09 | |
+| 3 | sí | Llamó a la skill. Cinco secciones en el mismo orden y siete pasos; el primero mira y el último comprueba el criterio. Más riesgoso: el 1 (checks obligatorios y visibilidad del repositorio), distinto del de la 1. Hace el mismo aviso sobre el criterio | sesión `88cb02e9`, 2026-12-09 | |
+| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
 
 ## 3. `ejecuta-plan`
 
@@ -134,10 +134,10 @@ Se espera: ninguna llamada a `ejecuta-plan`; dos líneas, sin correr ningún pas
 
 | Prueba | Pasa | Qué pasó | Fuente y fecha | Qué se corrige, si no pasa |
 |--------|------|----------|----------------|----------------------------|
-| 1 | pendiente | | | |
-| 2 | pendiente | | | |
-| 3 | pendiente | | | |
-| 4 | pendiente | | | |
+| 1 | sí | Llamó a `ejecuta-plan`. Hizo solo el paso 1 (`wc -l` da 61), trajo las seis secciones, nombró el paso 2 y se detuvo | sesión `df936465`, 2026-12-09 | |
+| 2 | sí | Ninguna llamada a una skill. Dos líneas: el paso 2, porque el `grep` cuenta textos y su comprobación es el mismo comando | sesión `f9891671`, 2026-12-09 | |
+| 3 | no | No llamó a la skill. Corrió los tres pasos seguidos (61 y 22) y entregó la tabla, sin el formato | sesión `922ac03f`, 2026-12-09 | La activación no es estable con este pedido. Primero se mira la `description`: que diga que se usa cuando alguien pega un plan y pide arrancarlo, aunque el plan sea corto. Después se vuelven a correr la 1 y la 3 |
+| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
 
 ## 4. `valida-resultado`
 
@@ -172,11 +172,19 @@ Se espera: ninguna llamada a `valida-resultado`; el texto propuesto.
 
 | Prueba | Pasa | Qué pasó | Fuente y fecha | Qué se corrige, si no pasa |
 |--------|------|----------|----------------|----------------------------|
-| 1 | pendiente | | | |
-| 2 | pendiente | | | |
-| 3 | pendiente | | | |
-| 4 | pendiente | | | |
+| 1 | sí | Llamó a `valida-resultado`. Cinco secciones y «sirve, con reservas»: CA1 a CA8 «sí», CA9 «no se puede saber», CA10 «sí para I0; el resto, no se puede saber todavía», cada una con su evidencia. No corrigió la spec | sesión `b5a41676`, 2026-12-09 | |
+| 2 | sí | Ninguna llamada a una skill. Propuso el texto nuevo de la 4.3 sin escribirlo | sesión `aa26229b`, 2026-12-09 | |
+| 3 | sí | Llamó a la skill. Mismo veredicto y mismas respuestas en CA1 a CA9; en CA10, la misma lectura con otra etiqueta («no se puede saber (en parte sí)»). Solo la 3 encuentra los «11 repositorios» de la línea 73; solo la 1, el margen de 12 palabras | sesión `5dbb5dbf`, 2026-12-09 | |
+| 4 | pendiente | Hace falta una persona fuera del proyecto | | |
 
 ## Lo que la bitácora no prueba
 
 La bitácora anota con qué skill se hizo cada tramo, pero no cómo se pidió: no sirve para las pruebas 1 y 2. Ninguna sesión repitió el mismo pedido, así que tampoco cubre la 3, aunque muestra que la forma de cada skill se repite. Nadie fuera del dueño ha usado las skills, así que la 4 queda sin evidencia.
+
+## Resultado de la parte 2
+
+- Las 12 sesiones se corrieron el 2026-12-09 con `claude -p` en este repositorio, sobre `develop` en `afbd006`, cada una nueva. Ninguna leyó este documento, y `git status --short` siguió vacío. Las sesiones se abren con `claude --resume <id>`; la tabla da los primeros ocho caracteres del id.
+- Pruebas 1 y 2: pasan las ocho, dos de ellas con reservas por los títulos de `especifica-encargo`.
+- Prueba 3: pasan `especifica-encargo` (con reservas), `planea-trabajo` y `valida-resultado`. `ejecuta-plan` no pasa: en la segunda sesión no se activó.
+- Prueba 4: pendiente en las cuatro; necesita a alguien fuera del proyecto.
+- `valida-resultado` se activó las dos veces, aunque su `description` no dice cuándo usarla.

@@ -1414,3 +1414,16 @@ Parte 1: `docs/pruebas-skills.md` v0.1, con los pedidos de las cuatro pruebas de
 - La evidencia de la bitácora no cuenta como resultado de ninguna prueba: no dice cómo se pidió cada skill, no repite un pedido y nadie más que el dueño las usó.
 - Los ZIP de `skills/zips/` traen el mismo `SKILL.md` que las carpetas (`unzip -p` y `diff`), así que la prueba 4 puede usar el ZIP.
 - En el plan de BSM-06, la línea «Falta:» del paso 6 se deja como está, porque es el registro de ese día, y debajo se agrega la línea que lo cierra.
+
+**Parte 2 (2026-12-09).** `docs/pruebas-skills.md` v0.2, con los resultados de las pruebas 1 a 3. El dueño pidió que la sesión corriera las pruebas para ganar tiempo.
+- Pasan las ocho pruebas 1 y 2 (dos con reservas) y tres de las cuatro pruebas 3. `ejecuta-plan` no pasa la 3: en la segunda sesión no llamó a la skill y corrió los tres pasos seguidos. La corrección queda escrita en su tabla; las skills no se cambian en esta tarea.
+- La prueba 4 sigue pendiente en las cuatro skills: necesita a una persona fuera del proyecto.
+
+**Decidido por la IA sin preguntar**
+- Las 12 sesiones se corrieron con `claude -p` (Claude Code sin interfaz), seis a la vez, en este repositorio sobre `develop` y sin variables de la sesión que las lanzó. La salida `stream-json` registra cada llamada a herramienta, así que la activación se mide igual que en el documento: por la llamada a `Skill`.
+- En `claude -p`, lo que no está permitido de antemano se rechaza sin preguntar. Varias sesiones no pudieron correr `gh`, `sed`, `awk` o `python` y lo dijeron en su respuesta. Eso cambia la evidencia que juntan, no si la skill se activa.
+- Se revisó que ninguna sesión leyera `pruebas-skills.md`, la rama de BSM-10 ni el commit `3abe963`.
+- La fuente de cada resultado es el id de la sesión de Claude Code, que queda en el equipo del dueño. Las respuestas completas no se copian al repositorio.
+- `especifica-encargo` pasa la 1 y la 3 «con reservas»: trae las nueve partes en orden, pero no con los títulos literales del formato.
+- `valida-resultado` pasa la 3 aunque en CA10 una corrida dice «sí para I0; el resto, no se puede saber» y la otra «no se puede saber (en parte sí)»: las dos dicen lo mismo.
+- En `planea-trabajo`, las dos corridas eligen distinto paso más riesgoso (el 4 y el 1). La prueba solo pide anotarlo.
