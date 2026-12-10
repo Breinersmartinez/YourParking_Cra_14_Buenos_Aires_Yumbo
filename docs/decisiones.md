@@ -1393,3 +1393,24 @@ Atiende el hallazgo del paso 6 de BSM-07: el script terminaba recomendando `--pu
 
 **Hallazgo que no se tocó** (decisión del dueño: queda para otra tarea)
 - El mensaje final sigue ofreciendo «O, sin PR: `git switch main` / `git merge --ff-only release`», que contradice `CONTRIBUTING.md` («`main` solo cambia con el PR de release») y no aparece en `DEPLOYMENT.md`.
+
+### BSM-10 · Pruebas de las skills propias (2026-12-09)
+
+Parte 1: `docs/pruebas-skills.md` v0.1, con los pedidos de las cuatro pruebas de cada skill y la evidencia de la bitácora. El dueño aprobó el contenido antes de escribirlo. Los resultados llegan en la parte 2.
+
+**Cambios que pidió el dueño al aprobar**
+- `valida-resultado`, pruebas 1 y 3: `docs/specs/00-arquitectura.md` tiene CA1 a CA10, no CA1 a CA8. El borrador solo había contado las de «En este documento» (CA9 y CA10 van bajo «Después»).
+- La evidencia de BSM-06 en `planea-trabajo` y `ejecuta-plan` decía que el paso 6 seguía abierto. Se tomó de la casilla del plan, que se había quedado vieja: el dueño puso las variables en Heroku y desplegó (BSM-06, «Después de fusionar»). El paso 6 queda marcado en `specs/00-esquemas-bd-plan.md`, citando esa entrada.
+- La sesión de la prueba 1 cuenta como la primera corrida de la prueba 3, así que la prueba 3 pide una sola sesión nueva. En total son 12 sesiones, 3 por skill.
+
+**Decidido por la IA sin preguntar**
+- La activación se mide por la llamada a la herramienta `Skill` con el nombre de la carpeta, y no por si la respuesta se parece al formato.
+- Todos los pedidos terminan en «no escribas archivos» o «no cambies nada», para que las sesiones no dejen cambios. Como la frase es la misma en las pruebas 1 y 3, no cambia la comparación.
+- Los objetos son del repo y no se escriben: I1 del plan, los cuatro workflows que fallan (hallazgo de BSM-07), un plan de tres conteos y la spec de arquitectura.
+- Si `especifica-encargo` entrevista primero, se contesta siempre con la misma frase, para que la prueba 3 compare lo mismo.
+- La prueba 2 pasa aunque se active otra de las cuatro skills; se anota aparte.
+- La prueba 3 tiene una comparación de sí o no por skill: secciones y orden en las cuatro; además, la cifra en `ejecuta-plan` y el veredicto y cada CA en `valida-resultado`.
+- La prueba 4 anota a la persona por su rol, sin nombre, y pasa con tres «sí».
+- La evidencia de la bitácora no cuenta como resultado de ninguna prueba: no dice cómo se pidió cada skill, no repite un pedido y nadie más que el dueño las usó.
+- Los ZIP de `skills/zips/` traen el mismo `SKILL.md` que las carpetas (`unzip -p` y `diff`), así que la prueba 4 puede usar el ZIP.
+- En el plan de BSM-06, la línea «Falta:» del paso 6 se deja como está, porque es el registro de ese día, y debajo se agrega la línea que lo cierra.
