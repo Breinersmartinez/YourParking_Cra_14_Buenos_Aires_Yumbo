@@ -1447,3 +1447,20 @@ Atiende la prueba 3 de BSM-10: con el mismo pedido de la prueba 1, la segunda se
 - Se cambió solo la `description`, que es lo que decide la activación; el cuerpo de la skill no.
 - Se corrió también la prueba 2, porque una `description` más amplia puede activar la skill cuando no debe.
 - Las sesiones corrieron en un worktree de esta rama sin `docs/pruebas-skills.md`, que ya está en `develop` y trae las respuestas esperadas.
+
+### BSM-12 · Comprobaciones del harness de I0 (2026-12-09)
+
+**Prueba de carga del contexto** (`PLAN_DESARROLLO.md`, sección 2). El dueño la corrió en una sesión nueva de Claude Code y trajo la respuesta. Pasa.
+- La sesión dice que ve `AGENTS.md` a través de `CLAUDE.md` (`@AGENTS.md`), además de las notas de su memoria. Repite reglas que solo están en `AGENTS.md`: migraciones en dos releases, la última entrada de `X-Forwarded-For` y el nombre de las ramas. El archivo se carga.
+- Cita `America/Bogota`: «toda fecha de negocio se calcula en `America/Bogota` con un reloj inyectable».
+- Cita lo que queda fuera de alcance, pero resumido: reservas, pasarela de pago, portal de clientes, otros vehículos y un LLM dentro del producto. No nombra incidentes, pisos, zonas y espacios asignados ni chatbot. Es un resumen de la misma línea, no un fallo de carga, así que queda como reserva.
+
+**Permisos con `/permissions`** (`PLAN_DESARROLLO.md`, 2.1). El dueño abrió `/permissions` en Claude Code y trajo la captura. Se cumple la sección 2.1.
+- La pestaña Allow muestra 12 reglas, las mismas 12 de `allow` en `.claude/settings.json`.
+- Claude Code avisa que cinco reglas no se aplican nunca: `Write(**/.env)`, `Write(**/*.env)` y `Write(./data/**)` en `deny`, y `Write(./db/**)` y `Write(./.github/workflows/**)` en `ask`. Las reglas de archivos se escriben con `Edit`, que cubre todas las herramientas que escriben. Cada una ya tiene su gemela `Edit(...)` en el archivo, así que no queda ningún hueco: las cinco sobran.
+- Decisión del dueño: `.claude/settings.json` queda como está, con las cinco reglas `Write(...)`, porque el proyecto lo trabaja solo él. Los avisos de `/permissions` van a seguir apareciendo.
+
+**Decidido por la IA sin preguntar**
+- La prueba pasa con la reserva de las omisiones: el plan pide comprobar que el contexto se carga, y la respuesta muestra que sí.
+- `PLAN_DESARROLLO.md` pasa a v0.23 con el estado de la prueba de carga y de las pruebas de las skills. La fila de I0 nombra lo que falta: `/permissions` y la prueba 4 de las skills.
+- `/permissions` se da por comprobado con la pestaña Allow, los avisos y el archivo. La captura no muestra las pestañas Ask y Deny; los avisos prueban que esas reglas se leen.
