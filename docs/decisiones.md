@@ -1473,3 +1473,29 @@ Atiende la prueba 3 de BSM-10: con el mismo pedido de la prueba 1, la segunda se
 - «Con reservas» por tres motivos: en la pregunta 2 la respuesta habló de activar e instalar las skills y no de qué hacer con la respuesta; las respuestas llegaron a través del dueño; y no se sabe qué versión de `ejecuta-plan` usó.
 - La persona se anota como «amigo del dueño que es desarrollador», sin nombre, como pide el documento.
 - El mismo resultado va en la fila 4 de las cuatro skills, porque el dueño confirmó que las usó todas.
+
+### BSM-14 · Cierre de I0 (2026-12-09)
+
+La validación del cierre de I0, hecha en una sesión nueva el 2026-12-09, dio «no sirve todavía» por tres motivos: `npm test` fallaba, quedaban referencias a `metrics` en la configuración de CI y nadie había mirado la landing publicada. Esta tarea los atiende.
+
+**Lo que se hizo**
+- `npm test`: se borró `frontend/src/app/app.component.spec.ts`, la prueba de ejemplo de Angular que esperaba un `title` y un `h1` que no existen. `AGENTS.md`, `CONTRIBUTING.md` y `docs/FRONTEND.md` dejan de pedir `npm test` hasta que exista la primera prueba del frontend. Karma, Jasmine y el script `test` de `package.json` se quedan para esa prueba.
+- `metrics` (D45(8)): sale de `labeler.yml`, `pr-hygiene.yml`, la plantilla de PR y `CONTRIBUTING.md`. En los tres últimos entra el alcance `skills`, que le faltó al PR #100.
+- `pom.xml`: la descripción pasa de «Demo project for Spring Boot» a «API del parqueadero de motos YourParking» (RNF-28).
+- CA10 de la poda: la landing publicada muestra solo el aviso y «Ingresar», a 360 px y en escritorio. El detalle está en `specs/00-poda-plan.md`, donde también se marcaron los otros tres pasos de «Después de fusionar».
+- `./mvnw spring-boot:run` ya se había corrido: en el paso 5 de BSM-06 (2026-12-03) arrancó dos veces contra la rama de prueba de Neon. La bitácora no lo nombraba con ese comando.
+- `PLAN_DESARROLLO.md` v0.25: la licencia queda como hecha; Verificación, Entorno seguro y Medición tienen su estado real; la sección 2.2 anota la regla de las skills globales y la sección 7 queda al día.
+- Verificación sobre esta rama: `./mvnw -B clean verify` da BUILD SUCCESS, con 1 prueba, 0 fallos y 0 `[WARNING]`; el jar pesa 65.792.255 bytes, 13 más que en la validación, por la descripción nueva de `pom.xml`, que va dentro del jar. `npm run lint` da 0 errores y los mismos 12 avisos, y `npm run build`, 392,82 kB sin aviso de presupuesto.
+
+**Decisiones del dueño**
+- Borrar la prueba de ejemplo y sacar `npm test` de los comandos.
+- El número de WhatsApp que sigue en el historial y en `legacy-generic` se acepta (RNF-06, pendiente desde BSM-04). El repositorio es privado, y reescribir el historial exige push forzado y rehacer la etiqueta. Si el repositorio se hace público, se revisa.
+- Las 22 skills de `~/.claude/skills` se quedan. La sección 2.2 anota que no son del proyecto y que aquí no se usan sin que él lo pida.
+- Los tres cambios de configuración los eligió la IA porque el dueño pidió «la decisión que más me recomiendes»: quitar `metrics`, agregar `skills` y corregir `pom.xml`. Con esa respuesta aprobó tocar `pr-hygiene.yml` y `pom.xml`.
+
+**Decidido por la IA sin preguntar**
+- La landing la revisó esta sesión: comparó el despliegue de producción de Vercel con `main` y tomó capturas con un iframe de 360 px y a 1366 px, en lugar de esperar al dueño.
+- Los separadores de `scripts/deploy-backend-heroku.sh` y `scripts/prepare-release.sh` no se limpian aquí, sino la próxima vez que se toquen (RNF-28). BSM-07 y BSM-09 los tocaron sin limpiarlos.
+- Las 46 líneas «pendiente de confirmar» de la bitácora no se tocan: la definición de terminado pide anotar lo que la IA decidió, no confirmarlo.
+- `frontend/README.md` es el README de plantilla de Angular CLI, en inglés y sin cambios desde agosto. La búsqueda de RNF-28 no lo detecta. No se borró, porque borrar necesita aprobación del dueño.
+- La revisión de este cierre la hace una sesión nueva.

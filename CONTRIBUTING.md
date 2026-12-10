@@ -68,7 +68,7 @@ Formato: `<tipo>/BSM_<NN>_<NOMBRE>`
 Conventional Commits: `tipo(alcance): resumen`.
 
 - Tipos: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `style`, `revert`.
-- Alcances: `backend`, `frontend`, `db`, `docs`, `ci`, `docker`, `metrics`, `release`.
+- Alcances: `backend`, `frontend`, `db`, `docs`, `ci`, `docker`, `release`, `skills`.
 - Un commit hace una sola cosa y deja el proyecto compilando. El cuerpo explica el porqué y cita el requisito o el caso que lo pide (RF, RNF o CD).
 - Evita mensajes genéricos como "cambios" o "arreglos".
 
@@ -91,7 +91,6 @@ Antes de abrir un PR, ejecuta y deja en verde:
 ```bash
 cd backend && ./mvnw -B verify
 cd frontend && npm run lint && npm run build
-cd frontend && npm test -- --watch=false --browsers=ChromeHeadless
 ```
 
 Si tu cambio toca el esquema, la API o la operación, actualiza la documentación correspondiente:

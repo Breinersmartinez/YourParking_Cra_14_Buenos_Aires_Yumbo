@@ -14,7 +14,7 @@ Partió de un sistema genérico de parqueaderos; se adapta por incrementos. Regl
 ## Comandos
 
 - Backend (en `backend/`): `./mvnw -B verify` compila y prueba; `./mvnw spring-boot:run` ejecuta.
-- Frontend (en `frontend/`): `npm run lint`, `npm run build`, `npm test -- --watch=false --browsers=ChromeHeadless` (este último por verificar en I0).
+- Frontend (en `frontend/`): `npm run lint` y `npm run build`. Aún no hay pruebas del frontend: `npm test` vuelve con la primera.
 
 ## Reglas que no se rompen
 
