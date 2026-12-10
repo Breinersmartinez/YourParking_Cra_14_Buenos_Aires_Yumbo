@@ -6,29 +6,33 @@ Guía de contenedorización, CI/CD y variables de entorno de **YourParking**.
 
 ## Ramas y release
 
-El harness de IA (`AGENTS.md`, `CLAUDE.md`, `skills/`, `docs/ANALISIS_REQUISITOS.md` y
-`docs/PLAN_DESARROLLO.md`) vive solo en las ramas de desarrollo. `main` debe contener únicamente el
-core de la aplicación.
+El harness de IA (`AGENTS.md`, `CLAUDE.md`, `skills/` y `.claude/`) vive solo en las ramas de
+desarrollo. `main` recibe el core de la aplicación y los documentos de las fases (`docs/`), pero no
+el harness.
 
-Para publicar cambios a `main`, con el árbol de trabajo limpio:
+Para publicar cambios a `main`, con el árbol de trabajo limpio, primero se mira qué haría el script y
+después se arma y publica la rama `release` en una sola llamada:
 
 ```bash
-# Crea/actualiza la rama release desde main con el core de develop
-scripts/prepare-release.sh
-
-# Parte de origin/main actualizado y/o publica la rama release
-scripts/prepare-release.sh --fetch
-scripts/prepare-release.sh --push
+scripts/prepare-release.sh --dry-run --fetch
+scripts/prepare-release.sh --fetch --push
 ```
 
-La rama `release` es desechable: se recrea desde `main` en cada ejecución y `--push` la actualiza en
-`origin` con `--force-with-lease`. El script parte de `main`, copia el árbol de la rama de
-desarrollo, elimina el harness y deja un commit con solo el core. Después se abre el PR `release` → `main`:
+`--fetch` trae `origin/main` y arma la release sobre él. Sin `--fetch`, la arma sobre el `main` local,
+que puede estar atrás y meter en el PR commits que `main` ya tiene. Por eso `--fetch` y `--push` van
+juntos: en dos llamadas, la segunda vuelve a armar la rama sin `--fetch`. La rama `release` es
+desechable: se recrea en cada ejecución y `--push` la actualiza en `origin` con
+`--force-with-lease`. El script copia el árbol de la rama de desarrollo, elimina el harness y deja un
+commit con solo el core. Después se abre el PR `release` → `main`:
 
 ```bash
 gh pr create --base main --head release \
-  --title "chore(release): core de la aplicación"
+  --title "chore(release): core de la aplicacion BSM-NN" \
+  --body "Release generado con scripts/prepare-release.sh; sin harness de IA."
 ```
+
+`NN` es el número de la tarea que llega a `main`. `pr-hygiene.yml` solo admite en el resumen letras
+sin tilde, números, espacios y guion.
 
 El check `Guard — Harness fuera de main` falla si un PR a `main` toca las rutas del harness; márcalo
 como requerido en la protección de `main`. No hagas `git merge develop` directo a `main`:

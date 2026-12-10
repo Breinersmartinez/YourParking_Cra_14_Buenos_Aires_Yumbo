@@ -1371,3 +1371,25 @@ Cuando se validó, la rama `docs/BSM_08_EXPLICACION_I0` ya estaba fusionada en `
 **Correcciones tras la validación 1 (v0.3)**
 - Se atienden las reservas 1 y 2 y la de la bitácora. La sección 7 dice «de I1 a I6» y no «Desde I1», porque mezcla I1 (clave y 5 intentos), I2 (aviso «Despertando el servidor…», animación A4) e I6 (copia semanal). «En la app» devuelve el sentido de «dentro del producto» (D36).
 - **Decidido por la IA en la v0.2 y no anotado entonces:** para caber en 900 salieron «Sin microservicios ni colas», «canal opcional», «(pocos días)» y «Cada fin de mes se comparan app y cuaderno», y «una sola vez por moto y fecha» pasó a «sin duplicarse nunca». El detalle sigue en el análisis y en la spec de arquitectura.
+
+### BSM-09 · Corrección de prepare-release.sh (2026-12-09)
+
+Atiende el hallazgo del paso 6 de BSM-07: el script terminaba recomendando `--push` solo, que armó la release #85 sobre el `main` local, 4 commits atrás, y proponía un título con tilde que `pr-hygiene.yml` rechaza. El dueño aprobó el diff antes de escribir.
+
+- `scripts/prepare-release.sh`: solo cambia el mensaje final. Recomienda `--fetch --push` en una llamada y dice por qué, propone `chore(release): core de la aplicacion BSM-NN` y quita la alternativa `git push --force-with-lease`, que publicaba la rama tal como quedó armada.
+- `docs/DEPLOYMENT.md`, «Ramas y release»: enseña lo mismo (revisar con `--dry-run --fetch`, publicar con `--fetch --push`, el mismo título con `--body`), y la lista del harness pasa a ser la del script. Antes contaba `docs/ANALISIS_REQUISITOS.md` y `docs/PLAN_DESARROLLO.md` como harness, pero el script no los excluye y `origin/main` los tiene.
+
+**Verificación**
+- C1: el mensaje final, expandido con los valores por omisión, dice `scripts/prepare-release.sh --fetch --push` y «así la release sale de origin/main actualizado y no del main local».
+- C2: un comprobador lee de `pr-hygiene.yml` el `subjectPattern` (`^[A-Za-z0-9\-\s]{1,100}$`), los tipos y los alcances. El título del script y el de `DEPLOYMENT.md` son el mismo y pasan, con `NN` y con `09`; el título anterior no pasa.
+- C4: `bash -n` sale con 0. El script exige el árbol limpio, así que `--dry-run --fetch` se corrió con la versión nueva en un worktree temporal: salió con 0 (base `origin/main` en `dd7a699`), y el HEAD y la rama no cambiaron.
+- C5: `git status` muestra solo el script, `DEPLOYMENT.md` y este archivo.
+
+**Decidido por la IA sin preguntar**
+- El título lleva `BSM-NN` literal: el script no sabe qué tarea llega a `main`, y una opción `--title` cambiaría el flujo. `BSM-NN` pasa el patrón y el mensaje pide cambiar `NN`.
+- La lista del harness de `DEPLOYMENT.md` se corrige a la del script, porque C3 pide que enseñen lo mismo.
+- El bloque de comandos de `DEPLOYMENT.md` va sin comentarios `#`, para que se pueda pegar en zsh; la explicación pasa a la prosa.
+- El mensaje final es el mismo siempre, también tras un `--fetch --push`; volver a correrlo recrea la rama sin daño.
+
+**Hallazgo que no se tocó** (decisión del dueño: queda para otra tarea)
+- El mensaje final sigue ofreciendo «O, sin PR: `git switch main` / `git merge --ff-only release`», que contradice `CONTRIBUTING.md` («`main` solo cambia con el PR de release») y no aparece en `DEPLOYMENT.md`.
