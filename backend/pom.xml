@@ -12,7 +12,7 @@
 	<artifactId>parking_management</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>parking_management</name>
-	<description>Demo project for Spring Boot</description>
+	<description>API del parqueadero de motos YourParking</description>
 	<url/>
 	<licenses>
 		<license>
