@@ -1402,3 +1402,37 @@ Atiende el hallazgo del paso 6 de BSM-07: el script terminaba recomendando `--pu
 
 **Hallazgo que no se tocó** (decisión del dueño: queda para otra tarea)
 - El mensaje final sigue ofreciendo «O, sin PR: `git switch main` / `git merge --ff-only release`», que contradice `CONTRIBUTING.md` («`main` solo cambia con el PR de release») y no aparece en `DEPLOYMENT.md`.
+
+### BSM-10 · Pruebas de las skills propias (2026-12-09)
+
+Parte 1: `docs/pruebas-skills.md` v0.1, con los pedidos de las cuatro pruebas de cada skill y la evidencia de la bitácora. El dueño aprobó el contenido antes de escribirlo. Los resultados llegan en la parte 2.
+
+**Cambios que pidió el dueño al aprobar**
+- `valida-resultado`, pruebas 1 y 3: `docs/specs/00-arquitectura.md` tiene CA1 a CA10, no CA1 a CA8. El borrador solo había contado las de «En este documento» (CA9 y CA10 van bajo «Después»).
+- La evidencia de BSM-06 en `planea-trabajo` y `ejecuta-plan` decía que el paso 6 seguía abierto. Se tomó de la casilla del plan, que se había quedado vieja: el dueño puso las variables en Heroku y desplegó (BSM-06, «Después de fusionar»). El paso 6 queda marcado en `specs/00-esquemas-bd-plan.md`, citando esa entrada.
+- La sesión de la prueba 1 cuenta como la primera corrida de la prueba 3, así que la prueba 3 pide una sola sesión nueva. En total son 12 sesiones, 3 por skill.
+
+**Decidido por la IA sin preguntar**
+- La activación se mide por la llamada a la herramienta `Skill` con el nombre de la carpeta, y no por si la respuesta se parece al formato.
+- Todos los pedidos terminan en «no escribas archivos» o «no cambies nada», para que las sesiones no dejen cambios. Como la frase es la misma en las pruebas 1 y 3, no cambia la comparación.
+- Los objetos son del repo y no se escriben: I1 del plan, los cuatro workflows que fallan (hallazgo de BSM-07), un plan de tres conteos y la spec de arquitectura.
+- Si `especifica-encargo` entrevista primero, se contesta siempre con la misma frase, para que la prueba 3 compare lo mismo.
+- La prueba 2 pasa aunque se active otra de las cuatro skills; se anota aparte.
+- La prueba 3 tiene una comparación de sí o no por skill: secciones y orden en las cuatro; además, la cifra en `ejecuta-plan` y el veredicto y cada CA en `valida-resultado`.
+- La prueba 4 anota a la persona por su rol, sin nombre, y pasa con tres «sí».
+- La evidencia de la bitácora no cuenta como resultado de ninguna prueba: no dice cómo se pidió cada skill, no repite un pedido y nadie más que el dueño las usó.
+- Los ZIP de `skills/zips/` traen el mismo `SKILL.md` que las carpetas (`unzip -p` y `diff`), así que la prueba 4 puede usar el ZIP.
+- En el plan de BSM-06, la línea «Falta:» del paso 6 se deja como está, porque es el registro de ese día, y debajo se agrega la línea que lo cierra.
+
+**Parte 2 (2026-12-09).** `docs/pruebas-skills.md` v0.2, con los resultados de las pruebas 1 a 3. El dueño pidió que la sesión corriera las pruebas para ganar tiempo.
+- Pasan las ocho pruebas 1 y 2 (dos con reservas) y tres de las cuatro pruebas 3. `ejecuta-plan` no pasa la 3: en la segunda sesión no llamó a la skill y corrió los tres pasos seguidos. La corrección queda escrita en su tabla; las skills no se cambian en esta tarea.
+- La prueba 4 sigue pendiente en las cuatro skills: necesita a una persona fuera del proyecto.
+
+**Decidido por la IA sin preguntar**
+- Las 12 sesiones se corrieron con `claude -p` (Claude Code sin interfaz), seis a la vez, en este repositorio sobre `develop` y sin variables de la sesión que las lanzó. La salida `stream-json` registra cada llamada a herramienta, así que la activación se mide igual que en el documento: por la llamada a `Skill`.
+- En `claude -p`, lo que no está permitido de antemano se rechaza sin preguntar. Varias sesiones no pudieron correr `gh`, `sed`, `awk` o `python` y lo dijeron en su respuesta. Eso cambia la evidencia que juntan, no si la skill se activa.
+- Se revisó que ninguna sesión leyera `pruebas-skills.md`, la rama de BSM-10 ni el commit `3abe963`.
+- La fuente de cada resultado es el id de la sesión de Claude Code, que queda en el equipo del dueño. Las respuestas completas no se copian al repositorio.
+- `especifica-encargo` pasa la 1 y la 3 «con reservas»: trae las nueve partes en orden, pero no con los títulos literales del formato.
+- `valida-resultado` pasa la 3 aunque en CA10 una corrida dice «sí para I0; el resto, no se puede saber» y la otra «no se puede saber (en parte sí)»: las dos dicen lo mismo.
+- En `planea-trabajo`, las dos corridas eligen distinto paso más riesgoso (el 4 y el 1). La prueba solo pide anotarlo.
