@@ -136,8 +136,11 @@ Por eso el paso 5 lo ensaya completo en una copia de producción, con la misma s
 ## Después de fusionar (pasos manuales del dueño, fuera de los 7)
 
 - Desplegar el backend en Heroku desde `main`. Ahí se mira CA6 en producción: el primer arranque aplica `V1` y el segundo no cambia nada.
+  > Hecho: el primer despliegue (v13, 2026-12-03) creó las tablas, y los arranques posteriores dicen «Schema "parqueadero" is up to date» (`docs/decisiones.md`, BSM-06, «Cierre en producción»).
 - Crear a mano el primer `ADMIN` de producción, porque las tablas nacen vacías (D44(7)).
+  > Hecho el 2026-12-03, por el dueño en la consola SQL de Neon (BSM-06, «Después de fusionar»).
 - Borrar la rama `prueba-esquemas` de Neon cuando ya no haga falta.
+  > Hecho el 2026-12-03, a pedido del dueño; cómo se trabaja con ramas quedó en `docs/DEPLOYMENT.md`, «Ramas de Neon».
 
 ## Qué se entrega al final
 

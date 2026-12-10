@@ -828,6 +828,15 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Acortar 4.2, paso 2, y el caso de la rama para que la spec siga en una página: queda con 956 palabras, 15 más que la v0.4. La spec ya no repite que `\password` manda la clave cifrada; eso está en `DEPLOYMENT.md`.
 - Hacer todo en esta sesión, que es la misma que ejecutó BSM-06, porque el dueño lo pidió. La revisión de estas correcciones la tendría que hacer una sesión nueva.
 
+**Cierre en producción (2026-12-09)**
+- CA6 en producción: el primer despliegue (v13, 2026-12-03) creó las tablas, y los registros de Heroku muestran «Schema "parqueadero" is up to date. No migration necessary.» en los arranques posteriores, incluidos los de los despliegues de BSM-07 (v17 y v19, 2026-12-08) y el rollback (v18). CA6 queda comprobado en producción. Las fechas van en hora de Bogotá.
+- Variables de Heroku: quedan `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `USER_NAME_MIGRADOR`, `PASSWORD_DB_MIGRADOR`, `TOKEN_JWT` y `PORT`. El dueño quitó `ACCESS_TOKEN`, `APP_PASSWORD` y `USER_NAME_MAIL` el 2026-12-03 (v14 a v16). `PORT` estaba desde antes; Heroku asigna la suya al arrancar.
+- Un solo camino de despliegue: el entorno de GitHub de la integración de Heroku (`yourparking-cra14-buenos-aires`) no registra despliegues después del 2026-12-03. Los releases de BSM-07 salieron solo por el CD (entorno `produccion`), y `scripts/deploy-backend-heroku.sh` queda como respaldo manual.
+- La sesión leyó en Heroku solo los nombres de las variables, la lista de releases y las líneas de Flyway de los registros; ningún valor.
+- El espacio temporal de la sesión ya no tiene `admin-prueba.txt`, con la clave del `ADMIN` de la base local de Docker, ni los demás archivos de prueba. Si el dueño necesita esa clave, la cambia con `make db-shell` o vuelve a crear la base con `make clean`.
+- El dueño cambió la clave de `neondb_owner` en el panel de Neon el 2026-12-09, porque pasó por la sesión del paso 5. La clave nueva no pasó por la sesión. La app no usa ese rol: entra con `app` y Flyway con `migrador`.
+- El plan marca hechos los tres pasos de «Después de fusionar». Con esto, BSM-06 queda cerrado.
+
 ### BSM-07 · Spec del despliegue continuo a Heroku (2026-12-03)
 
 **Especificar** (con `especifica-encargo`; sin entrevista: el dueño fijó tres decisiones al abrir la tarea)
