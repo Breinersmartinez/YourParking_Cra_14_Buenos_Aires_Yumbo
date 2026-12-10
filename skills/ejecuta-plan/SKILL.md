@@ -1,7 +1,7 @@
 ---
 name: Ejecuta el plan
-description: Recorre un plan paso a paso, uno por vez, comprobando cada paso antes de seguir y dejando escrito lo que se aprendio. Usela cuando ya exista el plan y toque ejecutarlo de verdad
-version: 3.0.0
+description: Recorre un plan paso a paso, uno por vez, comprobando cada paso antes de seguir y dejando escrito lo que se aprendio. Usela cuando ya exista el plan y toque ejecutarlo de verdad, tambien cuando el plan es corto, viene pegado en el chat y el pedido es solo arrancar
+version: 3.1.0
 ---
 
 # Ejecuta el plan

@@ -1436,3 +1436,14 @@ Parte 1: `docs/pruebas-skills.md` v0.1, con los pedidos de las cuatro pruebas de
 - `especifica-encargo` pasa la 1 y la 3 «con reservas»: trae las nueve partes en orden, pero no con los títulos literales del formato.
 - `valida-resultado` pasa la 3 aunque en CA10 una corrida dice «sí para I0; el resto, no se puede saber» y la otra «no se puede saber (en parte sí)»: las dos dicen lo mismo.
 - En `planea-trabajo`, las dos corridas eligen distinto paso más riesgoso (el 4 y el 1). La prueba solo pide anotarlo.
+
+### BSM-11 · Activación de `ejecuta-plan` (2026-12-09)
+
+Atiende la prueba 3 de BSM-10: con el mismo pedido de la prueba 1, la segunda sesión no llamó a `ejecuta-plan` y corrió los tres pasos seguidos. El dueño pidió ejecutar la corrección.
+- La `description` agrega «tambien cuando el plan es corto, viene pegado en el chat y el pedido es solo arrancar», y la skill pasa a v3.1.0. El ZIP se rehízo con la misma estructura (dos archivos, fecha 1980-01-01, permisos 644), y su `SKILL.md` es idéntico al de la carpeta (`cmp`).
+- Resultado (`docs/pruebas-skills.md`, v0.3): con la v3.1.0 pasan las pruebas 1, 2 y 3. En la 1 y la 3 la skill se activó, hizo solo el paso 1, dio 61, trajo las seis secciones y se detuvo; en la 2 no se activó. El primer intento de la 1 y la 3 se cortó por el límite semanal de uso de la cuenta y se repitió la misma noche.
+
+**Decidido por la IA sin preguntar**
+- Se cambió solo la `description`, que es lo que decide la activación; el cuerpo de la skill no.
+- Se corrió también la prueba 2, porque una `description` más amplia puede activar la skill cuando no debe.
+- Las sesiones corrieron en un worktree de esta rama sin `docs/pruebas-skills.md`, que ya está en `develop` y trae las respuestas esperadas.

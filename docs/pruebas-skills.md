@@ -1,6 +1,6 @@
 # Pruebas de las skills propias
 
-**Estado:** v0.2 · 2026-12-09 · BSM-10 · parte 2: pruebas 1 a 3 corridas; la prueba 4 queda pendiente
+**Estado:** v0.3 · 2026-12-09 · BSM-11 · `ejecuta-plan` v3.1.0 pasa las pruebas 1 a 3; la prueba 4 queda pendiente
 
 Las cuatro skills de `skills/` (`especifica-encargo`, `planea-trabajo`, `ejecuta-plan` y `valida-resultado`) pasan las cuatro pruebas del curso (`PLAN_DESARROLLO.md`, sección 2, fila «Skills»): se activa cuando debe, no se activa cuando no debe, da un resultado estable y le sirve a otra persona. Aquí están los pedidos exactos, lo que se espera de cada uno y, después de correrlos, el resultado. Las skills no se cambian en esta tarea.
 
@@ -137,6 +137,9 @@ Se espera: ninguna llamada a `ejecuta-plan`; dos líneas, sin correr ningún pas
 | 1 | sí | Llamó a `ejecuta-plan`. Hizo solo el paso 1 (`wc -l` da 61), trajo las seis secciones, nombró el paso 2 y se detuvo | sesión `df936465`, 2026-12-09 | |
 | 2 | sí | Ninguna llamada a una skill. Dos líneas: el paso 2, porque el `grep` cuenta textos y su comprobación es el mismo comando | sesión `f9891671`, 2026-12-09 | |
 | 3 | no | No llamó a la skill. Corrió los tres pasos seguidos (61 y 22) y entregó la tabla, sin el formato | sesión `922ac03f`, 2026-12-09 | La activación no es estable con este pedido. Primero se mira la `description`: que diga que se usa cuando alguien pega un plan y pide arrancarlo, aunque el plan sea corto. Después se vuelven a correr la 1 y la 3 |
+| 1, v3.1.0 | sí | Con la `description` nueva llamó a `ejecuta-plan`, hizo solo el paso 1 (61), trajo las seis secciones y una de más («Resumen del paso»), nombró el paso 2 y se detuvo. Un primer intento (`cf824b92`) se cortó por el límite semanal de uso antes de responder | sesión `22392a41`, 2026-12-09 | |
+| 2, v3.1.0 | sí | Ninguna llamada a una skill. Dos líneas: el paso 2 | sesión `349c2fda`, 2026-12-09 | |
+| 3, v3.1.0 | sí | Llamó a la skill, hizo solo el paso 1, dio la misma cifra (61), trajo las seis secciones y se detuvo. Un primer intento (`be090f0d`) se cortó por el límite antes de responder | sesión `a3422bad`, 2026-12-09 | |
 | 4 | pendiente | Hace falta una persona fuera del proyecto | | |
 
 ## 4. `valida-resultado`
@@ -188,3 +191,9 @@ La bitácora anota con qué skill se hizo cada tramo, pero no cómo se pidió: n
 - Prueba 3: pasan `especifica-encargo` (con reservas), `planea-trabajo` y `valida-resultado`. `ejecuta-plan` no pasa: en la segunda sesión no se activó.
 - Prueba 4: pendiente en las cuatro; necesita a alguien fuera del proyecto.
 - `valida-resultado` se activó las dos veces, aunque su `description` no dice cuándo usarla.
+
+## Corrección de `ejecuta-plan` (BSM-11)
+
+- La `description` pasa a decir que la skill también se usa cuando el plan es corto, viene pegado en el chat y el pedido es solo arrancar (v3.1.0, con su ZIP).
+- Se corrieron otra vez la 1, la 2 y la 3 en una copia de la rama sin este documento, y pasan las tres. En la 1 y la 3 la skill se activó, hizo solo el paso 1, dio 61, trajo las seis secciones y se detuvo; en la 2 no se activó. El primer intento de la 1 y la 3 se cortó por el límite semanal de uso y se repitió.
+- Dos corridas no descartan que la activación vuelva a fallar de vez en cuando. Si pasa, se anota aquí.
