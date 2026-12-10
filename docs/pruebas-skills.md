@@ -21,7 +21,7 @@ Las cuatro skills de `skills/` (`especifica-encargo`, `planea-trabajo`, `ejecuta
 | 3. Resultado estable | La sesión de la prueba 1 y la nueva activan la skill y cumplen la comparación que trae cada skill |
 | 4. Le sirve a otra persona | La persona contesta «sí» a las tres preguntas de abajo |
 
-**Prueba 4, para las cuatro skills.** Una persona que no es el dueño ni escribió las skills (por ejemplo, alguien del curso) recibe el ZIP de la skill (`skills/zips/<nombre>.zip`, con el mismo `SKILL.md` que la carpeta) y la sección «Usarlas sin instalar nada» de `skills/README.md`. La usa con su herramienta en un trabajo suyo, fuera de este proyecto; si no trae uno, usa el pedido de ejemplo de cada skill. Después contesta:
+**Prueba 4, para las cuatro skills.** Una persona que no es el dueño ni escribió las skills (por ejemplo, alguien de la familia o un conocido que use una herramienta de IA) recibe el ZIP de la skill (`skills/zips/<nombre>.zip`, con el mismo `SKILL.md` que la carpeta) y la sección «Usarlas sin instalar nada» de `skills/README.md`. La usa con su herramienta en un trabajo suyo, fuera de este proyecto; si no trae uno, usa el pedido de ejemplo de cada skill. Después contesta:
 
 1. ¿La respuesta trajo todas las secciones del `## Formato` del `SKILL.md`?
 2. ¿Supo qué hacer con la respuesta sin preguntarle al dueño?
