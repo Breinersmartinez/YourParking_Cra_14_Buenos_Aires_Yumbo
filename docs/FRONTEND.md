@@ -12,7 +12,6 @@ npm install              # instalar dependencias
 npm start                # servidor de desarrollo (puerto 4200)
 npm run build            # build (configuración production por defecto)
 npm run build:prod       # build de producción (ng build --configuration production)
-npm test                 # tests unitarios (Karma)
 ```
 
 Ejecuta `npx ng build` o `npx ng serve` si no tienes el CLI de Angular global.

@@ -183,10 +183,14 @@ fi
 cat <<EOF
 
 Siguiente paso:
-  scripts/prepare-release.sh --push   # o: git push --force-with-lease -u $REMOTE $RELEASE
+  scripts/prepare-release.sh --fetch --push
   gh pr create --base $BASE --head $RELEASE \\
-    --title "chore(release): core de la aplicación" \\
+    --title "chore(release): core de la aplicacion BSM-NN" \\
     --body "Release generado con scripts/prepare-release.sh; sin harness de IA."
+
+--fetch y --push van en la misma llamada: así la release sale de $REMOTE/$BASE
+actualizado y no del $BASE local. Cambia NN por el número de la tarea; el título
+no lleva tildes ni comas (pr-hygiene.yml).
 
 O, sin PR:
   git switch $BASE

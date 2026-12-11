@@ -1,6 +1,6 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.1 · 2026-11-23 · Cumple RNF-26 (explicable en una página). Si algo cambia en el sistema, esta página se actualiza en el mismo incremento.
+> Versión 0.3 · 2026-12-08 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). El cuaderno funciona porque se anota en el momento; lo que cuesta es calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes. La app conserva la lógica del cuaderno y quita el cálculo y el olvido.
@@ -17,18 +17,18 @@ Cada cliente tiene una **cuenta** con dos columnas:
 - **Saldo** = cargos válidos − pagos válidos. Positivo debe; negativo tiene saldo a favor.
 
 Reglas que lo hacen confiable:
-1. Pagar tarde es normal: se muestra `POR_COBRAR` (pocos días) o `ATRASADO`, sin recargo. Pagar tarde no mueve el día de pago.
+1. Pagar tarde es normal: se muestra «por cobrar» o «atrasado», sin recargo, y no mueve el día de pago.
 2. Cada cargo guarda el precio que tenía al generarse; cambiar precios no altera el pasado.
 3. Nada se borra: se **anula con motivo**, y queda quién y cuándo.
 4. Cada pago guarda quién lo **registró** y quién lo **recibió**.
-5. El método (efectivo o transferencia, canal opcional) es solo un dato; la app no cobra por sí sola.
+5. Efectivo o transferencia es solo un dato: la app no cobra por sí sola.
 6. Dinero en pesos enteros; fechas de negocio en hora de Bogotá.
-7. Los cargos se generan al abrir la app, una sola vez por moto y fecha (la base de datos impide duplicarlos).
+7. Los cargos se generan al abrir la app, sin duplicarse nunca (la base lo impide).
 
 ## 4. Qué se ve en pantalla
 | Pantalla | Para qué |
 |---|---|
-| Cuaderno digital | Clientes por mes con su estado; es la más usada |
+| Cuaderno digital | Clientes por mes con su estado; la más usada |
 | Registrar pago | Máximo 3 toques |
 | Deudores y comprobante | Quién debe y recibo en PDF |
 | Días y visitantes | Cobro rápido por noche, día o 24 h |
@@ -37,29 +37,40 @@ Reglas que lo hacen confiable:
 
 ## 5. Cómo está construido (3 piezas)
 ```
-Navegador ──► Frontend Angular (Vercel) ──► Backend Spring Boot (Heroku) ──► PostgreSQL (Neon)
+Navegador ──► Frontend (Vercel): las pantallas
+    │
+    └───────► Backend (Heroku): las cuentas
+                  │
+                  ▼
+              Base de datos (Neon): los datos
 ```
-- **Un backend, un frontend, una base de datos.** Sin microservicios ni colas.
-- **Módulo de cuenta** (cargos, pagos, saldo, precios): reglas en Java puro, sin Spring ni JPA, probables sin base de datos (RNF-23, vigilado con ArchUnit desde I3).
-- **Módulos de CRUD** (clientes, motos, configuración): `controller → service → repository`, sin capas extra.
-- **Sin pasarela de pagos ni LLM** dentro del producto.
+- **Tres piezas:** las pantallas (frontend), el programa que hace las cuentas (backend) y la base de datos, cada una en un servicio de internet (Vercel, Heroku, Neon).
+- **Las reglas del dinero** van aparte y se prueban sin base de datos (RNF-23).
+- **Sin pasarela de pagos ni inteligencia artificial en la app.**
 
-## 6. Seguridad y resistencia (solo lo necesario)
-- Login propio con JWT, contraseñas con BCrypt, límite de 5 intentos por minuto por IP.
-- Dos roles; los permisos se verifican en el servidor, no solo se ocultan botones. La matriz editable llega en I9.
-- Producción sin Swagger, solo `health` expuesto, CORS desde variable de entorno, entradas validadas.
-- Sin claves ni datos reales en el repositorio.
-- Si el servidor está dormido (plan económico), la primera pantalla muestra «Despertando el servidor…».
-- Copia semanal de la base y restauración probada antes del piloto.
-- Si la app falla, el cuaderno de papel sigue sirviendo.
+## 6. Dónde viven los datos y cómo se publica
+- **Datos:** en Neon, en un esquema propio: un apartado de la base solo para el parqueadero.
+- **Dos llaves:** «migrador» construye y cambia las tablas; «app», la del día a día, lee, anota y corrige, pero no puede borrar. Aunque el programa falle, la base no deja borrar.
+- **Las tablas se crean solas** al arrancar: Flyway, un programa con la lista numerada de cambios de la base, aplica en orden los que falten, sin repetir.
+- **Publicar el backend es automático** cuando un cambio se aprueba y pasan las pruebas automáticas (programas que revisan el sistema). Si la nueva versión no responde en 4 minutos, vuelve sola la anterior (eso es el rollback) y avisa.
 
-## 7. Cómo se pone en marcha
-Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (I0–I6). Cada fin de mes se comparan app y cuaderno; con **dos cortes seguidos sin diferencias** se deja el cuaderno. Después: clientes por días y visitantes (I7), informes (I8), matriz de permisos (I9), mejoras (I10).
+## 7. Seguridad y resistencia (de I1 a I6, solo lo necesario)
+- Cada usuario entra con su clave, que se guarda cifrada; la sesión vence sola y 5 intentos fallidos en un minuto obligan a esperar.
+- Dos roles; los permisos los revisa el servidor, no basta esconder botones.
+- En producción solo queda abierta la página técnica que dice si el servidor vive; todo dato que entra se revisa.
+- Sin claves ni datos reales en el código.
+- Si el servidor duerme (plan económico), la app avisa «Despertando el servidor…».
+- Copia semanal de la base, con restauración probada. Si la app falla, queda el cuaderno.
 
-## 8. Regla para no complicarlo
-No se agrega protección, capa ni dependencia sin un requisito o caso (RF, RNF, CD o CS) que la pida. Si una pieza no cabe en esta página, hay que simplificar la pieza o justificar el cambio (D34, R25).
+## 8. Cómo se pone en marcha
+**Hoy funcionan los cimientos (I0):** las tres piezas en internet, la base con sus dos llaves y la publicación automática con vuelta atrás, ya probada. Lo demás llega desde I1.
 
-**El código se explica solo donde hace falta.** Los comentarios dicen el porqué (la regla del negocio, `RN-xx`) y dónde se prueba (`CD-xx`); no repiten lo que el código ya dice. Cada clase del módulo de cuenta abre con 2 a 4 líneas que la describen (RNF-27, D35). No hay piezas sobrantes ni comentarios de relleno: si algo no se usa o el dueño no lo sabe explicar, se quita (RNF-28, D36).
+Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 
-## 9. Dónde está el detalle
-`docs/PLANIFICACION.md` (alcance, costos, cronograma) · `docs/ANALISIS_REQUISITOS.md` (RF, RNF, reglas, casos) · `docs/PLAN_DESARROLLO.md` (incrementos y definición de terminado) · `docs/specs/00-arquitectura.md` (se escribe en I0).
+## 9. Reglas para no complicarlo ni romperlo
+- **Nada sin motivo:** ninguna protección, capa ni dependencia sin un requisito o caso que la pida; si una pieza no cabe en esta página, se simplifica (D34, R25).
+- **Un cambio en la base no puede romper la versión anterior,** porque volver atrás devuelve el programa y no los datos. Quitar o renombrar va en dos publicaciones: primero lo nuevo; cuando funciona, se quita lo viejo.
+- **El código explica el porqué** de cada regla y no tiene piezas sobrantes (RNF-27, RNF-28).
+
+## 10. Dónde está el detalle
+En `docs/`: `PLANIFICACION.md` (alcance y costos) · `ANALISIS_REQUISITOS.md` (reglas y casos) · `PLAN_DESARROLLO.md` (incrementos) · `specs/00-arquitectura.md` (piezas) · `DEPLOYMENT.md` (base y publicación).
