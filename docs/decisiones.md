@@ -1703,3 +1703,10 @@ Lo que hay que saber:
 - La siguiente release lleva cambios de `backend/`, así que al fusionarla el backend se despliega en Heroku.
 
 Decidido por la IA sin preguntar: el orden fue primero el backend y después el frontend, por número de PR, y se fusionó con un commit de fusión, como el resto de los PR.
+
+**Release de las actualizaciones** (2026-12-11, pedida por el dueño). La release se armó con `scripts/prepare-release.sh --fetch --push`. El PR #127 salió en verde en todo: `harness-guard`, el título, el etiquetado, Qodana y el CI del backend y del frontend. Se fusionó en `main` como `3dde657` a las 14:05:05 UTC.
+- En el push a `main`:
+  - el CI (48798565609) y Qodana (48798565386) salieron en verde;
+  - `CD — Heroku` (48798792340) desplegó el backend: «Desplegado 3dde657 como v21: health 200 a los 8 s y dyno up a los 9 s». No hizo falta volver a la release anterior.
+  - Vercel desplegó el frontend: su estado sobre `3dde657` es «Deployment has completed».
+- Con esto, `main` tiene las ocho actualizaciones de Dependabot.
