@@ -1573,3 +1573,76 @@ Atiende la reserva de CI del cierre de I0 (BSM-14) y el paso 3 de la sección 7 
   - Pasar `pr-hygiene.yml` a `pull_request` no basta, porque la copia de `main` con `pull_request_target` seguiría corriendo en cada PR hasta la release.
   - Cambiar la rama por omisión a `develop` rompería `deploy-heroku.yml`: `workflow_run` también corre desde esa rama, y el entorno `produccion` solo admite `main`.
 - El plan pasa a la v0.2: el paso 6 corrige este registro, el 7 es la release y el 8 es el primer PR después de ella, validado en una sesión nueva. `DEPLOYMENT.md` anota de dónde corre `pull_request_target`.
+
+**Release del arreglo (paso 7).** El PR #108 (`ff1b4e5`), armado con `scripts/prepare-release.sh --fetch --push`, se fusionó en `main` como `c1e7028` el 2026-12-11 a las 02:04:38 UTC.
+- En el PR, el etiquetado (48693776261) salió en rojo con el error de siempre, como se esperaba. `harness-guard`, el CI, el título y Qodana salieron en verde, y CodeQL, Security e Imágenes Docker no corrieron.
+- En el push a `main`:
+  - el CI (48695273796) y Qodana salieron en verde;
+  - `CD — Heroku` (48695514141) desplegó el backend: «Desplegado c1e7028 como v20: health 200 a los 6 s y dyno up a los 6 s»;
+  - CodeQL, Security e Imágenes Docker no corrieron.
+- Con esto `main` ya no tiene los tres workflows, y terminan los rojos de los lunes. También queda resuelta la reserva de BSM-14 «`main` va una release atrás».
+- Hallazgos de la release, que no se tocan:
+  - Al cambiar `main`, Dependabot rebasó sus PR, y en ellos el etiquetado salió en verde por primera vez. El #53, que toca cuatro workflows, recibió `ci`.
+  - Esos mismos PR fallan en el título semántico con «Unknown scope "deps"». Dependabot titula `chore(deps): bump …`, y `pr-hygiene.yml` no admite el alcance `deps` ni la `/`. Es un problema anterior a BSM-15 y no es ninguno de los cuatro workflows.
+  - Dependabot cerró solo los PR #59, #57 y #48, de acciones que solo usaba `docker-image.yml`.
+- Decidido por la IA sin preguntar:
+  - `gh pr edit` falla con «Projects (classic) is being deprecated», así que el cuerpo del PR #107, que el dueño había intentado cambiar, se cambió con `gh api -X PATCH …/pulls/107 -F body=@archivo`.
+  - El `git pull --ff-only` de `develop`, que el dueño ya había pedido, lo hizo la sesión: había corrido 41 s antes de la fusión del #107, y el script arma la release con el `develop` local.
+- Falta el primer PR a `develop` después de la release (paso 8), que es el que lleva esta nota. Lo valida una sesión nueva con `valida-resultado`.
+
+**Validación 2** (2026-12-10, con `valida-resultado`, en una sesión nueva, sobre el PR #109 en `851eeda`): **sirve**. Las nueve condiciones del criterio de la v0.2 se cumplen, una por cada workflow en cada momento más la de los motivos:
+- En el push de `fbe3f6b` a `develop` solo corrió Qodana (48689534403), en verde.
+- En el PR #109, «PR — Higiene» (48698667771) y Qodana salieron en verde. El etiquetado puso `docs`, la única etiqueta que corresponde, porque el PR solo cambia tres `.md` de `docs/`.
+- CodeQL, la revisión de dependencias e Imágenes Docker no tienen corridas en ninguno de los dos momentos, y sus archivos no están ni en `develop` ni en `main`.
+- Los cuatro motivos están en «Motivos de lo que se apaga».
+
+Decidido por la sesión que validó: el #109 cuenta como «el primer PR a `develop` después de la release», porque es el único creado después de las 02:04:38 UTC; los PR de Dependabot de esas horas van a `main`. Y «sin corridas» cuenta como «no sale en rojo», porque apagar es borrar el archivo.
+
+Lo que el criterio no cubrió, y queda anotado sin tocar:
+- «PR — Higiene» sigue en rojo en los PR de Dependabot a `main`, por el título («Unknown scope "deps"»), aunque su etiquetado sale en verde. En Actions se ve en rojo, y alguien puede creer que volvió a fallar el etiquetado. Puede ser el próximo encargo.
+- La revisión de dependencias solo corría en PR a `main`, así que el criterio no podía verla fallar. La respaldan que `security.yml` ya no existe y que el PR #108 no tuvo corridas de Security.
+- El encargo dice «CodeQL y Trivy», pero Trivy vivía en `security.yml` y en `docker-image.yml`, no en `codeql.yml`. Los motivos cubren los dos Trivy.
+- El `actions/labeler` fijado (v5) avisa que Node.js 20 está obsoleto, y GitHub ya lo corre en Node 24. Hoy funciona, pero puede romperse cuando GitHub retire Node 20. Dependabot propone las actualizaciones de las acciones.
+- Que terminen los rojos de los lunes se ve el 2026-12-14, el primer lunes después de la release.
+- No hay prueba directa de que el etiquetado del #109 leyera el `labeler.yml` de `main`, pero el archivo es idéntico en `main` y en `develop`, así que da lo mismo.
+
+Con esto BSM-15 queda terminado: el plan tiene los ocho pasos hechos, y `PLAN_DESARROLLO.md` v0.30 cierra el paso 3 de la sección 7.
+
+### BSM-16 · Dependabot ordenado (2026-12-10)
+
+Atiende lo que BSM-15 dejó abierto. Los PR de Dependabot iban a `main`: se saltaban `develop` y la release, y si se fusionaba uno, el CD lo desplegaba. De los 15 abiertos, 12 eran saltos de versión mayor, que cambian el stack de `AGENTS.md`. Los 15 salían en rojo en el título («Unknown scope "deps"»). El plan es `specs/00-dependabot-plan.md`. El dueño pidió hacer todo en esta sesión, incluida la validación, y que la sesión corriera `git` y `gh` a su nombre, sin coautoría.
+
+**Lo que se hizo**
+- `dependabot.yml`: sus cinco bloques reciben cuatro opciones:
+  - `target-branch: develop`;
+  - un `ignore` de los saltos mayores (`version-update:semver-major` para toda dependencia);
+  - un prefijo con un alcance de `CONTRIBUTING.md`: `chore(backend)`, `chore(frontend)`, `chore(ci)` y `chore(docker)`;
+  - `labels: []`.
+- `pr-hygiene.yml`: el patrón del resumen admite además el de Dependabot, que empieza con «bump». Ese resumen lleva puntos, barras, dos puntos y arrobas, y en un grupo pasa de 100 caracteres (el del #49 tenía 144). Cambiar el alcance solo no alcanzaba.
+- Antes de escribir, se probó en el espacio temporal:
+  - `dependabot.yml` valida contra el esquema de SchemaStore, y ese esquema rechaza un `update-types` mal escrito y una opción inexistente.
+  - Los 15 títulos de Dependabot pasan con su prefijo nuevo; hoy no pasa ninguno.
+  - Los 40 títulos de personas de los PR #70 a #110 dan el mismo resultado que con el patrón anterior. Los cuatro que ya fallaban siguen fallando por lo mismo.
+  - Los títulos con tilde, con `BSM_03` o con alcance `deps` siguen fallando.
+- Se cerraron sin fusionar los 12 PR mayores: #49, #50, #52 a #55, #60 a #64 y #78. Fue el 2026-12-11 a las 03:07 UTC, con un comentario que remite a este encargo. Los 3 menores (#51, #56 y #58) esperan a la release.
+- `CONTRIBUTING.md` dice cómo se titulan los PR de Dependabot. `DEPLOYMENT.md` y `SECURITY.md` dejan de decir que Dependabot actualiza todo. `PLAN_DESARROLLO.md` pasa a la v0.31.
+
+**Decisiones del dueño (2026-12-10)**
+- Ningún salto mayor en los cuatro ecosistemas (Maven, npm, acciones y Docker), aunque así Dependabot calle sobre Node 20, sin soporte desde abril de 2026, en `frontend/Dockerfile` y en `actions/labeler` v5. Salir de Node 20 queda para un encargo de stack.
+- La etiqueta `dependencies` entra en el encargo. Aprobó `labels: []` en lugar de crearla: `labeler.yml` ya pone por rutas las mismas etiquetas que pedía Dependabot, y `dependencies` solo repetiría lo que dice el autor del PR (RNF-26).
+- Para los 15 PR eligió la opción A: cerrar hoy los mayores y dejar los menores hasta la release, para ver si Dependabot los abre contra `develop`. Opciones descartadas:
+  - Cerrar los 15 ahora. La documentación no decía si Dependabot vuelve a proponer una versión cuyo PR se cerró a mano, y el criterio podía tardar semanas en verse.
+  - No cerrar nada hasta la release. Los mayores seguían en rojo contra `main` todo ese tiempo.
+- Aprobó los cambios de `.github/` tal como se probaron.
+
+**Decidido por la IA sin preguntar**
+- Los PR de Dependabot no llevan `BSM-NN`, porque no salen de un encargo, y `CONTRIBUTING.md` lo dice.
+- Las actualizaciones de seguridad no se cubren: están apagadas. `vulnerability-alerts` responde 404 y `automated-security-fixes` está en `false`. Según la documentación, irían siempre a la rama por omisión.
+- Los PR se cerraron con un cierre normal y no con `@dependabot ignore this major version`, porque ese comando guarda una preferencia fuera del repositorio.
+- El prefijo sigue con el tipo `chore` en los cinco bloques, como antes.
+- El mensaje de error del patrón se corrige, porque hablaba solo de la longitud.
+
+**Hallazgos**
+- Al cerrar un PR, Dependabot responde «OK, I won't notify you again about this release, but will get in touch when a new version is available». Descarta esa versión, no la mayor. En el #49, que es de un grupo, responde que cerrarlo no ignora nada. Que no vuelvan los mayores depende de la configuración, no de los cierres.
+- Una persona que titule «bump …» también se salta las reglas del resumen. Sin protección de ramas, el título igual no bloquea nada (BSM-15).
+- La entrada de BSM-15 dice que «Dependabot propone las actualizaciones de las acciones», a propósito del aviso de Node 20 de `actions/labeler`. Desde BSM-16 no propone las mayores, y ese aviso también queda para el encargo de stack.

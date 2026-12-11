@@ -1,6 +1,6 @@
 # Plan de desarrollo: ciclo de vida y harness
 
-**Estado:** borrador v0.28 · 2026-12-10
+**Estado:** borrador v0.31 · 2026-12-10
 **Depende de:** [`ANALISIS_REQUISITOS.md`](./ANALISIS_REQUISITOS.md) (requisitos RF/RNF, reglas RN, casos dorados CD)
 
 Este plan responde dos preguntas: **en qué orden se construye** y **cómo se trabaja con la IA sin perder el control**. Del curso ([Ingeniería de Aplicaciones con IA](https://ingenieria-aplicaciones-ia.netlify.app/)) se usa solo el harness y la forma de trabajar con la IA; no se construyen agentes.
@@ -150,6 +150,6 @@ Cada uno termina con algo que se puede usar o comprobar. El orden busca que el p
 0. Cerrar la planificación (`PLANIFICACION.md`, sección 11): el alcance hasta el piloto quedó aprobado el 2026-11-23; falta aceptar el cronograma, que no impide empezar I0.
 1. Las preguntas abiertas de la sección 12.2 de `ANALISIS_REQUISITOS.md` no bloquean I0; antes de I6 hay que responder P11 (respaldo de Neon).
 2. I0 quedó terminado el 2026-12-10: la validación de su cierre, en una sesión nueva, dio «sirve con reservas» (`decisiones.md`, BSM-14).
-3. Dejar el CI en verde (RNF-09), en curso (`decisiones.md`, BSM-15; plan en `specs/00-ci-en-verde-plan.md`). El etiquetado automático se arregló con `labeler.yml` en el formato de la v5. CodeQL, la revisión de dependencias, Trivy e Imágenes Docker se apagaron, cada uno con su motivo. El push a `develop` ya cumple. Falta la release a `main`, porque `pr-hygiene.yml` y `labeler.yml` corren desde `main` (`pull_request_target`), y después el primer PR a `develop`.
+3. El CI quedó en verde el 2026-12-10 (RNF-09): la validación 2, en una sesión nueva, dio «sirve» (`decisiones.md`, BSM-15; plan en `specs/00-ci-en-verde-plan.md`). El etiquetado automático se arregló, y CodeQL, la revisión de dependencias, Trivy e Imágenes Docker se apagaron, cada uno con su motivo. El título semántico de los PR de Dependabot («Unknown scope "deps"») se atiende en BSM-16 (plan en `specs/00-dependabot-plan.md`): sus PR van a `develop` y sin saltos de versión mayor. Salir de Node 20, sin soporte desde abril de 2026, es un salto mayor y queda para un encargo de stack.
 4. Después, escribir la spec de I1 (acceso y seguridad mínima).
 5. Antes de programar I4, mostrar un boceto de la pantalla del cuaderno digital a quien cobra, y confirmar el detalle de octubre del cliente por días antes de la carga inicial (I6).
