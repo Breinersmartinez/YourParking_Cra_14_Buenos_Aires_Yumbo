@@ -1743,3 +1743,6 @@ Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17
 - El botón «Nuevo usuario» vuelve en I1, porque D44(8) dice «sale hasta I1».
 - Los nombres de las variables nuevas: `JWT_VENCIMIENTO_HORAS`, `LOGIN_INTENTOS_POR_MINUTO` y `CORS_ORIGENES`.
 - La spec mide 894 palabras (D38, D40).
+
+**Plan (2026-12-11).** `specs/01-acceso-seguridad-plan.md`, siete pasos; el dueño aprobó la spec v0.1.
+- Decidido por la IA sin preguntar: sin `spring-security-test`; los tokens de las pruebas se firman con `JwtService` y la llave ficticia. El limitador recibe un `Clock`. La validación de entrada va con el login (paso 2), porque comparten el manejo de errores. El diff pasará de las 400 líneas de `CONTRIBUTING.md`: un solo PR, como pidió el dueño, con un commit por paso.
