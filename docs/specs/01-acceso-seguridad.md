@@ -1,6 +1,6 @@
 # Acceso y seguridad mínima: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.2 · 2026-12-11 · spec de I1 (BSM-17) · escrita con las respuestas del dueño a cinco dudas (D48); CS-07 sale de I1 (D48(6))
+**Estado:** v0.3 · 2026-12-11 · spec de I1 (BSM-17) · escrita con las respuestas del dueño a cinco dudas (D48); CS-07 sale de I1 (D48(6)); CA8 busca roles solo en el Java, porque `V1` los conserva (D48(4))
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.34 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
 
 ## 1. Resumen
@@ -89,7 +89,7 @@ Al programar:
 - **CA5.** Clave incorrecta, token vencido y usuario desactivado dan `401` (RNF-11).
 - **CA6.** CS-01 a CS-06 y CS-08 en verde con MockMvc; CS-08 con el perfil `prod`.
 - **CA7.** Pruebas unitarias del punto de verificación (cada celda de 4.2), del limitador (ventana, `Retry-After`, tope) y de la IP.
-- **CA8.** Sin resultados: `@CrossOrigin`; `hasRole` o `hasAnyRole` fuera del punto; `SUPERVISOR|VIGILANTE` en `backend/src/main` y `frontend/src`; `@RequestBody` sin `@Valid`.
+- **CA8.** Sin resultados: `@CrossOrigin`; `hasRole` o `hasAnyRole` fuera del punto; `SUPERVISOR|VIGILANTE` en `backend/src/main/java` y `frontend/src`; `@RequestBody` sin `@Valid`.
 - **CA9.** `clean verify`, `lint` y `build` en verde; login y «Nuevo usuario» vistos a 360 px con emulación y en escritorio.
 - **CA10.** En la vista previa del PR, `curl -sI` muestra las cabeceras de 4.5. Tras la release, en Heroku: HSTS y `nosniff`, CS-08 con `curl`, y el preflight de CS-04 desde producción y desde una vista previa.
 - **CA11.** `EXPLICACION_SISTEMA.md` cuenta I1 en 900 palabras o menos; `API.md`, `DEPLOYMENT.md` y `.env.example` al día.

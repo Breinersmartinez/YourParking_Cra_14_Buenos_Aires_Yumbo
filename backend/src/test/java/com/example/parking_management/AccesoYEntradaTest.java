@@ -117,7 +117,7 @@ class AccesoYEntradaTest {
 
         long antes = userRepository.count();
         String registro = "{\"idCard\":880001,\"identificationType\":\"CC\",\"firstName\":\"" + INYECCION.replace("'", "\\u0027")
-                + "\",\"lastName\":\"Ficticia\",\"email\":\"inyeccion@ejemplo.test\",\"password\":\"clave-larga-1\"}";
+                + "\",\"lastName\":\"Ficticia\",\"email\":\"inyeccion@ejemplo.test\",\"password\":\"clave-larga-1\",\"role\":\"OPERATOR\"}";
         mvc.perform(post("/api/auth/register").header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON).content(registro))
                 .andExpect(status().isOk());
@@ -145,7 +145,7 @@ class AccesoYEntradaTest {
         mvc.perform(post("/api/auth/register").header("Authorization", usuarios.token(admin))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"idCard\":880003,\"identificationType\":\"CC\",\"firstName\":\"Ana\","
-                                + "\"lastName\":\"Ficticia\",\"email\":\"" + admin.getEmail() + "\",\"password\":\"clave-larga-1\"}"))
+                                + "\"lastName\":\"Ficticia\",\"email\":\"" + admin.getEmail() + "\",\"password\":\"clave-larga-1\",\"role\":\"OPERATOR\"}"))
                 .andExpect(status().isConflict());
     }
 }

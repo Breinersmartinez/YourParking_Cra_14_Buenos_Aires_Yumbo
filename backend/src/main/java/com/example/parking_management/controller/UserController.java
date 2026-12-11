@@ -5,6 +5,9 @@ import com.example.parking_management.dto.userDTO.UserResponse;
 
 
 import com.example.parking_management.model.user.enums.Role;
+import com.example.parking_management.permiso.Accion;
+import com.example.parking_management.permiso.Modulo;
+import com.example.parking_management.permiso.Permisos;
 import com.example.parking_management.service.UserService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
@@ -20,14 +23,15 @@ import java.util.List;
 public class UserController {
 
     private final UserService userService;
+    private final Permisos permisos;
 
-    public UserController(UserService userService) {
+    public UserController(UserService userService, Permisos permisos) {
         this.userService = userService;
+        this.permisos = permisos;
     }
 
-    // Obtener todos los usuarios (solo admin)
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'USUARIOS', 'VER')")
     public ResponseEntity<List<UserResponse>> getAllUsers() {
         try {
             List<UserResponse> users = userService.getAllUsers();
@@ -37,11 +41,8 @@ public class UserController {
         }
     }
 
-    // Obtener usuario por ID (admin o el mismo usuario)
-    //     Tanto los usuarios como los administradores pueden realizar peticiones
-//     Los usuarios y administradores deben utilizar su respectivo tockend para poder realizar las peticiones
-
     @GetMapping("/{idCard}")
+    @PreAuthorize("@permisos.puede(authentication, 'USUARIOS', 'VER')")
     public ResponseEntity<UserResponse> getUserById(@PathVariable Integer idCard) {
         try {
             UserResponse user = userService.getUserById(idCard);
@@ -51,7 +52,7 @@ public class UserController {
         }
     }
 
-    // Obtener perfil del usuario autenticado
+    // D48(1): cada usuario, también el OPERATOR, ve su propio perfil sin permiso del módulo usuarios.
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser(Authentication authentication) {
         try {
@@ -63,9 +64,8 @@ public class UserController {
         }
     }
 
-    // Obtener usuarios activos (solo admin)
     @GetMapping("/active")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'USUARIOS', 'VER')")
     public ResponseEntity<List<UserResponse>> getActiveUsers() {
         try {
             List<UserResponse> users = userService.getActiveUsers();
@@ -75,9 +75,8 @@ public class UserController {
         }
     }
 
-    // Obtener usuarios por rol (solo admin)
     @GetMapping("/role/{role}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'USUARIOS', 'VER')")
     public ResponseEntity<List<UserResponse>> getUsersByRole(@PathVariable Role role) {
         try {
             List<UserResponse> users = userService.getUsersByRole(role);
@@ -87,18 +86,16 @@ public class UserController {
         }
     }
 
-    // Actualizar usuario (admin o el mismo usuario)
+    // D48(1): sin permiso de actualizar usuarios, solo se edita el propio perfil y sin tocar rol ni estado.
     @PutMapping("/{idCard}")
-    @PreAuthorize("hasRole('ADMIN') or #idCard == authentication.principal.idCard")
+    @PreAuthorize("@permisos.puede(authentication, 'USUARIOS', 'ACTUALIZAR') or #idCard == authentication.principal.idCard")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Integer idCard,
             @Valid @RequestBody UpdateUserRequest request,
             Authentication authentication
     ) {
         try {
-            // Si no es admin, no puede cambiar el rol ni el estado activo
-            if (!authentication.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"))) {
+            if (!permisos.puede(authentication, Modulo.USUARIOS, Accion.ACTUALIZAR)) {
                 request.setRole(null);
                 request.setActive(null);
             }
@@ -110,9 +107,8 @@ public class UserController {
         }
     }
 
-    // Desactivar usuario (eliminación lógica - solo admin)
     @PatchMapping("/{idCard}/deactivate")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'USUARIOS', 'ELIMINAR')")
     public ResponseEntity<UserResponse> deactivateUser(@PathVariable Integer idCard) {
         try {
             UserResponse user = userService.deactivateUser(idCard);
@@ -122,9 +118,8 @@ public class UserController {
         }
     }
 
-    // Activar usuario (solo admin)
     @PatchMapping("/{idCard}/activate")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'USUARIOS', 'ACTUALIZAR')")
     public ResponseEntity<UserResponse> activateUser(@PathVariable Integer idCard) {
         try {
             UserResponse user = userService.activateUser(idCard);

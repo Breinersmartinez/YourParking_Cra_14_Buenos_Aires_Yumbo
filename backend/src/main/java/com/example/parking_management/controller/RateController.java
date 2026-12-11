@@ -24,13 +24,13 @@ public class RateController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'SUPERVISOR')")
+    @PreAuthorize("@permisos.puede(authentication, 'TARIFAS', 'VER')")
     public ResponseEntity<List<RateResponse>> getAllRates() {
         return ResponseEntity.ok(rateService.getAllRates());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'SUPERVISOR')")
+    @PreAuthorize("@permisos.puede(authentication, 'TARIFAS', 'VER')")
     public ResponseEntity<RateResponse> getRateById(@PathVariable Long id) {
         try {
             return ResponseEntity.ok(rateService.getRateById(id));
@@ -40,7 +40,7 @@ public class RateController {
     }
 
     @GetMapping("/calculate")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'SUPERVISOR')")
+    @PreAuthorize("@permisos.puede(authentication, 'TARIFAS', 'VER')")
     public ResponseEntity<BigDecimal> calculateCost(
             @RequestParam String tipoVehiculo,
             @RequestParam LocalDateTime entry,
@@ -53,7 +53,7 @@ public class RateController {
     }
 
     @PostMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'TARIFAS', 'CREAR')")
     public ResponseEntity<RateResponse> createRate(@Valid @RequestBody RateRequest request) {
         try {
             return ResponseEntity.ok(rateService.createRate(request));
@@ -63,7 +63,7 @@ public class RateController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'TARIFAS', 'ACTUALIZAR')")
     public ResponseEntity<RateResponse> updateRate(@PathVariable Long id, @Valid @RequestBody RateRequest request) {
         try {
             return ResponseEntity.ok(rateService.updateRate(id, request));

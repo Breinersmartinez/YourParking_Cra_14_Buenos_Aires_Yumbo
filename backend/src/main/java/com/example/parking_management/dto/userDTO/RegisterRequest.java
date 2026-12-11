@@ -50,5 +50,6 @@ public class RegisterRequest {
     @Size(max = 255)
     private String direction;
 
-    private Role role; // ADMIN o USER
+    @NotNull
+    private Role role;
 }

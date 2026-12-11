@@ -24,9 +24,8 @@ public class VehicleController {
     }
 
 
-    //LISTAR LOS VEHICULOS
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'VER')")
     public ResponseEntity<List<VehicleResponse>> getAllVehicles() {
         try {
             List<VehicleResponse> Vehilces = vehicleService.getAllVehicles();
@@ -38,14 +37,15 @@ public class VehicleController {
 
     // Devuelve el DTO y no la entidad: la entidad arrastra al propietario con el hash de su clave (RNF-06).
     @GetMapping("/{plate}")
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'VER')")
     public ResponseEntity<VehicleResponse> getById(@PathVariable("plate") String plate) {
         return vehicleService.getVehicle(plate)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }
 
-    // TRAER VEHICULOS POR PROPIETARIO
     @GetMapping("/owner/{idCard}")
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'VER')")
     public ResponseEntity<List<VehicleResponse>> getByOwner(@PathVariable("idCard") Integer idCard) {
         try {
             return ResponseEntity.ok(vehicleService.getVehiclesByOwner(idCard));
@@ -55,6 +55,7 @@ public class VehicleController {
     }
 
     @PostMapping
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'CREAR')")
     public ResponseEntity<VehicleResponse> getAll(@Valid @RequestBody VehicleRequest request) {
 
 
@@ -67,8 +68,8 @@ public class VehicleController {
 
     }
 
-    // Actualizar vehículo por placa
     @PutMapping("/{plate}")
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'ACTUALIZAR')")
     public ResponseEntity<VehicleResponse> update(@PathVariable("plate") String plate,
                                                   @Valid @RequestBody VehicleRequest request) {
         try {

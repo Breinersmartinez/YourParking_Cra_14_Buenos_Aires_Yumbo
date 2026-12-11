@@ -1773,3 +1773,15 @@ Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17
   - `JwtService` queda con lo que se usa: firmar, leer el sujeto y validar. El vencimiento lo revisa el parser, y `isTokenValid` mira además si el usuario está activo (RF-32).
   - Las pruebas crean usuarios ficticios con identificación y correo únicos (`UsuariosDePrueba`), sin borrar filas, porque la base H2 se comparte.
 - Las `RuntimeException` de los servicios que este paso no toca (`RateService`, `UserService`, `SubscriptionService` y `VehicleService`, salvo `getVehicle`) siguen igual: se limpian cuando un paso o un incremento toque cada archivo.
+
+**Paso 3 (2026-12-11, sobre `fdf146c`).** Roles y punto de verificación. 24 pruebas en verde, 0 `[WARNING]`, jar de 65.348.681 bytes; `lint` y `build` sin cambios.
+- Hallazgo: Spring valida el cuerpo (`@Valid`) antes de evaluar `@PreAuthorize`. Con `register` en `permitAll`, una petición sin token y con el cuerpo vacío daba 400 y no 401. `SecurityConfig` pide sesión para `register` antes del `permitAll` de `/api/auth/**`. El permiso lo sigue revisando el punto de verificación.
+- Incoherencia corregida en la spec (v0.3): CA8 buscaba `SUPERVISOR|VIGILANTE` en todo `backend/src/main`, y `V1:15` los conserva a propósito (D48(4)) y no se puede editar. Pasa a buscar en `backend/src/main/java`.
+- Decidido por la IA sin preguntar:
+  - Desactivar un usuario es `usuarios:ELIMINAR` («anular o desactivar», AGENTS.md) y activarlo es `usuarios:ACTUALIZAR`.
+  - `GET /api/vehicles` pasa de solo `ADMIN` a `motos:VER`: el `OPERATOR` ya veía una moto por placa y las motos de un propietario, y D48(1) le da `VER`.
+  - `GET /api/users/{idCard}`, que no tenía regla, pide `usuarios:VER`; el `OPERATOR` ve su perfil con `/me`.
+  - El punto de verificación lee el rol de las autoridades (`ROLE_ADMIN`, `ROLE_OPERATOR`) y no de la entidad, para que la matriz de I9 pueda reemplazar la tabla sin cambiar la firma.
+  - Sale la regla `/api/admin/**` de `SecurityConfig`: no hay rutas con ese prefijo. También sale `/api/auth/**` repetido en el bloque de Swagger.
+  - Un `register` con un rol que ya no existe (`USER`) da 400, porque Jackson no lo convierte.
+- Lo que este paso no cambia: el frontend sigue nombrando los cinco roles hasta el paso 6, y `register` sigue devolviendo un token del usuario nuevo, que «Nuevo usuario» no usa.

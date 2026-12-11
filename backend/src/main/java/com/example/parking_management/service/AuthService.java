@@ -7,7 +7,6 @@ import com.example.parking_management.dto.userDTO.RegisterRequest;
 import com.example.parking_management.exception.ConflictoException;
 import com.example.parking_management.jwt.JwtService;
 import com.example.parking_management.model.user.User;
-import com.example.parking_management.model.user.enums.Role;
 import com.example.parking_management.repository.UserRepository;
 
 import org.springframework.security.authentication.AuthenticationManager;
@@ -49,7 +48,7 @@ public class AuthService {
         user.setPassword(passwordEncoder.encode(request.getPassword()));
         user.setPhoneNumber(request.getPhoneNumber());
         user.setDirection(request.getDirection());
-        user.setRole(Role.USER);
+        user.setRole(request.getRole());
         user.setRegistrationDate(LocalDateTime.now());
         user.setActive(true);
 

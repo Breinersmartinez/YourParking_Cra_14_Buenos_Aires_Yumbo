@@ -40,11 +40,11 @@ public class SecurityConfig {
                 // Si el token pasara a una cookie, se activa CSRF antes de ese cambio.
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        // D44(7): solo el ADMIN crea usuarios. Va antes de los dos permitAll de /api/auth/**
-                        // porque gana la primera regla que coincide; I1 la cambia por el permiso del módulo usuarios.
-                        .requestMatchers("/api/auth/register").hasRole("ADMIN")
-                        .requestMatchers("/api/auth/**").permitAll() // Endpoints públicos
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN") // Solo admin
+                        // Registrar pide sesión aquí, antes de validar el cuerpo, para que sin token responda 401;
+                        // el permiso del módulo usuarios lo revisa AuthController (D44(7)). Va antes del permitAll
+                        // de /api/auth/** porque gana la primera regla que coincide.
+                        .requestMatchers("/api/auth/register").authenticated()
+                        .requestMatchers("/api/auth/**").permitAll()
 
                         // AUTORIZACION PARA LA DOCUMENTACION CON SWAGGER
                         .requestMatchers(
@@ -52,8 +52,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html",
                                 "/swagger-ui/**",
                                 "/swagger-resources/**",
-                                "/webjars/**",
-                                "/api/auth/**" //  endpoints públicos de autenticación
+                                "/webjars/**"
                         ).permitAll()
 
                         // health es público: lo revisan el compose, run.sh y el despliegue (D45(3)).

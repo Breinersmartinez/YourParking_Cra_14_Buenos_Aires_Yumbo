@@ -23,13 +23,13 @@ public class SubscriptionController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'SUPERVISOR')")
+    @PreAuthorize("@permisos.puede(authentication, 'PLANES', 'VER')")
     public ResponseEntity<List<SubscriptionResponse>> getAllSubscriptions() {
         return ResponseEntity.ok(subscriptionService.getAllSubscriptions());
     }
 
     @GetMapping("/{id}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'SUPERVISOR', 'USER')")
+    @PreAuthorize("@permisos.puede(authentication, 'PLANES', 'VER')")
     public ResponseEntity<SubscriptionResponse> getSubscriptionById(@PathVariable Long id) {
         try {
             return ResponseEntity.ok(subscriptionService.getSubscriptionById(id));
@@ -39,13 +39,13 @@ public class SubscriptionController {
     }
 
     @GetMapping("/user/{idCard}")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR', 'SUPERVISOR', 'USER')")
+    @PreAuthorize("@permisos.puede(authentication, 'PLANES', 'VER')")
     public ResponseEntity<List<SubscriptionResponse>> getSubscriptionsByUser(@PathVariable Integer idCard) {
         return ResponseEntity.ok(subscriptionService.getSubscriptionsByUser(idCard));
     }
 
     @PostMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
+    @PreAuthorize("@permisos.puede(authentication, 'PLANES', 'CREAR')")
     public ResponseEntity<SubscriptionResponse> createSubscription(@Valid @RequestBody SubscriptionRequest request) {
         try {
             return ResponseEntity.ok(subscriptionService.createSubscription(request));
@@ -55,7 +55,7 @@ public class SubscriptionController {
     }
 
     @PatchMapping("/{id}/state")
-    @PreAuthorize("hasAnyRole('ADMIN', 'OPERATOR')")
+    @PreAuthorize("@permisos.puede(authentication, 'PLANES', 'ACTUALIZAR')")
     public ResponseEntity<SubscriptionResponse> updateState(@PathVariable Long id, @RequestParam SubscriptionState estado) {
         try {
             return ResponseEntity.ok(subscriptionService.updateState(id, estado));
