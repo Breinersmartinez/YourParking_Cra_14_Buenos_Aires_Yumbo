@@ -6,6 +6,7 @@ import com.example.parking_management.dto.userDTO.UserResponse;
 
 import com.example.parking_management.model.user.enums.Role;
 import com.example.parking_management.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -91,7 +92,7 @@ public class UserController {
     @PreAuthorize("hasRole('ADMIN') or #idCard == authentication.principal.idCard")
     public ResponseEntity<UserResponse> updateUser(
             @PathVariable Integer idCard,
-            @RequestBody UpdateUserRequest request,
+            @Valid @RequestBody UpdateUserRequest request,
             Authentication authentication
     ) {
         try {

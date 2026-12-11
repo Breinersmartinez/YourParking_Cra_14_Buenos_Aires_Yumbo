@@ -1,0 +1,151 @@
+package com.example.parking_management;
+
+import com.example.parking_management.model.user.User;
+import com.example.parking_management.model.user.enums.Role;
+import com.example.parking_management.repository.UserRepository;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+// Login, token y validación de entrada de I1 (spec 01-acceso-seguridad, 4.1 y 4.6; RF-32, RNF-11, RNF-16).
+@SpringBootTest
+@AutoConfigureMockMvc
+@Import(UsuariosDePrueba.class)
+class AccesoYEntradaTest {
+
+    private static final String INYECCION = "' OR '1'='1' --";
+
+    @Autowired MockMvc mvc;
+    @Autowired UsuariosDePrueba usuarios;
+    @Autowired UserRepository userRepository;
+
+    private String login(String email, String clave) {
+        return "{\"email\":\"" + email + "\",\"password\":\"" + clave + "\"}";
+    }
+
+    @Test
+    void sinTokenCadaControladorResponde401() throws Exception {
+        mvc.perform(get("/api/rates")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/subscriptions")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/vehicles/ABC123")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void loginCorrectoEntregaToken() throws Exception {
+        User admin = usuarios.crear(Role.ADMIN, true);
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(login(admin.getEmail(), UsuariosDePrueba.CLAVE)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.token").isNotEmpty());
+    }
+
+    // RNF-11: clave incorrecta, usuario desactivado y token vencido.
+    @Test
+    void claveIncorrectaResponde401() throws Exception {
+        User admin = usuarios.crear(Role.ADMIN, true);
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(login(admin.getEmail(), "otra-clave-123")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Credenciales inválidas"));
+    }
+
+    @Test
+    void usuarioDesactivadoNoEntraNiConTokenVigente() throws Exception {
+        User inactivo = usuarios.crear(Role.ADMIN, false);
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(login(inactivo.getEmail(), UsuariosDePrueba.CLAVE)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value("Credenciales inválidas"));
+        mvc.perform(get("/api/users/me").header("Authorization", usuarios.token(inactivo)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void tokenVencidoResponde401() throws Exception {
+        User admin = usuarios.crear(Role.ADMIN, true);
+        mvc.perform(get("/api/users/me").header("Authorization", usuarios.tokenVencido(admin)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/users/me").header("Authorization", usuarios.token(admin)))
+                .andExpect(status().isOk());
+    }
+
+    // Hallazgo de BSM-06: un token viejo en el navegador no debe impedir volver a entrar.
+    @Test
+    void tokenDeOtraLlaveNoEstorbaElLogin() throws Exception {
+        User admin = usuarios.crear(Role.ADMIN, true);
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", usuarios.tokenDeOtraLlave(admin))
+                        .content(login(admin.getEmail(), UsuariosDePrueba.CLAVE)))
+                .andExpect(status().isOk());
+    }
+
+    // CS-05: la app no autentica por cookie. El origen es el del frontend, que es otro que el de la API y está
+    // permitido; un origen fuera de la lista lo corta antes el CORS con 403 (CS-04).
+    @Test
+    void cookieSinAuthorizationResponde401() throws Exception {
+        mvc.perform(post("/api/rates").contentType(MediaType.APPLICATION_JSON)
+                        .header("Cookie", "JSESSIONID=ABCDEF0123456789")
+                        .header("Origin", "http://localhost:4200")
+                        .content("{\"tipoVehiculo\":\"MOTO\"}"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    // CS-06: el texto de inyección no abre sesión, no trae filas de más y se guarda tal cual.
+    @Test
+    void inyeccionSqlNoTieneEfecto() throws Exception {
+        mvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(login(INYECCION, INYECCION)))
+                .andExpect(status().isUnauthorized());
+
+        User admin = usuarios.crear(Role.ADMIN, true);
+        String token = usuarios.token(admin);
+        mvc.perform(get("/api/vehicles/{plate}", INYECCION).header("Authorization", token))
+                .andExpect(status().isNotFound());
+
+        long antes = userRepository.count();
+        String registro = "{\"idCard\":880001,\"identificationType\":\"CC\",\"firstName\":\"" + INYECCION.replace("'", "\\u0027")
+                + "\",\"lastName\":\"Ficticia\",\"email\":\"inyeccion@ejemplo.test\",\"password\":\"clave-larga-1\"}";
+        mvc.perform(post("/api/auth/register").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(registro))
+                .andExpect(status().isOk());
+        assertThat(userRepository.count()).isEqualTo(antes + 1);
+        assertThat(userRepository.findByEmail("inyeccion@ejemplo.test").orElseThrow().getFirstName()).isEqualTo(INYECCION);
+    }
+
+    // RNF-16: el DTO se valida y el error dice qué campo falló, sin traza.
+    @Test
+    void datosInvalidosResponden400ConElCampo() throws Exception {
+        User admin = usuarios.crear(Role.ADMIN, true);
+        mvc.perform(post("/api/auth/register").header("Authorization", usuarios.token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCard\":880002,\"identificationType\":\"CC\",\"firstName\":\"Ana\","
+                                + "\"lastName\":\"Ficticia\",\"email\":\"no-es-correo\",\"password\":\"corta\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.email").exists())
+                .andExpect(jsonPath("$.campos.password").exists())
+                .andExpect(jsonPath("$.trace").doesNotExist());
+    }
+
+    @Test
+    void correoRepetidoResponde409() throws Exception {
+        User admin = usuarios.crear(Role.ADMIN, true);
+        mvc.perform(post("/api/auth/register").header("Authorization", usuarios.token(admin))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idCard\":880003,\"identificationType\":\"CC\",\"firstName\":\"Ana\","
+                                + "\"lastName\":\"Ficticia\",\"email\":\"" + admin.getEmail() + "\",\"password\":\"clave-larga-1\"}"))
+                .andExpect(status().isConflict());
+    }
+}

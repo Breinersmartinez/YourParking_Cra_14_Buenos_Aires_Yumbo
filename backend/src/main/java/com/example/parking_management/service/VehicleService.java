@@ -38,8 +38,8 @@ public class VehicleService {
                 .collect(Collectors.toList());
     }
 
-    public Optional<Vehicle> getVehicle(String plate) {
-        return vehicleRepository.findByPlate(plate);
+    public Optional<VehicleResponse> getVehicle(String plate) {
+        return vehicleRepository.findByPlate(plate).map(this::convertToResponse);
     }
 
     @Transactional

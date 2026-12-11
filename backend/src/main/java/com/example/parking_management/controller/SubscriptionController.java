@@ -4,6 +4,7 @@ import com.example.parking_management.dto.subscriptionDTO.SubscriptionRequest;
 import com.example.parking_management.dto.subscriptionDTO.SubscriptionResponse;
 import com.example.parking_management.model.subscription.enums.SubscriptionState;
 import com.example.parking_management.service.SubscriptionService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -45,7 +46,7 @@ public class SubscriptionController {
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'USER')")
-    public ResponseEntity<SubscriptionResponse> createSubscription(@RequestBody SubscriptionRequest request) {
+    public ResponseEntity<SubscriptionResponse> createSubscription(@Valid @RequestBody SubscriptionRequest request) {
         try {
             return ResponseEntity.ok(subscriptionService.createSubscription(request));
         } catch (RuntimeException e) {

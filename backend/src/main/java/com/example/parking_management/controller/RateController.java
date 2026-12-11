@@ -3,6 +3,7 @@ package com.example.parking_management.controller;
 import com.example.parking_management.dto.rateDTO.RateRequest;
 import com.example.parking_management.dto.rateDTO.RateResponse;
 import com.example.parking_management.service.RateService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -53,7 +54,7 @@ public class RateController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<RateResponse> createRate(@RequestBody RateRequest request) {
+    public ResponseEntity<RateResponse> createRate(@Valid @RequestBody RateRequest request) {
         try {
             return ResponseEntity.ok(rateService.createRate(request));
         } catch (RuntimeException e) {
@@ -63,7 +64,7 @@ public class RateController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<RateResponse> updateRate(@PathVariable Long id, @RequestBody RateRequest request) {
+    public ResponseEntity<RateResponse> updateRate(@PathVariable Long id, @Valid @RequestBody RateRequest request) {
         try {
             return ResponseEntity.ok(rateService.updateRate(id, request));
         } catch (RuntimeException e) {
