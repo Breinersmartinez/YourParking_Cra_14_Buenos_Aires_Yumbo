@@ -1517,3 +1517,38 @@ Reservas, y qué se hizo con cada una:
 - Los 12 avisos de `lint` son piezas sin uso de antes de la poda. Se quedan por decisión del dueño (BSM-04, respuesta 2a).
 
 `PLAN_DESARROLLO.md` v0.26 marca I0 como terminado y pone el CI como el paso siguiente.
+
+### BSM-15 · CI en verde (2026-12-10)
+
+Atiende la reserva de CI del cierre de I0 (BSM-14) y el paso 3 de la sección 7 del plan de desarrollo. El plan es `specs/00-ci-en-verde-plan.md`. Los cuatro workflows fallaban desde BSM-07: CodeQL, Trivy y la revisión de dependencias por la configuración del repositorio, Imágenes Docker por el nombre de la imagen y el etiquetado por el formato de `labeler.yml`. El dueño decidió arreglar el etiquetado y apagar los demás. Apagar es borrar el archivo, que queda en el historial de git.
+
+**Lo que se hizo**
+- Etiquetado automático (`pr-hygiene.yml`): se arregla. `labeler.yml` pasa al formato de `actions/labeler` v5, donde cada etiqueta lleva `changed-files`, con las mismas rutas. El dueño creó con `gh label create` las seis etiquetas que usa: `backend`, `frontend`, `docs`, `ci`, `docker` y `database`.
+- Se borran `codeql.yml`, `security.yml` y `docker-image.yml` (293 líneas). `DEPLOYMENT.md`, `README.md` y `SECURITY.md` dejan de presentarlos, y `PLAN_DESARROLLO.md` v0.27 deja el paso 3 en curso.
+- Verificación sobre esta rama, en local, porque `ci.yml` filtra por rutas y no corre con este cambio. Las cifras son las de BSM-14:
+  - `./mvnw -B clean verify` da BUILD SUCCESS, con 1 prueba, 0 fallos y 0 `[WARNING]`, y un jar de 65.792.255 bytes.
+  - `npm run lint` da 0 errores y 12 avisos.
+  - `npm run build` da 392,82 kB, sin aviso de presupuesto.
+
+**Motivos de lo que se apaga** (decisión del dueño, 2026-12-10)
+- CodeQL (`codeql.yml`): necesita code scanning, y GitHub no lo da en un repositorio privado sin pagar GitHub Code Security («Code scanning is not enabled for this repository»). Hacer público el repositorio sería otra decisión, que no se toma aquí.
+- Revisión de dependencias (`security.yml`): por el mismo motivo, «Dependency review is not supported on this repository». Solo corría en PR a `main`.
+- Trivy del repositorio (`security.yml`): el escaneo sí corría, pero fallaba la subida de sus resultados a code scanning. Ningún requisito pide escanear vulnerabilidades (RNF-26). Si se quiere después, entra primero como requisito.
+- Imágenes Docker (`docker-image.yml`): construía y publicaba en GHCR imágenes que nadie usa, porque Heroku compila `backend/` (`deploy-heroku.yml`) y Vercel compila el frontend. Fallaba porque Trivy no podía leer el nombre de la imagen, que lleva mayúsculas, y detrás venían la subida a code scanning y la firma con cosign. Sin uso no se mantiene (RNF-26). Con él se va el escaneo Trivy de las imágenes.
+
+**Decidido por la IA sin preguntar**
+- El plan va en `docs/specs/00-ci-en-verde-plan.md`, junto a los de BSM-06 y BSM-07.
+- Esta entrada va bajo I0, porque atiende una reserva de su cierre. I1 todavía no tiene spec.
+- `SECURITY.md` también se corrige, porque decía que el código se analiza con CodeQL. Apareció al buscar referencias a los workflows borrados.
+- El comentario de `backend/pom.xml` que nombra a Trivy se queda. Explica de dónde salen las versiones sobrescritas, y eso sigue siendo cierto aunque Trivy ya no corra.
+- En `DEPLOYMENT.md`, además de quitar los tres workflows:
+  - la tabla suma `harness-guard.yml` y `qodana_code_quality.yml`, que faltaban;
+  - deja de decir «puertas obligatorias»;
+  - la nota de protección de ramas dice que GitHub no la permite en este plan.
+- Los Dockerfiles se quedan, porque `docker-compose.yml` construye con ellos el backend y el frontend.
+- Antes de escribir `labeler.yml`, se simularon sus etiquetas con las rutas de los PR #79, #82 y #103 a #105, usando el `minimatch` de `frontend/node_modules`, que no es el de la acción.
+
+**Hallazgos que no se tocan**
+- Con el repositorio privado y el plan gratis, la API de protección de ramas y la de rulesets responden 403. Afecta la propuesta pendiente de la sección 2 del plan de desarrollo (`pr-hygiene` y `harness-guard` requeridos).
+- `dependabot.yml` pide la etiqueta `dependencies`, que no existe. No se creó porque `labeler.yml` no la usa.
+- Hasta la próxima release, los lunes siguen corriendo CodeQL y Security con los archivos de `main`, y salen en rojo.

@@ -1,24 +1,34 @@
-# Etiquetas automáticas por rutas modificadas (actions/labeler v5).
-# Crea previamente las labels en el repositorio (Settings > Labels).
+# Etiquetas por rutas modificadas, con el formato de actions/labeler v5: cada etiqueta
+# lleva `changed-files`, porque la lista plana de rutas de la v4 hace fallar el workflow.
+# Una etiqueta nueva se crea antes en el repositorio con `gh label create`.
 
 backend:
-  - backend/**
+  - changed-files:
+      - any-glob-to-any-file: backend/**
 
 frontend:
-  - frontend/**
+  - changed-files:
+      - any-glob-to-any-file: frontend/**
 
 docs:
-  - docs/**/*
-  - "**/*.md"
+  - changed-files:
+      - any-glob-to-any-file:
+          - docs/**/*
+          - "**/*.md"
 
 ci:
-  - .github/workflows/*
-  - .github/dependabot.yml
+  - changed-files:
+      - any-glob-to-any-file:
+          - .github/workflows/*
+          - .github/dependabot.yml
 
 docker:
-  - "**/Dockerfile*"
-  - "**/.dockerignore"
-  - "docker-compose*.yml"
+  - changed-files:
+      - any-glob-to-any-file:
+          - "**/Dockerfile*"
+          - "**/.dockerignore"
+          - "docker-compose*.yml"
 
 database:
-  - db/**
+  - changed-files:
+      - any-glob-to-any-file: db/**
