@@ -1,6 +1,6 @@
 # Plan del CI en verde
 
-**Estado:** v0.2 · 2026-12-10 · ramas `ci/BSM_15_CI_EN_VERDE` (pasos 1 a 4, PR #106) , `docs/BSM_15_VERIFICACION_CI` (pasos 5 y 6, PR #107), `release` (paso 7, PR #108) y `docs/BSM_15_RELEASE_CI` (paso 8) · pasos 1 a 7 hechos; falta validar el paso 8. La v0.2 rehace el plan desde el paso 6, después de la validación 1 («no sirve»), con el criterio que cambió el dueño
+**Estado:** v0.2 · 2026-12-10 · ramas `ci/BSM_15_CI_EN_VERDE` (pasos 1 a 4, PR #106), `docs/BSM_15_VERIFICACION_CI` (pasos 5 y 6, PR #107), `release` (paso 7, PR #108), `docs/BSM_15_RELEASE_CI` (paso 8, PR #109) y `docs/BSM_15_VALIDACION_CI` (registro de la validación 2) · los ocho pasos hechos; la validación 2 dio «sirve». La v0.2 rehace el plan desde el paso 6, después de la validación 1 («no sirve»), con el criterio que cambió el dueño
 **Depende de:** [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (sección 7, paso 3), `docs/decisiones.md` (BSM-07, hallazgos del paso 5; BSM-14, reservas del cierre) y [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) (RNF-09 y RNF-26).
 
 Encargo: que dejen de fallar los cuatro workflows que fallan desde BSM-07 (CodeQL y Trivy, revisión de dependencias, etiquetado automático y CD — Imágenes Docker). Cada uno queda en verde o se apaga con su motivo escrito en `docs/decisiones.md`. Criterio de aceptación, como lo cambió el dueño después de la validación 1: en el push a `develop` después de fusionar el arreglo, y en el primer PR a `develop` después de la release que lleva el arreglo a `main`, ninguno de los cuatro sale en rojo, y cada uno que se apague tiene su motivo. El criterio de la v0.1 decía «en el siguiente PR a `develop`», y ese PR no podía salir en verde (segundo supuesto).
@@ -119,12 +119,19 @@ Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `gi
   > - Dependabot rebasó sus PR, y en ellos el etiquetado salió en verde por primera vez. El #53, que toca cuatro workflows, recibió `ci`.
   > - Esos PR fallan en el título semántico («Unknown scope "deps"»), un problema anterior que no es de los cuatro.
   > - Dependabot cerró solo los PR #59, #57 y #48, de acciones que solo usaba `docker-image.yml`.
-- [ ] 8. Abrir el primer PR a `develop` después de la release y validarlo contra el criterio, en una sesión nueva, con `valida-resultado`.
+- [x] 8. Abrir el primer PR a `develop` después de la release y validarlo contra el criterio, en una sesión nueva, con `valida-resultado`.
   Comprobación:
   - El etiquetado sale en verde y pone las etiquetas que corresponden a las rutas del PR.
   - Ninguno de los cuatro sale en rojo en ese PR ni en el push del paso 5.
   - Cada uno de los apagados tiene su motivo.
-  > Este PR es el de la rama `docs/BSM_15_RELEASE_CI`, que lleva las notas del paso 7. Con el `labeler.yml` de `main`, la simulación le da `docs`. Falta la validación, en una sesión nueva.
+  > Este PR es el de la rama `docs/BSM_15_RELEASE_CI`, que lleva las notas del paso 7. Con el `labeler.yml` de `main`, la simulación le da `docs`.
+  >
+  > PR #109 (`851eeda`). «PR — Higiene» (48698667771) y Qodana (48698667991) salen en verde:
+  > - El etiquetado no da errores en el registro, y `github-actions[bot]` puso `docs`, la única etiqueta que corresponde.
+  > - El título corrió con los alcances del `main` nuevo (con `skills` y sin `metrics`).
+  > - No hay corridas de CodeQL, Security ni Imágenes Docker.
+  >
+  > La validación 2 (2026-12-10, sesión nueva, `valida-resultado`) dio **«sirve»**: las nueve condiciones del criterio se cumplen (`decisiones.md`, BSM-15). El primer lunes sin los tres workflows en `main` es el 2026-12-14, y se mira ese día en Actions.
 
 ## Dónde se puede caer
 

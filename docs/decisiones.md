@@ -1589,3 +1589,21 @@ Atiende la reserva de CI del cierre de I0 (BSM-14) y el paso 3 de la sección 7 
   - `gh pr edit` falla con «Projects (classic) is being deprecated», así que el cuerpo del PR #107, que el dueño había intentado cambiar, se cambió con `gh api -X PATCH …/pulls/107 -F body=@archivo`.
   - El `git pull --ff-only` de `develop`, que el dueño ya había pedido, lo hizo la sesión: había corrido 41 s antes de la fusión del #107, y el script arma la release con el `develop` local.
 - Falta el primer PR a `develop` después de la release (paso 8), que es el que lleva esta nota. Lo valida una sesión nueva con `valida-resultado`.
+
+**Validación 2** (2026-12-10, con `valida-resultado`, en una sesión nueva, sobre el PR #109 en `851eeda`): **sirve**. Las nueve condiciones del criterio de la v0.2 se cumplen, una por cada workflow en cada momento más la de los motivos:
+- En el push de `fbe3f6b` a `develop` solo corrió Qodana (48689534403), en verde.
+- En el PR #109, «PR — Higiene» (48698667771) y Qodana salieron en verde. El etiquetado puso `docs`, la única etiqueta que corresponde, porque el PR solo cambia tres `.md` de `docs/`.
+- CodeQL, la revisión de dependencias e Imágenes Docker no tienen corridas en ninguno de los dos momentos, y sus archivos no están ni en `develop` ni en `main`.
+- Los cuatro motivos están en «Motivos de lo que se apaga».
+
+Decidido por la sesión que validó: el #109 cuenta como «el primer PR a `develop` después de la release», porque es el único creado después de las 02:04:38 UTC; los PR de Dependabot de esas horas van a `main`. Y «sin corridas» cuenta como «no sale en rojo», porque apagar es borrar el archivo.
+
+Lo que el criterio no cubrió, y queda anotado sin tocar:
+- «PR — Higiene» sigue en rojo en los PR de Dependabot a `main`, por el título («Unknown scope "deps"»), aunque su etiquetado sale en verde. En Actions se ve en rojo, y alguien puede creer que volvió a fallar el etiquetado. Puede ser el próximo encargo.
+- La revisión de dependencias solo corría en PR a `main`, así que el criterio no podía verla fallar. La respaldan que `security.yml` ya no existe y que el PR #108 no tuvo corridas de Security.
+- El encargo dice «CodeQL y Trivy», pero Trivy vivía en `security.yml` y en `docker-image.yml`, no en `codeql.yml`. Los motivos cubren los dos Trivy.
+- El `actions/labeler` fijado (v5) avisa que Node.js 20 está obsoleto, y GitHub ya lo corre en Node 24. Hoy funciona, pero puede romperse cuando GitHub retire Node 20. Dependabot propone las actualizaciones de las acciones.
+- Que terminen los rojos de los lunes se ve el 2026-12-14, el primer lunes después de la release.
+- No hay prueba directa de que el etiquetado del #109 leyera el `labeler.yml` de `main`, pero el archivo es idéntico en `main` y en `develop`, así que da lo mismo.
+
+Con esto BSM-15 queda terminado: el plan tiene los ocho pasos hechos, y `PLAN_DESARROLLO.md` v0.30 cierra el paso 3 de la sección 7.
