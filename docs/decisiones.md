@@ -1499,3 +1499,21 @@ La validación del cierre de I0, hecha en una sesión nueva el 2026-12-09, dio �
 - Los separadores de `scripts/deploy-backend-heroku.sh` y `scripts/prepare-release.sh` no se limpian aquí, sino la próxima vez que se toquen (RNF-28). BSM-07 y BSM-09 los tocaron sin limpiarlos.
 - Las 46 líneas «pendiente de confirmar» de la bitácora no se tocan: la definición de terminado pide anotar lo que la IA decidió, no confirmarlo.
 - La revisión de este cierre la hace una sesión nueva.
+
+**Validación del cierre (2026-12-10).** Una sesión nueva validó I0 sobre `develop` en `701ba90` y dio «sirve con reservas». Las cinco condiciones de «Terminado cuando» se cumplen:
+- `clean verify`, `lint` y `build` en verde, con las cifras de BSM-14;
+- ninguna referencia a módulos eliminados ni a Mercado Pago;
+- la prueba de carga del contexto pasa;
+- la landing publicada solo muestra el aviso;
+- la búsqueda de RNF-28 da dos resultados, los dos justificados: `importHelpers` es una opción de TypeScript, y el `✕` de `modal.component.ts` es de la línea base.
+
+Todo el alcance de la fila I0 está hecho. I0 queda terminado.
+
+Reservas, y qué se hizo con cada una:
+- La búsqueda de RNF-28 no decía sobre qué archivos corre. El dueño eligió `backend/` y `frontend/`: D47, análisis v0.33. Los banners de `qodana.yaml` y de `qodana_code_quality.yml` quedan fuera, y se limpian si se tocan esos archivos.
+- El CI no está todo en verde (RNF-09): Security, CodeQL e Imágenes Docker fallan en `develop`, y el etiquetado automático en cada PR. El dueño decidió cerrar I0 y hacer esto como la siguiente tarea, antes de la spec de I1 (plan, sección 7, paso 3).
+- La pregunta 2 de la prueba 4 de las skills no tuvo un «sí» claro. Ya estaba anotada como «sí, con reservas» (BSM-13).
+- `main` va una release atrás de `develop`. Se pone al día con la próxima release.
+- Los 12 avisos de `lint` son piezas sin uso de antes de la poda. Se quedan por decisión del dueño (BSM-04, respuesta 2a).
+
+`PLAN_DESARROLLO.md` v0.26 marca I0 como terminado y pone el CI como el paso siguiente.
