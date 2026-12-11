@@ -28,7 +28,8 @@ No incluyas datos reales de clientes ni credenciales.
 - La autorización se valida en el backend contra la matriz de permisos; ocultar un botón no es un
   control de acceso.
 - El backend usa contraseñas con BCrypt y JWT firmados con `TOKEN_JWT`.
-- Las dependencias se actualizan con Dependabot, y el código se analiza con Qodana en CI.
+- Dependabot propone las actualizaciones menores y de parche de las dependencias, y el código se
+  analiza con Qodana en CI. Los saltos de versión mayor se deciden aparte, porque cambian el stack.
 - Los datos de clientes son privados: usa nombres ficticios en pruebas y documentación.
 
 ## Alcance

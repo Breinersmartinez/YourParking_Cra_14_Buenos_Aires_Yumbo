@@ -104,6 +104,7 @@ Si tu cambio toca el esquema, la API o la operación, actualiza la documentació
 
 - Base: `develop`. Un objetivo por PR, completando la plantilla (`.github/PULL_REQUEST_TEMPLATE.md`).
 - Título: `tipo(alcance): resumen BSM-NN`. Lo valida `pr-hygiene`: el resumen admite solo letras sin tilde, números, espacios y guion (máximo 100 caracteres), por eso en el título va `BSM-03` con guion y no `BSM_03`. Ejemplo: `feat(backend): alta de clientes con motos BSM-03`.
+- PR de Dependabot: van a `develop` y se titulan `chore(alcance): bump <dependencia> from … to …`, sin `BSM-NN`, porque no salen de un encargo. `pr-hygiene` admite ese resumen. Dependabot no propone saltos de versión mayor, porque cambiar el stack es un encargo aparte.
 - Descripción: el contexto, el cambio, los requisitos y casos que cubre, y la evidencia de verificación (comandos y resultado).
 - Antes de pedir la fusión: CI en verde y la revisión hecha en una sesión nueva contra el criterio escrito.
 - No incluyas secretos, credenciales, archivos `.env` ni datos reales.

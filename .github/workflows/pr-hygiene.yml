@@ -49,9 +49,12 @@ jobs:
             release
             skills
           requireScope: false
-          subjectPattern: ^[A-Za-z0-9\-\s]{1,100}$
+          # La primera alternativa es el resumen de Dependabot («bump <dependencia> from …»):
+          # lleva puntos, barras y arrobas, y en un grupo pasa de 100 caracteres.
+          subjectPattern: '^(bump .+|[A-Za-z0-9\-\s]{1,100})$'
           subjectPatternError: >-
-            El "subject" del título debe ser breve (máx. 100 caracteres).
+            El resumen del título admite solo letras sin tilde, números, espacios y guion
+            (máximo 100 caracteres). El de Dependabot empieza con «bump» y no tiene esos límites.
 
   labels:
     name: Etiquetado automático
