@@ -1,16 +1,18 @@
 # Plan del CI en verde
 
-**Estado:** v0.1 · 2026-12-10 · ramas `ci/BSM_15_CI_EN_VERDE` (pasos 1 a 4, PR #106) y `docs/BSM_15_VERIFICACION_CI` (pasos 5 y 6) · pasos 1 a 5 hechos
+**Estado:** v0.2 · 2026-12-10 · ramas `ci/BSM_15_CI_EN_VERDE` (pasos 1 a 4, PR #106) y `docs/BSM_15_VERIFICACION_CI` (pasos 5 y 6, PR #107) · pasos 1 a 6 hechos. La v0.2 rehace el plan desde el paso 6, después de la validación 1 («no sirve»), con el criterio que cambió el dueño
 **Depende de:** [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (sección 7, paso 3), `docs/decisiones.md` (BSM-07, hallazgos del paso 5; BSM-14, reservas del cierre) y [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) (RNF-09 y RNF-26).
 
-Encargo: que dejen de fallar los cuatro workflows que fallan desde BSM-07 (CodeQL y Trivy, revisión de dependencias, etiquetado automático y CD — Imágenes Docker). Cada uno queda en verde o se apaga con su motivo escrito en `docs/decisiones.md`. Criterio de aceptación: en el siguiente PR a `develop` y en el push a `develop` después de fusionar, ninguno de los cuatro sale en rojo, y cada uno que se apague tiene su motivo.
+Encargo: que dejen de fallar los cuatro workflows que fallan desde BSM-07 (CodeQL y Trivy, revisión de dependencias, etiquetado automático y CD — Imágenes Docker). Cada uno queda en verde o se apaga con su motivo escrito en `docs/decisiones.md`. Criterio de aceptación, como lo cambió el dueño después de la validación 1: en el push a `develop` después de fusionar el arreglo, y en el primer PR a `develop` después de la release que lleva el arreglo a `main`, ninguno de los cuatro sale en rojo, y cada uno que se apague tiene su motivo. El criterio de la v0.1 decía «en el siguiente PR a `develop`», y ese PR no podía salir en verde (segundo supuesto).
 
 Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `git` y `gh label create`, y el dueño los corre.
 
 ## Supuestos que este plan da por ciertos
 
 - El repositorio sigue privado y sin GitHub Code Security, así que no hay code scanning ni revisión de dependencias.
-- «El siguiente PR a `develop`» es el que viene después del PR del arreglo. `pr-hygiene.yml` corre con `pull_request_target`, que toma el workflow y `labeler.yml` de `develop` y no de la rama. En el PR del arreglo el etiquetado sale en rojo con el error de siempre, y eso es lo esperado.
+- `pr-hygiene.yml` corre con `pull_request_target`, y GitHub corre ese evento en todo PR con el workflow de la rama por omisión (`main`), sea cual sea la base del PR. Es un cambio de GitHub del 2025-12-08. Como la acción de etiquetas no hace checkout, de `main` lee también `labeler.yml`. El arreglo rige desde la release que lo lleva a `main`. Hasta entonces, el etiquetado sale en rojo en todo PR, incluido el de la release.
+  - Prueba: en el PR #107, con base `develop`, el trabajo del título recibió los alcances de `main` (con `metrics` y sin `skills`).
+  - La v0.1 suponía que se leían de `develop`. Era falso, y lo encontró la validación 1.
 - La revisión de dependencias solo corría en PR a `main`, así que el criterio no la ve en `develop`. Se comprueba con que `security.yml` ya no existe.
 - El PR #105 se fusionó antes: `develop` está en `dd8400a` (comprobado al empezar el paso 3).
 - `ci.yml` filtra por rutas (`backend/**`, `frontend/**` y el propio `ci.yml`), y este cambio no toca ninguna. El CI no corre en el PR, así que `./mvnw -B clean verify`, `npm run lint` y `npm run build` se corren en local.
@@ -68,12 +70,38 @@ Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `gi
   > `git status` muestra solo los 10 archivos de la tarea: 9 cambiados (73 líneas agregadas y 322 quitadas) más este plan.
   >
   > El PR #106 (`75547ae`) se fusionó en `develop` como `fbe3f6b` el 2026-12-11 a las 01:21 UTC. Las tres condiciones se cumplen:
-  > - En el PR, el etiquetado (corrida 48689308734) sale en rojo como se esperaba. El registro dice «The configuration file … was not found locally, fetching via the api» y luego «found unexpected type for label 'backend'»: `pull_request_target` pide `labeler.yml` a la rama base. El título semántico y Qodana (48689308751) salen en verde, y el CI no corre.
-  > - En el push de `fbe3f6b` solo corre Qodana (48689534403), y sale en verde. CodeQL, Security e Imágenes Docker no tienen corridas. En el push anterior (`701ba90`) habían salido los tres en rojo.
+  > - En el PR, el etiquetado (corrida 48689308734) sale en rojo. El registro dice «The configuration file … was not found locally, fetching via the api» y luego «found unexpected type for label 'backend'»: `pull_request_target` pide `labeler.yml` a la rama por omisión, `main`, que tiene el formato viejo (segundo supuesto). El título semántico y Qodana (48689308751) salen en verde, y el CI no corre.
+  > - En el push de `fbe3f6b` solo corre Qodana (48689534403), y sale en verde. CodeQL, Security e Imágenes Docker no tienen corridas. En el push anterior (`dd8400a`) habían salido los tres en rojo: 48686321788, 48686321794 y 48686321654.
   > - `develop` queda con 5 workflows y con `labeler.yml` en el formato de la v5.
   >
   > El cierre del paso 5 y el paso 6 van en la rama `docs/BSM_15_VERIFICACION_CI`.
-- [ ] 6. Abrir el siguiente PR a `develop` (el que anota en `decisiones.md` los ids de las corridas del paso 5) y validarlo contra el criterio, en una sesión nueva, con `valida-resultado`.
+- [x] 6. Corregir el registro en la rama del PR #107 antes de fusionarlo. Se corrige:
+  - en este plan, el criterio, el segundo supuesto, las notas del paso 5 y «Dónde se puede caer»;
+  - en BSM-15 de `decisiones.md`, las líneas que dan la causa equivocada, y se agrega la validación 1;
+  - en `DEPLOYMENT.md`, una línea sobre de dónde corre `pull_request_target`;
+  - el paso 3 de `PLAN_DESARROLLO.md`.
+
+  Comprobación:
+  - `grep -nE "rama base|debe salir en verde y poner"` sobre este plan y BSM-15 no da nada.
+  - El criterio nuevo está en el encabezado.
+  - `DEPLOYMENT.md` dice desde qué rama corre `pull_request_target`.
+  > Viene del paso 6 de la v0.1: abrir el siguiente PR a `develop` y validarlo en una sesión nueva. Se abrió el PR #107 (`258b295`), y la validación 1 dio «no sirve». En ese PR, el etiquetado salió en rojo con el mismo error, porque corre desde `main`. El dueño cambió el criterio y aprobó la ruta de la release (`decisiones.md`, BSM-15).
+  >
+  > Corregido el 2026-12-10, sobre `258b295`:
+  > - En este plan: el criterio, el segundo supuesto (con la prueba de los alcances), las notas del paso 5 (`main` en lugar de «la rama base», y `dd8400a` como push anterior), los pasos 6 a 8 y «Dónde se puede caer», con dos filas nuevas para la release.
+  > - En BSM-15: las tres líneas de «Después de fusionar el PR #106», y la validación 1, con su causa, su prueba, las decisiones del dueño y las rutas descartadas.
+  > - En `DEPLOYMENT.md`, un párrafo sobre `pull_request_target`. `PLAN_DESARROLLO.md` pasa a la v0.28, con el paso 3 esperando la release.
+  > - Comprobación: el `grep` solo encuentra la línea de esta comprobación, que cita el patrón. El criterio nuevo está en el encabezado, y `DEPLOYMENT.md:246` dice que `pull_request_target` corre desde `main`.
+- [ ] 7. Llevar `develop` a `main` con `scripts/prepare-release.sh --fetch --push`, en una sola llamada (BSM-09), abrir el PR de la release y, cuando el dueño lo fusione, revisar las corridas.
+  Comprobación en el PR de la release:
+  - El etiquetado sale en rojo, como se espera, porque todavía lee el `labeler.yml` de `main`.
+  - `harness-guard` sale en verde.
+  - No hay corridas de CodeQL, Security ni Imágenes Docker.
+
+  Comprobación en el push a `main`:
+  - No hay corridas de esos tres.
+  - El CI y `CD — Heroku` salen en verde. La release despliega el backend por el cambio de `pom.xml` de BSM-14, y el dueño lo aprobó.
+- [ ] 8. Abrir el primer PR a `develop` después de la release y validarlo contra el criterio, en una sesión nueva, con `valida-resultado`.
   Comprobación:
   - El etiquetado sale en verde y pone las etiquetas que corresponden a las rutas del PR.
   - Ninguno de los cuatro sale en rojo en ese PR ni en el push del paso 5.
@@ -83,6 +111,8 @@ Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `gi
 
 | Paso | Qué puede salir mal | Cómo se nota |
 |---|---|---|
-| 3 y 6 | El etiquetado no se puede probar antes de fusionar, porque usa la configuración de `develop` | Un error en el formato nuevo aparece recién en el PR del paso 6. Se arregla con otro PR |
-| 5 | Los lunes, `schedule` corre CodeQL y Security con los archivos de `main`, que va una release atrás | Corridas en rojo con el evento `schedule` en `main` hasta la próxima release. No entran en el criterio, pero se ven en Actions |
-| 5 | Un push a `main` antes de la release vuelve a correr Imágenes Docker con el archivo viejo | Una corrida en rojo de «CD — Imágenes Docker» en `main`. Termina con la release que lleva el borrado |
+| 3 y 8 | El etiquetado no se puede probar antes de la release, porque corre desde `main` | Un error en el formato nuevo aparece recién en el PR del paso 8. Se arregla con otro PR y otra release |
+| 5 a 7 | Los lunes, `schedule` corre CodeQL y Security con los archivos de `main` | Corridas en rojo con el evento `schedule` en `main` hasta la release del paso 7. No entran en el criterio, pero se ven en Actions |
+| 5 a 7 | Un push a `main` antes de la release vuelve a correr Imágenes Docker con el archivo viejo | Una corrida en rojo de «CD — Imágenes Docker» en `main`. Termina con la release del paso 7 |
+| 7 | El PR de la release trae el harness | `harness-guard` en rojo. Se rehace la rama `release` con el script |
+| 7 | El CI de `main` falla, o la release nueva de Heroku no responde | `CD — Heroku` en rojo, y el workflow vuelve a la release anterior (BSM-07). Se para y se mira antes del paso 8 |
