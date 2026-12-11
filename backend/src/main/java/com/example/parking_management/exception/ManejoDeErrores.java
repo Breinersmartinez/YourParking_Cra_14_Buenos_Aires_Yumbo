@@ -1,5 +1,6 @@
 package com.example.parking_management.exception;
 
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -35,6 +36,13 @@ public class ManejoDeErrores {
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ErrorResponse> credencialesInvalidas() {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(new ErrorResponse("Credenciales inválidas", null));
+    }
+
+    @ExceptionHandler(DemasiadosIntentosException.class)
+    public ResponseEntity<ErrorResponse> demasiadosIntentos(DemasiadosIntentosException e) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(e.getSegundos()))
+                .body(new ErrorResponse(e.getMessage(), null));
     }
 
     @ExceptionHandler(ConflictoException.class)

@@ -1785,3 +1785,14 @@ Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17
   - Sale la regla `/api/admin/**` de `SecurityConfig`: no hay rutas con ese prefijo. También sale `/api/auth/**` repetido en el bloque de Swagger.
   - Un `register` con un rol que ya no existe (`USER`) da 400, porque Jackson no lo convierte.
 - Lo que este paso no cambia: el frontend sigue nombrando los cinco roles hasta el paso 6, y `register` sigue devolviendo un token del usuario nuevo, que «Nuevo usuario» no usa.
+
+**Paso 4 (2026-12-11, sobre `2b0ba71`).** Límite de intentos. 38 pruebas en verde, 0 `[WARNING]`, jar de 65.357.191 bytes; `lint` y `build` sin cambios.
+- Hallazgo: si el limitador respondiera el 429 desde un filtro que corre primero que todo, la respuesta saldría antes del CORS de Spring Security, sin `Access-Control-Allow-Origin`, y el frontend no podría leerla ni mostrar la espera. Por eso hay dos piezas: un filtro que solo lee la IP antes que `ForwardedHeaderFilter` y la guarda como atributo, y la decisión en `AuthController.login`, después del CORS. La spec (4.3) se cumple tal como está escrita.
+- Hallazgo: sin `server.forward-headers-strategy`, en Heroku Spring Boot activa el `RemoteIpValve` de Tomcat (estrategia nativa, porque detecta la plataforma), y ese valve reescribe la IP antes de cualquier filtro. Con `framework`, el valve no se activa. Por eso la propiedad entró en el paso 4 y no en el 5.
+- Prueba de la prueba: con el orden de los filtros al revés, CS-02 falla. Se restauró y se volvió a medir.
+- Decidido por la IA sin preguntar:
+  - Solo cuentan los fallos de autenticación (401). Un cuerpo inválido (400) no cuenta, y un login correcto no borra los fallos anteriores.
+  - `Retry-After` se redondea hacia arriba, con un mínimo de 1 segundo, para que quien espere lo indicado ya encuentre la ventana cerrada.
+  - Con el tope lleno, salen primero las ventanas vencidas y después las más viejas por orden de llegada (`LinkedHashMap`), sin dependencia (RNF-26).
+  - El `Clock` es un bean con la zona `America/Bogota` (AGENTS.md), aunque el limitador solo compara instantes.
+  - El tope de 10.000 IP es una constante del código, no una variable: la spec no lo pide configurable.
