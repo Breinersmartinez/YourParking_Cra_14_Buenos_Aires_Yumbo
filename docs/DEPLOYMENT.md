@@ -32,7 +32,7 @@ gh pr create --base main --head release \
 ```
 
 `NN` es el número de la tarea que llega a `main`. `pr-hygiene.yml` solo admite en el resumen letras
-sin tilde, números, espacios y guion.
+sin tilde, números, espacios y guion, salvo el resumen «bump …» de Dependabot.
 
 El check `Guard — Harness fuera de main` falla si un PR a `main` toca las rutas del harness; márcalo
 como requerido en la protección de `main`. No hagas `git merge develop` directo a `main`:
@@ -231,7 +231,7 @@ Pipelines bajo `.github/workflows/`:
 | `pr-hygiene.yml` | **Controles de PR:** título con **Conventional Commits** y etiquetado automático por rutas (`labeler.yml`). |
 | `harness-guard.yml` | Falla un PR a `main` que incluya el harness (`PLAN_DESARROLLO.md`, sección 2.3). |
 | `qodana_code_quality.yml` | Análisis de calidad del código con **Qodana** en los PRs y en los pushes a `main`/`develop`. |
-| `dependabot.yml` | Actualizaciones automáticas de dependencias (Maven, npm, GitHub Actions, Docker). |
+| `dependabot.yml` | Actualizaciones menores y de parche de dependencias (Maven, npm, GitHub Actions, Docker), en PR a `develop`. No propone saltos mayores: cambiar el stack es un encargo aparte. |
 
 CodeQL (`codeql.yml`), la revisión de dependencias y Trivy (`security.yml`) y la CD de imágenes Docker (`docker-image.yml`) se apagaron en BSM-15. Los motivos están en `docs/decisiones.md`.
 
@@ -243,7 +243,7 @@ CodeQL (`codeql.yml`), la revisión de dependencias y Trivy (`security.yml`) y l
 - **push a `main`** → si el CI sale en verde, `deploy-heroku.yml` despliega el backend.
 - **`workflow_dispatch`** → ejecución manual de `qodana_code_quality.yml`.
 
-`pr-hygiene.yml` usa `pull_request_target`. GitHub corre ese evento en todo PR, también en los PR a `develop`, con el workflow de la rama por omisión, `main`. Como la acción de etiquetas no hace checkout, de `main` lee también `labeler.yml`. Un cambio a cualquiera de los dos rige desde la release que lo lleva a `main`, igual que con `deploy-heroku.yml`, que se dispara con `workflow_run` (`decisiones.md`, BSM-15).
+`pr-hygiene.yml` usa `pull_request_target`. GitHub corre ese evento en todo PR, también en los PR a `develop`, con el workflow de la rama por omisión, `main`. Como la acción de etiquetas no hace checkout, de `main` lee también `labeler.yml`. Un cambio a cualquiera de los dos rige desde la release que lo lleva a `main`, igual que con `deploy-heroku.yml`, que se dispara con `workflow_run` (`decisiones.md`, BSM-15). Lo mismo pasa con `dependabot.yml`: Dependabot lo lee de `main` (BSM-16).
 
 ### Seguridad del pipeline
 
