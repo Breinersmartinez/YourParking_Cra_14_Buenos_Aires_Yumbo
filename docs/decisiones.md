@@ -1710,3 +1710,36 @@ Decidido por la IA sin preguntar: el orden fue primero el backend y después el 
   - `CD — Heroku` (48798792340) desplegó el backend: «Desplegado 3dde657 como v21: health 200 a los 8 s y dyno up a los 9 s». No hizo falta volver a la release anterior.
   - Vercel desplegó el frontend: su estado sobre `3dde657` es «Deployment has completed».
 - Con esto, `main` tiene las ocho actualizaciones de Dependabot.
+
+## I1
+
+### BSM-17 · Acceso y seguridad mínima (I1)
+
+Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17_ACCESO_Y_SEGURIDAD`. Antes de escribirla, la sesión entregó la tabla «hay hoy / falta» de RF-24, RF-32, RNF-06, RNF-11, RNF-13 a RNF-19, RN-20 y CS-01 a CS-08, leyendo el código.
+
+**Hallazgos del inventario (2026-12-11)**
+- Sin token, la API responde 403 y no 401: `SecurityConfig` no define `authenticationEntryPoint` y Spring Security usa el 403 por omisión. Se mide en el paso 1 del plan.
+- Un usuario desactivado con un token vigente sigue entrando: `JwtService.isTokenValid` no mira `isEnabled`.
+- Un login fallido responde 400; CS-06 y RF-32 piden 401.
+- Ningún listado acepta `sort`: CS-07 pide rechazar cualquier campo que no esté en una lista, que hoy está vacía.
+- No hay perfil `prod`: no existen `application-prod.properties`, ni `Procfile`, ni `SPRING_PROFILES_ACTIVE`.
+- `index.html` tiene un `<script>` en línea (el tema): la CSP de RNF-17 lo admite por su hash.
+- El hallazgo de `deploy-stack.yml` (BSM-06, paso 5) está resuelto: el workflow ya no existe.
+
+**Decisiones del dueño (2026-12-11)**, en el análisis v0.34 como D48:
+- (1) `OPERATOR` sin `ELIMINAR` y, en usuarios, solo su perfil. Descartó dar `ELIMINAR` en motos y dejarle ver la lista de usuarios.
+- (2) Sesión de 12 h. Descartó 8 h y 24 h.
+- (3) Sin vistas previas de Vercel en el CORS de producción. Descartó un patrón siempre activo y uno activado a mano.
+- (4) Sin `V2` en I1. Descartó un segundo PR (BSM-18) y llevar `V2` con I3.
+- (5) Perfil `prod`, como dice RNF-19. Descartó dejar apagada la superficie por omisión, con un perfil `dev`.
+
+**Decidido por la IA sin preguntar**
+- La tabla de permisos trae solo los cuatro módulos con endpoints: usuarios, tarifas (`Rate`), motos (`Vehicle`) y planes (`Subscription`, el abono heredado). No trae los doce de RF-33, para no dejar piezas sin uso (RNF-28).
+- El límite de intentos usa una ventana de 1 minuto que empieza con el primer fallo. Solo cuentan los fallidos. Una vez bloqueada la IP, también el login correcto recibe 429 hasta que cierre la ventana: si no, el bloqueo no frena a quien adivina.
+- Tope de 10.000 IP en memoria. Lleno, salen las más viejas. Se programa sin dependencia (RNF-26); con un contador por IP alcanzan unas decenas de líneas.
+- El limitador lee `X-Forwarded-For` antes que el `ForwardedHeaderFilter` de Spring, que, por lo que recuerda la sesión, oculta la cabecera y pone la primera entrada en `getRemoteAddr()`. El plan lo comprueba.
+- `CORS_ORIGENES` es obligatoria y sin valor por omisión, como las demás variables (D43(7)), para que producción no herede `localhost`.
+- Las cabeceras de la API se miran en Heroku después de la release, porque es el único despliegue del backend. Las de Vercel, en la vista previa del PR.
+- El botón «Nuevo usuario» vuelve en I1, porque D44(8) dice «sale hasta I1».
+- Los nombres de las variables nuevas: `JWT_VENCIMIENTO_HORAS`, `LOGIN_INTENTOS_POR_MINUTO` y `CORS_ORIGENES`.
+- La spec mide 894 palabras (D38, D40).
