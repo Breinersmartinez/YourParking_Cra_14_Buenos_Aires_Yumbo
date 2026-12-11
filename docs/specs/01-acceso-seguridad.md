@@ -1,6 +1,6 @@
 # Acceso y seguridad mínima: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.1 · 2026-12-11 · spec de I1 (BSM-17) · escrita con las respuestas del dueño a cinco dudas (D48)
+**Estado:** v0.2 · 2026-12-11 · spec de I1 (BSM-17) · escrita con las respuestas del dueño a cinco dudas (D48); CS-07 sale de I1 (D48(6))
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.34 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
 
 ## 1. Resumen
@@ -10,11 +10,11 @@ Entra solo un usuario activo con token vigente; cada endpoint consulta un único
 ## 2. Objetivos
 
 - **AS1.** Sin token válido, `401`; sin permiso, `403` (RF-32, RN-20).
-- **AS2.** Roles `ADMIN` y `OPERATOR`, y un punto de verificación que I9 conecta a la matriz (RF-24, RF-33); CS-01 a CS-08 en verde.
+- **AS2.** Roles `ADMIN` y `OPERATOR`, y un punto de verificación que I9 conecta a la matriz (RF-24, RF-33); CS-01 a CS-06 y CS-08 en verde.
 
 ## 3. Fuera de alcance
 
-Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4)); renovar el token; WAF y límite general de tasa (D22, D23); `.github/workflows/`.
+Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4)); renovar el token; WAF y límite general de tasa (D22, D23); CS-07, hasta el primer listado ordenado (D48(6)); `.github/workflows/`.
 
 ## 4. Diseño
 
@@ -59,7 +59,6 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 ### 4.6 Entrada
 
 - `spring-boot-starter-validation` (con aprobación) y `@Valid` en cada `@RequestBody`; el error da `400` con el campo, sin traza (RNF-16).
-- Un `sort` con un campo fuera de la lista del listado da `400`; hoy ninguno ordena (CS-07).
 - En los archivos tocados, las `RuntimeException` genéricas pasan a excepciones con su código (AGENTS.md).
 
 ### 4.7 Superficie en producción
@@ -88,7 +87,7 @@ Al programar:
 
 - **CA4.** Prueba por endpoint sin token: `401`. Un `OPERATOR` recibe `403` en `PUT /api/rates/{id}` y en `register`; un `ADMIN` pasa.
 - **CA5.** Clave incorrecta, token vencido y usuario desactivado dan `401` (RNF-11).
-- **CA6.** CS-01 a CS-08 en verde con MockMvc; CS-08 con el perfil `prod`.
+- **CA6.** CS-01 a CS-06 y CS-08 en verde con MockMvc; CS-08 con el perfil `prod`.
 - **CA7.** Pruebas unitarias del punto de verificación (cada celda de 4.2), del limitador (ventana, `Retry-After`, tope) y de la IP.
 - **CA8.** Sin resultados: `@CrossOrigin`; `hasRole` o `hasAnyRole` fuera del punto; `SUPERVISOR|VIGILANTE` en `backend/src/main` y `frontend/src`; `@RequestBody` sin `@Valid`.
 - **CA9.** `clean verify`, `lint` y `build` en verde; login y «Nuevo usuario» vistos a 360 px con emulación y en escritorio.

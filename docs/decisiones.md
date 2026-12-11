@@ -1746,3 +1746,30 @@ Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17
 
 **Plan (2026-12-11).** `specs/01-acceso-seguridad-plan.md`, siete pasos; el dueño aprobó la spec v0.1.
 - Decidido por la IA sin preguntar: sin `spring-security-test`; los tokens de las pruebas se firman con `JwtService` y la llave ficticia. El limitador recibe un `Clock`. La validación de entrada va con el login (paso 2), porque comparten el manejo de errores. El diff pasará de las 400 líneas de `CONTRIBUTING.md`: un solo PR, como pidió el dueño, con un commit por paso.
+
+**Ajustes del dueño al aprobar el plan (2026-12-11).** Spec v0.2 (887 palabras) y plan v0.2.
+- D48(6): CS-07 sale de I1 y llega con el primer listado ordenado. Hoy ningún endpoint ordena, y el control sería una pieza sin uso (RNF-28). Se quitó de 4.6, de AS2 y de CA6 de la spec, y del paso 2 del plan.
+- El paso 1 confirma con qué orden registra Spring Boot 3.5 el `ForwardedHeaderFilter`. Si va con la máxima prioridad, se evalúa un `FilterRegistrationBean<ForwardedHeaderFilter>` propio, ordenado después del limitador, antes de pensar en cambiar la estrategia de RNF-17.
+- El texto de `valida-resultado` incluye CA1 a CA3 de la spec, porque la spec no tuvo validación independiente.
+- La D48(6) se agregó a la misma v0.34 del análisis, que todavía no sale de esta rama.
+
+**Paso 1 (2026-12-11, sobre `00799bc`).** Línea base igual a la de BSM-16: 1 prueba, 0 `[WARNING]`, jar de 65.340.663 bytes; `lint` con 12 avisos; `build` de 392,82 kB.
+- Sin token, la API da 403, como decía el inventario. Un token vencido no da un código: `ExpiredJwtException` sale del filtro, en las rutas protegidas y también en el login. En un servidor real, Tomcat la manda a `/error`, que no es pública, y eso explica el 403 que vio el dueño en BSM-06.
+- `ForwardedHeaderFilter`: Boot lo registra con `HIGHEST_PRECEDENCE` y solo si no hay otro registro de ese filtro. Toma la **primera** entrada de `X-Forwarded-For`: el bytecode de `ForwardedHeaderUtils` toma la posición 0 después de partir por comas, y en ejecución `remoteAddr` dio `1.1.1.1`. Además oculta la cabecera. Un `FilterRegistrationBean<ForwardedHeaderFilter>` propio reemplaza al de Boot (medido). El paso 4 lo usa, ordenado después del limitador; no hace falta cambiar la estrategia de RNF-17.
+- El arranque de las pruebas tarda unos 70 s. El aviso «Failed to set up a Bean Validation provider» ya no sale en el registro de `verify`. El arranque avisa «Global AuthenticationManager configured with an AuthenticationProvider bean»: `SecurityConfig` declara el `DaoAuthenticationProvider` y también el `UserDetailsService`. Se revisa en el paso 2, que toca ese archivo.
+- Con D48(1), el `OPERATOR` pierde `PATCH /api/subscriptions/{id}/state` (cambiar el estado de un abono), que hoy tiene. Es un endpoint heredado que I4 reemplaza.
+- Decidido por la IA sin preguntar: la medición se hizo con dos pruebas en `src/test`, borradas al terminar, porque la sonda necesitaba el contexto de Spring. El espacio temporal no lo tiene.
+
+**Paso 2 (2026-12-11).** Login y entrada. 16 pruebas en verde, 0 `[WARNING]`, jar de 65.344.857 bytes; `lint` y `build` sin cambios.
+- Hallazgo: `GET /api/vehicles/{plate}` devolvía la entidad `Vehicle`, que lleva al propietario (`User`) con el hash de su clave y sus datos. Pasa a `VehicleResponse`, como los otros endpoints de vehículos, y responde 404 si no existe. El frontend ya esperaba esos campos.
+- Hallazgo: con el CORS de hoy, un `POST` desde un origen fuera de la lista recibe 403 («Invalid CORS request») antes de autenticarse. La prueba de CS-05 usa el origen del frontend (`http://localhost:4200`), que es otro origen que la API y está permitido: así llega a la autenticación y da 401.
+- Hallazgo: la máquina estaba con carga 17 sobre 4 núcleos y la extensión de Java de VS Code compila dentro de `backend/target`, lo que hizo fallar un `clean` («Failed to delete»). Al reintentar pasó. Cada clase de prueba con su propia configuración arranca su contexto: hay dos arranques (unos 30 a 70 s cada uno).
+- Decidido por la IA sin preguntar:
+  - La clave nueva pide de 8 a 72 caracteres. BCrypt solo usa los primeros 72 bytes, y no había ninguna regla; afecta solo a las claves que se creen o cambien desde ahora.
+  - En el login, `email` y `password` solo exigen no estar vacíos, sin `@Email`. Así un texto como el de CS-06 llega a la autenticación y da 401, como pide el caso, y no 400.
+  - Los mensajes de validación salen siempre en español (`spring.web.locale=es`, con resolutor fijo), sin depender del idioma del servidor de Heroku.
+  - Correo o identificación repetidos en `register` responden 409 (antes, 400 con el mensaje). El login ya no busca al usuario dos veces: toma el que devuelve la autenticación, y sale una `RuntimeException`.
+  - Sale el `AuthenticationProvider` propio de `SecurityConfig`. Spring arma el mismo con el `UserDetailsService` y el `PasswordEncoder`, y desaparece el aviso del arranque.
+  - `JwtService` queda con lo que se usa: firmar, leer el sujeto y validar. El vencimiento lo revisa el parser, y `isTokenValid` mira además si el usuario está activo (RF-32).
+  - Las pruebas crean usuarios ficticios con identificación y correo únicos (`UsuariosDePrueba`), sin borrar filas, porque la base H2 se comparte.
+- Las `RuntimeException` de los servicios que este paso no toca (`RateService`, `UserService`, `SubscriptionService` y `VehicleService`, salvo `getVehicle`) siguen igual: se limpian cuando un paso o un incremento toque cada archivo.
