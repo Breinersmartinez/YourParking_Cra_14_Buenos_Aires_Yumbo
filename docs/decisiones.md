@@ -1677,3 +1677,29 @@ Lo que el criterio no cubrió:
 A dónde se vuelve: a ningún tramo de BSM-16. Salir de Node 20 y de los rangos de Angular 19 es el encargo de stack, que tiene que quitar las reglas de `zone.js` y `typescript`.
 
 Con esto BSM-16 queda terminado.
+
+**Fusión de los ocho PR de Dependabot** (2026-12-11, pedida por el dueño después del cierre). Se fusionaron en `develop`, uno por uno, entre las 04:05 y las 04:19 UTC:
+- #113: Spring Boot 3.5.15 a 3.5.16.
+- #115: springdoc 2.8.6 a 2.10.1.
+- #114: autoprefixer a 10.7.1.
+- #117: jasmine-core a 5.13.0.
+- #118: typescript-eslint a 8.75.0.
+- #119: postcss a 8.5.34.
+- #121: tailwindcss a 3.4.19.
+- #124: typescript 5.7.3 a 5.8.3.
+
+Cómo se hizo:
+- Cada PR se fusionó solo cuando su versión vigente tenía el título y el CI en verde.
+- #121 y #124 quedaron en conflicto por `package-lock.json`. Se pidió `@dependabot rebase` y se fusionaron cuando su CI volvió a salir en verde.
+- Los otros seis entraron sin rebase, así que su CI había corrido sobre un `develop` anterior. Por eso la combinación se probó sobre `develop` en `14035be`:
+  - `npm ci` sin errores;
+  - `npm run lint`: 0 errores y 12 avisos;
+  - `npm run build`: 392,82 kB;
+  - `./mvnw -B clean verify`: BUILD SUCCESS, con 1 prueba, 0 fallos y 0 `[WARNING]`;
+  - en GitHub, el CI y Qodana sobre `14035be` salieron en verde.
+
+Lo que hay que saber:
+- El backend tiene una sola prueba: el verde dice que compila y arranca, no que la API se comporte igual.
+- La siguiente release lleva cambios de `backend/`, así que al fusionarla el backend se despliega en Heroku.
+
+Decidido por la IA sin preguntar: el orden fue primero el backend y después el frontend, por número de PR, y se fusionó con un commit de fusión, como el resto de los PR.
