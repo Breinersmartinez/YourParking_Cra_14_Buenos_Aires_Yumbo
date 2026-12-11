@@ -1552,3 +1552,8 @@ Atiende la reserva de CI del cierre de I0 (BSM-14) y el paso 3 de la sección 7 
 - Con el repositorio privado y el plan gratis, la API de protección de ramas y la de rulesets responden 403. Afecta la propuesta pendiente de la sección 2 del plan de desarrollo (`pr-hygiene` y `harness-guard` requeridos).
 - `dependabot.yml` pide la etiqueta `dependencies`, que no existe. No se creó porque `labeler.yml` no la usa.
 - Hasta la próxima release, los lunes siguen corriendo CodeQL y Security con los archivos de `main`, y salen en rojo.
+
+**Después de fusionar el PR #106.** El PR #106 (`75547ae`) se fusionó en `develop` como `fbe3f6b`, el 2026-12-11 a las 01:21 UTC.
+- En el PR, el etiquetado (corrida 48689308734) salió en rojo con «found unexpected type for label 'backend'», como se esperaba. El registro dice que `labeler.yml` «was not found locally, fetching via the api»: con `pull_request_target` lo lee de la rama base, que todavía tenía el formato viejo. El título semántico y Qodana salieron en verde, y el CI no corrió.
+- En el push de `fbe3f6b` a `develop` solo corrió Qodana (48689534403), en verde. CodeQL, Security e Imágenes Docker no tienen corridas; en el push de `701ba90` habían salido los tres en rojo. Con esto se cumple la mitad del criterio que corresponde al push.
+- La otra mitad es este PR, el siguiente a `develop`: el etiquetado debe salir en verde y poner `docs`. Lo valida una sesión nueva con `valida-resultado` (paso 6 del plan).

@@ -1,6 +1,6 @@
 # Plan del CI en verde
 
-**Estado:** v0.1 · 2026-12-10 · rama `ci/BSM_15_CI_EN_VERDE` · pasos 1 a 4 hechos
+**Estado:** v0.1 · 2026-12-10 · ramas `ci/BSM_15_CI_EN_VERDE` (pasos 1 a 4, PR #106) y `docs/BSM_15_VERIFICACION_CI` (pasos 5 y 6) · pasos 1 a 5 hechos
 **Depende de:** [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (sección 7, paso 3), `docs/decisiones.md` (BSM-07, hallazgos del paso 5; BSM-14, reservas del cierre) y [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) (RNF-09 y RNF-26).
 
 Encargo: que dejen de fallar los cuatro workflows que fallan desde BSM-07 (CodeQL y Trivy, revisión de dependencias, etiquetado automático y CD — Imágenes Docker). Cada uno queda en verde o se apaga con su motivo escrito en `docs/decisiones.md`. Criterio de aceptación: en el siguiente PR a `develop` y en el push a `develop` después de fusionar, ninguno de los cuatro sale en rojo, y cada uno que se apague tiene su motivo.
@@ -55,7 +55,7 @@ Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `gi
   > - `README.md:121` y `SECURITY.md:31`: una línea cada uno. `PLAN_DESARROLLO.md`: pasa a v0.27, con el paso 3 en curso.
   > - El `git grep` deja 3 líneas, las tres justificadas: el comentario de `pom.xml:38`, la nota de apagados de `DEPLOYMENT.md:236` y el estado de `PLAN_DESARROLLO.md:153`. Las specs de BSM-07 y `pruebas-skills.md` son registros de tareas cerradas y no se tocan.
   > - El análisis no cambia de versión: ningún requisito es nuevo ni cambia. RNF-09 sigue igual, y Trivy nunca fue un requisito.
-- [ ] 5. Abrir el PR `ci(ci): ci en verde BSM-15` a `develop`, fusionarlo y revisar las corridas del push a `develop`.
+- [x] 5. Abrir el PR `ci(ci): ci en verde BSM-15` a `develop`, fusionarlo y revisar las corridas del push a `develop`.
   Comprobación:
   - Antes del commit, `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, en local.
   - En el push, CodeQL, Security e Imágenes Docker no tienen corridas, ni en verde ni en rojo.
@@ -66,6 +66,13 @@ Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `gi
   > - `build`: 392,82 kB.
   >
   > `git status` muestra solo los 10 archivos de la tarea: 9 cambiados (73 líneas agregadas y 322 quitadas) más este plan.
+  >
+  > El PR #106 (`75547ae`) se fusionó en `develop` como `fbe3f6b` el 2026-12-11 a las 01:21 UTC. Las tres condiciones se cumplen:
+  > - En el PR, el etiquetado (corrida 48689308734) sale en rojo como se esperaba. El registro dice «The configuration file … was not found locally, fetching via the api» y luego «found unexpected type for label 'backend'»: `pull_request_target` pide `labeler.yml` a la rama base. El título semántico y Qodana (48689308751) salen en verde, y el CI no corre.
+  > - En el push de `fbe3f6b` solo corre Qodana (48689534403), y sale en verde. CodeQL, Security e Imágenes Docker no tienen corridas. En el push anterior (`701ba90`) habían salido los tres en rojo.
+  > - `develop` queda con 5 workflows y con `labeler.yml` en el formato de la v5.
+  >
+  > El cierre del paso 5 y el paso 6 van en la rama `docs/BSM_15_VERIFICACION_CI`.
 - [ ] 6. Abrir el siguiente PR a `develop` (el que anota en `decisiones.md` los ids de las corridas del paso 5) y validarlo contra el criterio, en una sesión nueva, con `valida-resultado`.
   Comprobación:
   - El etiquetado sale en verde y pone las etiquetas que corresponden a las rutas del PR.
