@@ -1,6 +1,6 @@
 # Plan de Dependabot ordenado
 
-**Estado:** v0.2 · 2026-12-10 · ramas `ci/BSM_16_DEPENDABOT` (pasos 1 a 3, PR #111), `release` (paso 5, PR #112) y `ci/BSM_16_RANGO_ANGULAR` (arreglo del paso 6) · pasos 1 a 5 hechos. La v0.2 agrega al paso 6 el arreglo de dos hallazgos de la primera corrida de Dependabot
+**Estado:** v0.2 · 2026-12-10 · ramas `ci/BSM_16_DEPENDABOT` (pasos 1 a 3, PR #111), `release` (paso 5, PR #112) y `ci/BSM_16_RANGO_ANGULAR` (arreglo del paso 6) · los siete pasos hechos; la validación dio «sirve con reservas». La v0.2 agrega al paso 6 el arreglo de dos hallazgos de la primera corrida de Dependabot
 **Depende de:** [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (sección 7, paso 3), `docs/decisiones.md` (BSM-15, validación 2) y [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) (RNF-09 y RNF-26).
 
 Encargo: desde la release que lo lleve a `main`, Dependabot abre sus PR contra `develop`, con un título que pasa «PR — Higiene», sin saltos de versión mayor en ninguno de sus cuatro ecosistemas (Maven, npm, acciones y Docker) y sin pedir etiquetas que no existen. Además, el dueño recibe opciones para los 15 PR que hoy apuntan a `main`.
@@ -69,7 +69,7 @@ El dueño pidió hacer todo en esta sesión, incluida la validación (2026-12-10
   - `git show origin/main:.github/dependabot.yml` es igual a `develop`.
   - El push a `main` no tiene corrida de `CD — Heroku` que despliegue.
   > El PR #112 salió en verde en `harness-guard`, el título, el etiquetado y Qodana, y también en un check `.github/dependabot.yml` con el que GitHub valida la configuración. Se fusionó como `f1620d3` el 2026-12-11 a las 03:24:09 UTC. `main` y `develop` tienen iguales los dos archivos. En el push solo corrió Qodana: la última corrida de `CD — Heroku` sigue siendo la de `c1e7028`.
-- [ ] 6. Observar la primera corrida de Dependabot después de la release, y cerrar lo que quede contra `main` según la opción.
+- [x] 6. Observar la primera corrida de Dependabot después de la release, y cerrar lo que quede contra `main` según la opción.
   Comprobación: `gh pr list --author app/dependabot --state all --json number,baseRefName,title,state` muestra los PR nuevos y el estado de los 15.
   > Entre las 03:25 y las 03:27 UTC, Dependabot abrió los PR #113 a #121, los nueve contra `develop` y con el título en verde, y cerró el #58 («Superseded by #114»). Se cerraron #51 y #56, que quedaban contra `main`.
   > OJO, dos hallazgos:
@@ -77,8 +77,10 @@ El dueño pidió hacer todo en esta sesión, incluida la validación (2026-12-10
   > - El #116 (`zone.js` 0.16) y el #120 (`typescript` 5.9) son menores para Dependabot, pero salen del rango de Angular 19.2 y fallan en el CI del frontend.
   >
   > El dueño decidió ignorar en el bloque npm `zone.js >=0.16.0` y `typescript >=5.9.0`, cerrar #116 y #120, y quitar `labels: []`. El arreglo va en `ci/BSM_16_RANGO_ANGULAR`, con su PR a `develop` y otra release. Se comprueba con la corrida que dispare esa release: no vuelven `zone.js` 0.16 ni `typescript` 5.9.
-- [ ] 7. Comprobar el criterio de aceptación condición por condición (`valida-resultado`) y registrarlo en `decisiones.md` y en `PLAN_DESARROLLO.md`, en un PR a `develop`.
+  > El PR #122 (`daf58b8`) y la release #123 (`1898b40`, 03:47:08 UTC) salieron en verde. A las 03:48:43 UTC llegó el #124 (`typescript` 5.8.3), con el CI en verde, y no volvieron ni 0.16 ni 5.9.
+- [x] 7. Comprobar el criterio de aceptación condición por condición (`valida-resultado`) y registrarlo en `decisiones.md` y en `PLAN_DESARROLLO.md`, en un PR a `develop`.
   Comprobación: cada condición tiene su evidencia (número de PR o de corrida), y el título de ese PR, que es el primero de una persona después de la release, sale en verde.
+  > 2026-12-11: «sirve con reservas». Se cumplen las seis condiciones; las reservas y la evidencia están en `decisiones.md`, BSM-16. El primer PR de una persona después de la release fue el #122, con el título en verde.
 
 ## El paso más riesgoso
 
