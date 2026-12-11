@@ -2,14 +2,13 @@
 # Propone actualizaciones menores y de parche de backend, frontend,
 # workflows y Dockerfiles.
 #
-# Cada bloque repite las mismas cuatro opciones, por estas razones:
+# Cada bloque repite las mismas tres opciones, por estas razones:
 # - `target-branch: develop`: sin ella los PR van a `main`, se saltan la
 #   release y, al fusionarse, despliegan (CONTRIBUTING.md, «Release»).
 # - `ignore` de los saltos mayores: el stack está fijo (AGENTS.md); cambiarlo
 #   es un encargo aparte, no un PR de Dependabot.
 # - `prefix` con un alcance de CONTRIBUTING.md: el título del PR sale de él y
 #   lo valida `pr-hygiene.yml`.
-# - `labels: []`: las etiquetas las pone `labeler.yml` por rutas (RNF-26).
 # Dependabot lee este archivo de `main`: un cambio rige desde la release.
 
 version: 2
@@ -21,7 +20,6 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 10
-    labels: []
     commit-message:
       prefix: "chore(backend)"
     ignore:
@@ -38,12 +36,17 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 10
-    labels: []
     commit-message:
       prefix: "chore(frontend)"
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Angular 19.2 pide zone.js ~0.15.0 y typescript >=5.5 <5.9: salir de
+      # ese rango es cambiar el stack, aunque Dependabot lo vea como menor.
+      - dependency-name: "zone.js"
+        versions: [">=0.16.0"]
+      - dependency-name: "typescript"
+        versions: [">=5.9.0"]
     versioning-strategy: auto
 
   - package-ecosystem: "github-actions"
@@ -53,7 +56,6 @@ updates:
       interval: "weekly"
       day: "monday"
     open-pull-requests-limit: 10
-    labels: []
     commit-message:
       prefix: "chore(ci)"
     ignore:
@@ -66,7 +68,6 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    labels: []
     commit-message:
       prefix: "chore(docker)"
     ignore:
@@ -79,7 +80,6 @@ updates:
     schedule:
       interval: "weekly"
       day: "monday"
-    labels: []
     commit-message:
       prefix: "chore(docker)"
     ignore:
