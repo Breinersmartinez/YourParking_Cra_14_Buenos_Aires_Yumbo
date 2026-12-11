@@ -243,6 +243,8 @@ CodeQL (`codeql.yml`), la revisión de dependencias y Trivy (`security.yml`) y l
 - **push a `main`** → si el CI sale en verde, `deploy-heroku.yml` despliega el backend.
 - **`workflow_dispatch`** → ejecución manual de `qodana_code_quality.yml`.
 
+`pr-hygiene.yml` usa `pull_request_target`. GitHub corre ese evento en todo PR, también en los PR a `develop`, con el workflow de la rama por omisión, `main`. Como la acción de etiquetas no hace checkout, de `main` lee también `labeler.yml`. Un cambio a cualquiera de los dos rige desde la release que lo lleva a `main`, igual que con `deploy-heroku.yml`, que se dispara con `workflow_run` (`decisiones.md`, BSM-15).
+
 ### Seguridad del pipeline
 
 - Actions **pineadas a SHA** completos (inmutabilidad/supply-chain).

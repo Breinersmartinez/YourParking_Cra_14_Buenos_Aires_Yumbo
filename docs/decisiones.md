@@ -1552,3 +1552,24 @@ Atiende la reserva de CI del cierre de I0 (BSM-14) y el paso 3 de la sección 7 
 - Con el repositorio privado y el plan gratis, la API de protección de ramas y la de rulesets responden 403. Afecta la propuesta pendiente de la sección 2 del plan de desarrollo (`pr-hygiene` y `harness-guard` requeridos).
 - `dependabot.yml` pide la etiqueta `dependencies`, que no existe. No se creó porque `labeler.yml` no la usa.
 - Hasta la próxima release, los lunes siguen corriendo CodeQL y Security con los archivos de `main`, y salen en rojo.
+
+**Después de fusionar el PR #106.** El PR #106 (`75547ae`) se fusionó en `develop` como `fbe3f6b`, el 2026-12-11 a las 01:21 UTC.
+- En el PR, el etiquetado (corrida 48689308734) salió en rojo con «found unexpected type for label 'backend'». El registro dice que `labeler.yml` «was not found locally, fetching via the api»: con `pull_request_target` lo lee de la rama por omisión, `main`, que tiene el formato viejo (ver la validación 1). El título semántico y Qodana salieron en verde, y el CI no corrió.
+- En el push de `fbe3f6b` a `develop` solo corrió Qodana (48689534403), en verde. CodeQL, Security e Imágenes Docker no tienen corridas. En el push anterior, `dd8400a`, habían salido los tres en rojo (48686321788, 48686321794 y 48686321654). Con esto se cumple la mitad del criterio que corresponde al push.
+- La otra mitad, el siguiente PR a `develop`, no se cumplió: ver la validación 1.
+
+**Validación 1** (2026-12-10, con `valida-resultado`, en una sesión nueva, sobre el PR #107 en `258b295`): **no sirve**. En el PR #107, el etiquetado salió en rojo con el mismo error que en el PR #106 (trabajo 149666859102), y el PR quedó sin etiquetas. Las otras condiciones se cumplen: en ese PR y en el push de `fbe3f6b` no corren CodeQL, Security ni Imágenes Docker, y los cuatro motivos están escritos.
+- Causa: desde el 2025-12-08, GitHub corre `pull_request_target` con el workflow y el `GITHUB_SHA` de la rama por omisión, sea cual sea la base del PR. En este repositorio esa rama es `main` (`dd7a699`). Como la acción de etiquetas no hace checkout, también pide `labeler.yml` a `main`, que sigue en el formato de la v4. El arreglo de `develop` está bien; el problema es de dónde se lee.
+- Prueba directa, sacada por esta sesión después de la validación: en la corrida 48691233716 del PR #107, con base `develop`, el trabajo del título recibió los alcances de `main`, con `metrics` y sin `skills`.
+- El supuesto falso lo puso el plan v0.1: «toma el workflow y `labeler.yml` de `develop`». El rojo del PR #106 se tomó como confirmación, pero no distinguía entre las dos explicaciones, porque `main` y `develop` tenían entonces el formato viejo. BSM-07 ya había encontrado lo mismo para `workflow_run`.
+- Lo que el criterio no cubría:
+  - Mientras `main` no reciba la release, el título también se valida con los alcances de `main`, así que un PR con alcance `skills` fallaría.
+  - El PR de la release también tendrá el etiquetado en rojo.
+  - Sin protección de ramas, ese rojo no impide fusionar.
+- Decisiones del dueño (2026-12-10):
+  - El criterio pasa a ser «en el push a `develop` después de fusionar el arreglo, y en el primer PR a `develop` después de la release que lleva el arreglo a `main`, ninguno de los cuatro sale en rojo».
+  - La ruta es la release de `develop` a `main`. La aprobó sabiendo que despliega el backend en Heroku por el cambio de `pom.xml` de BSM-14.
+- Rutas descartadas:
+  - Pasar `pr-hygiene.yml` a `pull_request` no basta, porque la copia de `main` con `pull_request_target` seguiría corriendo en cada PR hasta la release.
+  - Cambiar la rama por omisión a `develop` rompería `deploy-heroku.yml`: `workflow_run` también corre desde esa rama, y el entorno `produccion` solo admite `main`.
+- El plan pasa a la v0.2: el paso 6 corrige este registro, el 7 es la release y el 8 es el primer PR después de ella, validado en una sesión nueva. `DEPLOYMENT.md` anota de dónde corre `pull_request_target`.
