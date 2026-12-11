@@ -1646,3 +1646,14 @@ Atiende lo que BSM-15 dejó abierto. Los PR de Dependabot iban a `main`: se salt
 - Al cerrar un PR, Dependabot responde «OK, I won't notify you again about this release, but will get in touch when a new version is available». Descarta esa versión, no la mayor. En el #49, que es de un grupo, responde que cerrarlo no ignora nada. Que no vuelvan los mayores depende de la configuración, no de los cierres.
 - Una persona que titule «bump …» también se salta las reglas del resumen. Sin protección de ramas, el título igual no bloquea nada (BSM-15).
 - La entrada de BSM-15 dice que «Dependabot propone las actualizaciones de las acciones», a propósito del aviso de Node 20 de `actions/labeler`. Desde BSM-16 no propone las mayores, y ese aviso también queda para el encargo de stack.
+
+**Después de la release (PR #111 en `develop` como `698bf2b`; PR #112 en `main` como `f1620d3`, el 2026-12-11 a las 03:24:09 UTC).**
+- En el PR #112, GitHub corrió un check llamado `.github/dependabot.yml`, que valida la configuración, y salió en verde. En el push a `main` solo corrió Qodana: no hubo CI ni `CD — Heroku`, así que no se desplegó nada.
+- Entre las 03:25 y las 03:27 UTC, Dependabot abrió los PR #113 a #121, los nueve contra `develop` y con el título en verde, y cerró el #58 («Superseded by #114»). Los #51 y #56 quedaron contra `main` y se cerraron según la opción A.
+- Hallazgo 1: Dependabot no respetó `labels: []`. Creó `dependencies`, `java` y `javascript` (03:25 UTC) y las puso en sus PR, aunque la documentación dice que `labels: [ ]` apaga todas. No volvió a comentar que faltaran etiquetas.
+- Hallazgo 2: el #116 (`zone.js` de 0.15.1 a 0.16.3) y el #120 (`typescript` de 5.7.3 a 5.9.3) son menores para Dependabot, pero salen del rango de Angular 19.2: `zone.js ~0.15.0` y `typescript >=5.5 <5.9` (`@angular/core` y `@angular/compiler-cli` 19.2.25). Los dos fallan en «Frontend · lint y build».
+- Decisiones del dueño (2026-12-10):
+  - Para el hallazgo 2, el bloque npm ignora `zone.js >=0.16.0` y `typescript >=5.9.0`, con un comentario que cita el rango, y se cierran #116 y #120. Descartó cerrarlos sin tocar la configuración, porque volverían con la siguiente versión, y dejarlos en rojo hasta el encargo de stack. El encargo de stack quita esas reglas.
+  - Para el hallazgo 1, se quita `labels: []` de los cinco bloques y de su comentario, porque no hace nada, y se aceptan las tres etiquetas que creó Dependabot. Descartó pedir explícitamente las etiquetas de `labeler.yml` y borrar las tres, por ser más líneas para el mismo fin, y dejar la línea con el comentario corregido.
+- Decidido por la IA sin preguntar: se usa `versions` con el rango exacto, y no un `ignore` de todos los menores, para que `typescript` 5.8 siga llegando.
+- El arreglo va en la rama `ci/BSM_16_RANGO_ANGULAR` y rige con la release siguiente.
