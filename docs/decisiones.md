@@ -1573,3 +1573,19 @@ Atiende la reserva de CI del cierre de I0 (BSM-14) y el paso 3 de la sección 7 
   - Pasar `pr-hygiene.yml` a `pull_request` no basta, porque la copia de `main` con `pull_request_target` seguiría corriendo en cada PR hasta la release.
   - Cambiar la rama por omisión a `develop` rompería `deploy-heroku.yml`: `workflow_run` también corre desde esa rama, y el entorno `produccion` solo admite `main`.
 - El plan pasa a la v0.2: el paso 6 corrige este registro, el 7 es la release y el 8 es el primer PR después de ella, validado en una sesión nueva. `DEPLOYMENT.md` anota de dónde corre `pull_request_target`.
+
+**Release del arreglo (paso 7).** El PR #108 (`ff1b4e5`), armado con `scripts/prepare-release.sh --fetch --push`, se fusionó en `main` como `c1e7028` el 2026-12-11 a las 02:04:38 UTC.
+- En el PR, el etiquetado (48693776261) salió en rojo con el error de siempre, como se esperaba. `harness-guard`, el CI, el título y Qodana salieron en verde, y CodeQL, Security e Imágenes Docker no corrieron.
+- En el push a `main`:
+  - el CI (48695273796) y Qodana salieron en verde;
+  - `CD — Heroku` (48695514141) desplegó el backend: «Desplegado c1e7028 como v20: health 200 a los 6 s y dyno up a los 6 s»;
+  - CodeQL, Security e Imágenes Docker no corrieron.
+- Con esto `main` ya no tiene los tres workflows, y terminan los rojos de los lunes. También queda resuelta la reserva de BSM-14 «`main` va una release atrás».
+- Hallazgos de la release, que no se tocan:
+  - Al cambiar `main`, Dependabot rebasó sus PR, y en ellos el etiquetado salió en verde por primera vez. El #53, que toca cuatro workflows, recibió `ci`.
+  - Esos mismos PR fallan en el título semántico con «Unknown scope "deps"». Dependabot titula `chore(deps): bump …`, y `pr-hygiene.yml` no admite el alcance `deps` ni la `/`. Es un problema anterior a BSM-15 y no es ninguno de los cuatro workflows.
+  - Dependabot cerró solo los PR #59, #57 y #48, de acciones que solo usaba `docker-image.yml`.
+- Decidido por la IA sin preguntar:
+  - `gh pr edit` falla con «Projects (classic) is being deprecated», así que el cuerpo del PR #107, que el dueño había intentado cambiar, se cambió con `gh api -X PATCH …/pulls/107 -F body=@archivo`.
+  - El `git pull --ff-only` de `develop`, que el dueño ya había pedido, lo hizo la sesión: había corrido 41 s antes de la fusión del #107, y el script arma la release con el `develop` local.
+- Falta el primer PR a `develop` después de la release (paso 8), que es el que lleva esta nota. Lo valida una sesión nueva con `valida-resultado`.

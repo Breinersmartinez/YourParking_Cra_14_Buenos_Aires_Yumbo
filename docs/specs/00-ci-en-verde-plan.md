@@ -1,6 +1,6 @@
 # Plan del CI en verde
 
-**Estado:** v0.2 · 2026-12-10 · ramas `ci/BSM_15_CI_EN_VERDE` (pasos 1 a 4, PR #106) y `docs/BSM_15_VERIFICACION_CI` (pasos 5 y 6, PR #107) · pasos 1 a 6 hechos. La v0.2 rehace el plan desde el paso 6, después de la validación 1 («no sirve»), con el criterio que cambió el dueño
+**Estado:** v0.2 · 2026-12-10 · ramas `ci/BSM_15_CI_EN_VERDE` (pasos 1 a 4, PR #106) , `docs/BSM_15_VERIFICACION_CI` (pasos 5 y 6, PR #107), `release` (paso 7, PR #108) y `docs/BSM_15_RELEASE_CI` (paso 8) · pasos 1 a 7 hechos; falta validar el paso 8. La v0.2 rehace el plan desde el paso 6, después de la validación 1 («no sirve»), con el criterio que cambió el dueño
 **Depende de:** [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (sección 7, paso 3), `docs/decisiones.md` (BSM-07, hallazgos del paso 5; BSM-14, reservas del cierre) y [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) (RNF-09 y RNF-26).
 
 Encargo: que dejen de fallar los cuatro workflows que fallan desde BSM-07 (CodeQL y Trivy, revisión de dependencias, etiquetado automático y CD — Imágenes Docker). Cada uno queda en verde o se apaga con su motivo escrito en `docs/decisiones.md`. Criterio de aceptación, como lo cambió el dueño después de la validación 1: en el push a `develop` después de fusionar el arreglo, y en el primer PR a `develop` después de la release que lleva el arreglo a `main`, ninguno de los cuatro sale en rojo, y cada uno que se apague tiene su motivo. El criterio de la v0.1 decía «en el siguiente PR a `develop`», y ese PR no podía salir en verde (segundo supuesto).
@@ -92,7 +92,7 @@ Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `gi
   > - En BSM-15: las tres líneas de «Después de fusionar el PR #106», y la validación 1, con su causa, su prueba, las decisiones del dueño y las rutas descartadas.
   > - En `DEPLOYMENT.md`, un párrafo sobre `pull_request_target`. `PLAN_DESARROLLO.md` pasa a la v0.28, con el paso 3 esperando la release.
   > - Comprobación: el `grep` solo encuentra la línea de esta comprobación, que cita el patrón. El criterio nuevo está en el encabezado, y `DEPLOYMENT.md:246` dice que `pull_request_target` corre desde `main`.
-- [ ] 7. Llevar `develop` a `main` con `scripts/prepare-release.sh --fetch --push`, en una sola llamada (BSM-09), abrir el PR de la release y, cuando el dueño lo fusione, revisar las corridas.
+- [x] 7. Llevar `develop` a `main` con `scripts/prepare-release.sh --fetch --push`, en una sola llamada (BSM-09), abrir el PR de la release y, cuando el dueño lo fusione, revisar las corridas.
   Comprobación en el PR de la release:
   - El etiquetado sale en rojo, como se espera, porque todavía lee el `labeler.yml` de `main`.
   - `harness-guard` sale en verde.
@@ -101,11 +101,30 @@ Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `gi
   Comprobación en el push a `main`:
   - No hay corridas de esos tres.
   - El CI y `CD — Heroku` salen en verde. La release despliega el backend por el cambio de `pom.xml` de BSM-14, y el dueño lo aprobó.
+  > Bloqueado un rato: al empezar el paso, el PR #107 seguía abierto. Después, el `develop` local quedó atrás porque el `pull` corrió 41 s antes de la fusión (reflog), y el script arma la release con el `develop` local. La sesión hizo el `git pull --ff-only`, y `develop` quedó en `d999cea`, con el paso 6.
+  >
+  > El ensayo en seco (`--fetch -n`) tomó `origin/main` (`dd7a699`) como base y `develop` (`d999cea`) como fuente. Daba 26 archivos, 820 líneas agregadas y 488 quitadas, sin harness. Fuera de `docs/`, `backend/pom.xml` solo cambia la descripción y `db/roles.sql` una línea de comentario, y no hay migraciones.
+  >
+  > PR #108 (`ff1b4e5`), con el mismo diff y 0 archivos del harness. Las tres condiciones se cumplen:
+  > - El etiquetado (48693776261) sale en rojo con «found unexpected type for label 'backend'», porque lee el `labeler.yml` de `main`.
+  > - `harness-guard` (48693775723), el CI (48693775798), el título y Qodana salen en verde.
+  > - No hay corridas de CodeQL, Security ni Imágenes Docker.
+  >
+  > Se fusionó como `c1e7028` el 2026-12-11 a las 02:04:38 UTC. En ese push:
+  > - el CI (48695273796) y Qodana (48695273731) salen en verde;
+  > - `CD — Heroku` (48695514141) sale en verde: «Desplegado c1e7028 como v20: health 200 a los 6 s y dyno up a los 6 s»;
+  > - CodeQL, Security e Imágenes Docker no tienen corridas.
+  >
+  > Lo que pasó al cambiar `main`:
+  > - Dependabot rebasó sus PR, y en ellos el etiquetado salió en verde por primera vez. El #53, que toca cuatro workflows, recibió `ci`.
+  > - Esos PR fallan en el título semántico («Unknown scope "deps"»), un problema anterior que no es de los cuatro.
+  > - Dependabot cerró solo los PR #59, #57 y #48, de acciones que solo usaba `docker-image.yml`.
 - [ ] 8. Abrir el primer PR a `develop` después de la release y validarlo contra el criterio, en una sesión nueva, con `valida-resultado`.
   Comprobación:
   - El etiquetado sale en verde y pone las etiquetas que corresponden a las rutas del PR.
   - Ninguno de los cuatro sale en rojo en ese PR ni en el push del paso 5.
   - Cada uno de los apagados tiene su motivo.
+  > Este PR es el de la rama `docs/BSM_15_RELEASE_CI`, que lleva las notas del paso 7. Con el `labeler.yml` de `main`, la simulación le da `docs`. Falta la validación, en una sesión nueva.
 
 ## Dónde se puede caer
 
