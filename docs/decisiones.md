@@ -1657,3 +1657,23 @@ Atiende lo que BSM-15 dejó abierto. Los PR de Dependabot iban a `main`: se salt
   - Para el hallazgo 1, se quita `labels: []` de los cinco bloques y de su comentario, porque no hace nada, y se aceptan las tres etiquetas que creó Dependabot. Descartó pedir explícitamente las etiquetas de `labeler.yml` y borrar las tres, por ser más líneas para el mismo fin, y dejar la línea con el comentario corregido.
 - Decidido por la IA sin preguntar: se usa `versions` con el rango exacto, y no un `ignore` de todos los menores, para que `typescript` 5.8 siga llegando.
 - El arreglo va en la rama `ci/BSM_16_RANGO_ANGULAR` y rige con la release siguiente.
+
+**Segunda release.** El PR #122 se fusionó en `develop` como `daf58b8`, y el PR #123 en `main` como `1898b40`, el 2026-12-11 a las 03:47:08 UTC. Los dos salieron en verde, también en el check `.github/dependabot.yml`. Las corridas de `CD — Heroku` sobre `1898b40` salieron `skipped`, como en BSM-15, cuando vienen del CI de un PR: no hubo despliegue. A las 03:48:43 UTC, Dependabot abrió el #124 (`typescript` 5.8.3, dentro del rango de Angular 19), con el título y el CI en verde. No volvieron ni `zone.js` 0.16 ni `typescript` 5.9.
+
+**Validación** (2026-12-11, con `valida-resultado`, en esta misma sesión, como pidió el dueño): **sirve con reservas**. Se cumplen las seis condiciones del criterio:
+- Base `develop`: sí. Los diez PR que abrió Dependabot después de la release (#113 a #121 y #124) van a `develop`.
+- Título en verde en «PR — Higiene»: sí, en los diez.
+- Ningún salto mayor: sí. Ninguno cambia el primer número de la versión. Ver la primera reserva.
+- Sin el comentario «The following labels could not be found»: sí, ninguno de los diez lo tiene.
+- El primer PR de una persona a `develop` después de la release sale en verde en el título: sí. Es el #122 (03:29:32 UTC), con `ci(ci): rango de angular 19 en dependabot BSM-16`.
+- Los PR contra `main` quedan según la opción A: sí. Los 12 mayores se cerraron antes de la release; después, el #58 lo cerró Dependabot (lo reemplazó el #114), y #51 y #56 los cerró la sesión. No queda ningún PR de Dependabot contra `main`.
+
+Lo que el criterio no cubrió:
+- «Salto mayor» se leyó como lo lee Dependabot, por el primer número. Un cambio menor puede salir del rango del stack, como `zone.js` 0.16 y `typescript` 5.9 frente a Angular 19.2. Hizo falta una segunda release para ignorarlos, y otros rangos de pares pueden dar lo mismo.
+- `labels: []` no hizo lo que dice la documentación. Por eso hay tres etiquetas nuevas, que nadie pidió: `dependencies`, `java` y `javascript`.
+- Se vieron dos corridas, las que dispararon los cambios de configuración. La primera corrida programada es el lunes 2026-12-14, y en las acciones y en Docker todavía no salió ningún PR menor que confirme sus reglas.
+- Los ocho PR abiertos (#113 a #115, #117 a #119, #121 y #124) están en verde, pero fusionarlos queda fuera de este encargo.
+
+A dónde se vuelve: a ningún tramo de BSM-16. Salir de Node 20 y de los rangos de Angular 19 es el encargo de stack, que tiene que quitar las reglas de `zone.js` y `typescript`.
+
+Con esto BSM-16 queda terminado.
