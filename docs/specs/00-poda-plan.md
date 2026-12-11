@@ -110,9 +110,13 @@ git diff --name-only --diff-filter=AM d3fdc76...HEAD -- backend frontend | xargs
 ## Después de fusionar (pasos manuales del dueño, fuera de los 7)
 
 - Quitar de Heroku las variables que sobran (`USER_NAME_MAIL`, `APP_PASSWORD` y `ACCESS_TOKEN`) después de desplegar (caso borde; D33).
+  > Hecho el 2026-12-03 por el dueño: releases v14 a v16 de Heroku (`decisiones.md`, BSM-06, «Cierre en producción»).
 - CA10: con el frontend desplegado en Vercel, mirar que la landing no muestre datos inventados.
+  > Hecho el 2026-12-09 (BSM-14): el despliegue de producción de Vercel es `dd7a699`, la punta de `main`, con el mismo `frontend/` que `develop`. A 360 px y en escritorio muestra solo «Parqueadero de motos. Muy pronto, más información.» y el botón «Ingresar»; el título y las descripciones de la página dicen lo mismo.
 - Crear a mano el primer `ADMIN` de la base de producción, si hace falta antes de I1 (D44(7)).
+  > Hecho el 2026-12-03 por el dueño, en la consola SQL de Neon (BSM-06, «Después de fusionar»).
 - Al fusionar en `develop`, `deploy.yml` corre «Deploy a dev» porque la poda toca `backend/` y `frontend/`. Fallará como el 2026-11-23, porque el repo no tiene secretos de despliegue; no despliega nada ni toca Heroku. Se arregla en la rama de CI, fuera de la poda (D37).
+  > `deploy.yml` salió el 2026-12-08 en `0ae68ff` (BSM-07), que lo reemplaza por el despliegue continuo a Heroku.
 
 ## Qué se entrega al final
 

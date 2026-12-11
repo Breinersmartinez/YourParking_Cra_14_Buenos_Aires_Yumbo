@@ -1,7 +1,7 @@
 <!--
 Título del PR: tipo(alcance): resumen BSM-NN
 - Tipos: feat, fix, perf, refactor, test, build, ci, chore, docs, style, revert.
-- Alcances: backend, frontend, docs, ci, docker, db, metrics, release.
+- Alcances: backend, frontend, docs, ci, docker, db, release, skills.
 - El resumen lleva solo letras sin tilde, números, espacios y guion (máximo 100 caracteres).
 - BSM-NN va con guion; la rama sí usa guion bajo (tipo/BSM_NN_NOMBRE).
 Ejemplo: feat(backend): alta de clientes con motos BSM-03

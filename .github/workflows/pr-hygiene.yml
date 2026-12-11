@@ -46,8 +46,8 @@ jobs:
             ci
             docker
             db
-            metrics
             release
+            skills
           requireScope: false
           subjectPattern: ^[A-Za-z0-9\-\s]{1,100}$
           subjectPatternError: >-

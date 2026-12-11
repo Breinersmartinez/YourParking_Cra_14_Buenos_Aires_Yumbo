@@ -1,6 +1,6 @@
 -- Roles y esquema de la base; corre una vez por ambiente, como dueño de la base, con el esquema vacío (D42(6)).
 -- migrador es dueño de parqueadero y solo lo usa Flyway; app lee, inserta y actualiza, pero no borra ni cambia tablas (D42(3), RN-10).
--- Las claves no van aquí: después se ponen con \password migrador y \password app (docs/DEPLOYMENT.md, Base de datos).
+-- Las claves no van aquí: se ponen después con psql, con \password en Docker y ALTER ROLE … WITH PASSWORD en Neon (docs/DEPLOYMENT.md, Base de datos; D46).
 -- app inserta en las columnas IDENTITY sin USAGE en las secuencias: lo probó CA4 en PostgreSQL 18 (D43(1)).
 
 CREATE ROLE migrador LOGIN;

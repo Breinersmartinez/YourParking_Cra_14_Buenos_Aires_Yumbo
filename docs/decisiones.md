@@ -816,6 +816,27 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 - Documentar las ramas de Neon en `DEPLOYMENT.md`, debajo de «En Neon», y no en un documento aparte: es donde se lee antes de tocar la base.
 - Escribir en esa sección que, en una rama creada desde `production`, los pasos 2 y 3 de «En Neon» no se repiten. Lo había encontrado la validación del resultado.
 
+**Reespecificación después de ejecutar (2026-12-08)**
+- El dueño pidió hacer las correcciones que dejó abiertas la validación del resultado. Decidió además que la sección «Base de datos» de `docs/DEPLOYMENT.md` le sirve como evidencia de los procesos que se hicieron en la práctica, sin repetir el ensayo de Neon él solo.
+- Análisis v0.32: agrega D46. D42(6) y D43(17) dicen ahora que en Neon las claves se ponen con `ALTER ROLE … WITH PASSWORD`, porque Neon rechaza la clave cifrada que manda `\password`; en Docker sigue `\password`.
+- Spec v0.5: 4.2, paso 2, y el caso «Rama de Neon de desarrollo» siguen D46; ese caso dice además que una rama nacida de producción ya trae los roles y no corre `db/roles.sql`. CA8 pasa de «el dueño la sigue solo en una rama de Neon» a «registra lo que se hizo en la rama de prueba y en producción». Con el texto anterior, CA8 no se cumplió: los pasos de Neon los hizo la sesión a pedido del dueño. El cambio lo decidió el dueño después de ejecutar, y no lo convierte en cumplido hacia atrás.
+- `db/roles.sql`: solo cambia el comentario de la línea 3; el script hace lo mismo y no se vuelve a correr en ningún ambiente.
+- El plan marca como resuelta la incoherencia del paso 5. La del paso 6 (D43(8) suponía tablas viejas en producción) sigue anotada: es un hecho de lo que pasó y no cambia ningún requisito.
+
+**Decidido por la IA en la reespecificación, pendiente de confirmar**
+- Anotar las dos correcciones como una decisión nueva, D46, y no solo editar D42 y D43, porque el análisis pide que un cambio se anote como decisión y suba la versión.
+- Acortar 4.2, paso 2, y el caso de la rama para que la spec siga en una página: queda con 956 palabras, 15 más que la v0.4. La spec ya no repite que `\password` manda la clave cifrada; eso está en `DEPLOYMENT.md`.
+- Hacer todo en esta sesión, que es la misma que ejecutó BSM-06, porque el dueño lo pidió. La revisión de estas correcciones la tendría que hacer una sesión nueva.
+
+**Cierre en producción (2026-12-09)**
+- CA6 en producción: el primer despliegue (v13, 2026-12-03) creó las tablas, y los registros de Heroku muestran «Schema "parqueadero" is up to date. No migration necessary.» en los arranques posteriores, incluidos los de los despliegues de BSM-07 (v17 y v19, 2026-12-08) y el rollback (v18). CA6 queda comprobado en producción. Las fechas van en hora de Bogotá.
+- Variables de Heroku: quedan `URL_DB`, `USER_NAME`, `PASSWORD_DB`, `USER_NAME_MIGRADOR`, `PASSWORD_DB_MIGRADOR`, `TOKEN_JWT` y `PORT`. El dueño quitó `ACCESS_TOKEN`, `APP_PASSWORD` y `USER_NAME_MAIL` el 2026-12-03 (v14 a v16). `PORT` estaba desde antes; Heroku asigna la suya al arrancar.
+- Un solo camino de despliegue: el entorno de GitHub de la integración de Heroku (`yourparking-cra14-buenos-aires`) no registra despliegues después del 2026-12-03. Los releases de BSM-07 salieron solo por el CD (entorno `produccion`), y `scripts/deploy-backend-heroku.sh` queda como respaldo manual.
+- La sesión leyó en Heroku solo los nombres de las variables, la lista de releases y las líneas de Flyway de los registros; ningún valor.
+- El espacio temporal de la sesión ya no tiene `admin-prueba.txt`, con la clave del `ADMIN` de la base local de Docker, ni los demás archivos de prueba. Si el dueño necesita esa clave, la cambia con `make db-shell` o vuelve a crear la base con `make clean`.
+- El dueño cambió la clave de `neondb_owner` en el panel de Neon el 2026-12-09, porque pasó por la sesión del paso 5. La clave nueva no pasó por la sesión. La app no usa ese rol: entra con `app` y Flyway con `migrador`.
+- El plan marca hechos los tres pasos de «Después de fusionar». Con esto, BSM-06 queda cerrado.
+
 ### BSM-07 · Spec del despliegue continuo a Heroku (2026-12-03)
 
 **Especificar** (con `especifica-encargo`; sin entrevista: el dueño fijó tres decisiones al abrir la tarea)
@@ -1230,3 +1251,325 @@ Veredicto: «sirve con reservas». CA4 a CA9 se cumplen, medidos en esta sesión
 
 **Decidido por la IA en el paso 5, pendiente de confirmar**
 - Los documentos van en una rama nueva con el mismo número (`ci/BSM_07_DOCS_CD_HEROKU`), porque es el mismo trabajo, y no en `ci/BSM_07_CD_HEROKU`, cuyo PR ya está fusionado.
+
+**Paso 5 del plan: activar sin desplegar, cerrado** (2026-12-09)
+- Lo comprobado con `gh`, solo nombres:
+  - Entornos: `Preview`, `Production` (de Vercel) y `produccion`. `produccion` tiene la regla de ramas `main`, ningún revisor y el secreto `HEROKU_API_KEY`. El repositorio no tiene secretos.
+  - La primera vez, `produccion` tenía «Selected branches and tags» sin ninguna regla, así que aceptaba cualquier rama. El dueño agregó `main` después de la comprobación.
+- Lo que hizo el dueño fuera del repo:
+  - Creó el token con `--expires-in 31536000`. En el chat solo mostró el comienzo, que no alcanza para usarlo, y no se anotó.
+  - Desconectó la integración de Heroku. La captura de Deploy muestra «Connect to GitHub», sin «Automatic deploys».
+- El PR #80 llevó los documentos a `develop`, y el `grep` de CA8 da 0 sobre `origin/develop`.
+- Release A: el PR #81 se fusionó en `main` como `eb1a95e` (2026-12-09 01:20 UTC). `main` tiene `deploy-heroku.yml`, y no `deploy.yml` ni `deploy-stack.yml`.
+- **CA8, segunda mitad, se cumple.** Desde el push, `gh api …/deployments` solo muestra despliegues de `vercel[bot]` (`Production` en `eb1a95e`, y `Preview` en las ramas), y el entorno `yourparking-cra14-buenos-aires` no reapareció.
+- El CI no corrió en `main` (la release no cambia `backend/` ni `frontend/`), y `CD — Heroku` no tiene corridas. Es lo que decía el primer supuesto del plan.
+- Hallazgos que no se tocaron, porque son configuración del repositorio fuera de 00-cd-heroku.md (no son checks obligatorios y ya fallaban en la release #71):
+  - CodeQL y Trivy del repositorio: «Code scanning is not enabled for this repository».
+  - Revisión de dependencias: «Dependency review is not supported on this repository» (pide el gráfico de dependencias o Advanced Security).
+  - Etiquetado automático: `.github/labeler.yml` usa un formato viejo para la etiqueta `backend`.
+  - «CD — Imágenes Docker» falla en todas las ramas: el escaneo Trivy de la imagen no puede leer el nombre de la imagen.
+
+  Se proponen como una tarea aparte.
+
+**Paso 6 del plan: ensayo de CA5 y primer despliegue sano, cerrado** (2026-12-09)
+- Release B: el PR #82 agregó `backend/Procfile` (`web: java -jar target/ensayo-ca5-no-existe.jar`), y la release #83 lo llevó a `main` (`fc2c0b1`). El primer despliegue (corrida 48206395970) anotó v16, lo que prueba el token contra la API y que `Range` se acepta. El push falló con «Authentication failed».
+- Causa: la documentación de Heroku pide un usuario vacío y la clave como contraseña, pero con el usuario vacío git no manda el encabezado `Authorization`. Se probó en local con un servidor que registra la autenticación Basic. Heroku no cambió (sin release nueva y sin rollback, como debía).
+- Arreglo, aprobado por el dueño: `GIT_ASKPASS` responde `heroku` como usuario y el token como contraseña (PR #84). La release #85 lo llevó a `main` (`f20aa67`).
+- Tropiezo con esa release: `prepare-release.sh --fetch` y después `--push`, en dos llamadas, armaron la segunda vez la rama sobre el `main` local, que estaba 4 commits atrás. Además, el PR #86 fusionó `develop` en `release`. El PR #85 llegó a mostrar 100 commits, 1.694 archivos y el harness, y no se fusionó así. Se rehízo con `git branch -f main origin/main` y una sola llamada `--fetch --push`. El #85 quedó con 1 commit y 1 archivo, y el check del harness en verde.
+- **6a (CA5) se cumple.** Se volvió a correr el CI 48206139853 de `fc2c0b1` (despliegue 48209740811):
+  - Anotó v16. El push tardó 38 s (02:02:18 a 02:02:56 UTC) y creó v17 («Procfile declares types -> web»).
+  - v17 no dio health 200 en 241 s. Según `heroku logs`, se cayó a las 02:02:53 y a las 02:02:59.
+  - El rollback por `id` creó v18, copia de v16, con health 200 y dyno `up` en 16 s.
+  - Terminó en rojo con «Falló v17; volvió v16 como v18; respondió: sí», 4 min 17 s después de que volvió el push (el límite son 10 min).
+  - La API estuvo caída unos 4 min 23 s (02:02:48 a 02:07:11), con el permiso del dueño (la base solo tiene datos de prueba y nadie usa la API).
+- **6b (CA4) se cumple.** El PR #87 borró el `Procfile`, y la release #88 llevó `main` a `dd7a699`:
+  - El CI 48211849326 salió en verde a las 02:19:05, y el despliegue 48212081297 corrió solo.
+  - Anotó v18. El push tardó 38 s (Maven 4,8 s; «Procfile declares types -> (none)»).
+  - Terminó con «Desplegado dd7a699c45c5513cffa8c227195ba06979ffb216 como v19: health 200 a los 6 s y dyno up a los 6 s», 1 min 2 s después del CI en verde.
+  - Los segundos cuentan desde que vuelve el push. Heroku reinicia el dyno durante el push: según `heroku logs`, v19 pasó de `starting` (02:19:52) a `up` (02:20:04,8), en 12,7 s, con Spring en 6,6 s.
+- **6c se cumple:** el CI de `dd7a699`, vuelto a correr, da verde «Sin release nueva: Heroku ya tiene este backend/» (48213143314, 16 s).
+- **6d se cumple:** el CI de `fc2c0b1`, vuelto a correr, da verde «Heroku ya tiene este commit o uno más nuevo; no se despliega» (48213418655). El push salió `[rejected] 91ff455 -> main (fetch first)`, y `91ff455` es ancestro de `8eb5cee`.
+- Volver a correr un CI sí emite `workflow_run`. El caso que el plan temía no se dio.
+- Lo que confirmó el dueño en Heroku:
+  - Activity: v17 «Deployed 91ff455», v18 «Rollback to v16», v19 «Deployed 8eb5cee». Ninguna release después de 6c y 6d.
+  - `heroku releases`: la actual es v19.
+  - `heroku ps`: `web.1` Eco `up` en v19, con el comando por omisión del buildpack (`java -Dserver.port=$PORT $JAVA_OPTS -jar target/parking_management-0.0.1-SNAPSHOT.jar`).
+  - `heroku logs`: ningún R10.
+- **Arranque (validación 1):** en los seis arranques del registro, Spring tarda de 6,4 a 8,7 s y el dyno queda `up` de 12,5 a 14,5 s después de empezar. Está muy lejos de los 90 s, y el plan no se detuvo. El riesgo que dejó el paso 2 (54 a 91 s en este equipo cargado) no se da en Heroku. Un despliegue sano deja la API sin responder unos 13 s, porque Eco no tiene preboot.
+- Hallazgos:
+  - En la lista de corridas, `CD — Heroku` aparece con el último commit de `main`, no con el desplegado (`workflow_run` corre en la rama por omisión). El ensayo de `fc2c0b1` aparece como `f20aa67`. El workflow sube bien el `head_sha`. Se agrega a `DEPLOYMENT.md`, «Cómo leer el resultado».
+  - Heroku instala OpenJDK 25, porque `backend/` no tiene `system.properties`, mientras el CI y el `Dockerfile` usan 17. La API arranca bien con 25. El dueño ya decidió al planear que `system.properties` no entra (respuesta 1), y queda así.
+  - `actions/checkout` y `amannn/action-semantic-pull-request` avisan que usan Node 20, que está obsoleto. Por ahora no falla nada.
+  - `scripts/prepare-release.sh` termina recomendando `--push` solo, que es lo que armó la release sobre el `main` local viejo. Además, propone el título «chore(release): core de la aplicación», que el patrón de `pr-hygiene.yml` (`^[A-Za-z0-9\-\s]{1,100}$`) rechaza por la tilde, aunque el mensaje habla de longitud. `DEPLOYMENT.md` («Ramas y release») enseña las dos cosas. Se propone como una tarea aparte, porque cambia el script de releases, fuera de esta spec.
+
+**Decidido por la IA en el paso 6, pendiente de confirmar**
+- Para el ensayo se volvió a correr el CI de `fc2c0b1` en lugar de armar otra release B, porque `main` ya tenía el `Procfile` y el arreglo de la subida no cambia `backend/` (su release no corre el CI).
+- La tarea del script de releases queda fuera del PR del informe, que solo agrega a `DEPLOYMENT.md` la nota sobre el commit de cada corrida.
+
+**Paso 7 del plan: informe de CA3 a CA9** (2026-12-09)
+- **CA3 se cumple.**
+  - `CD — Heroku` tiene 12 corridas. Las 7 que vienen de un CI de PR (`release`, `ci/BSM_07_ENSAYO_CA5`, `ci/BSM_07_FIN_ENSAYO_CA5` y una de Dependabot) o de un push a `develop` salen `skipped`.
+  - Las 5 que corrieron nombran en su registro un CI de push a `main` (48206139853 y 48211849326).
+  - El `if` pide `conclusion == 'success'`, `event == 'push'`, `head_branch == 'main'` y el mismo repositorio, así que un CI en rojo o cancelado en `main` tampoco despliega.
+- **CA4 se cumple:** paso 6b, corrida 48212081297, `dd7a699` como v19, sin ningún paso manual.
+- **CA5 se cumple:** paso 6a, corrida 48209740811. Volvió v16 como v18, con health 200, y terminó en rojo 4 min 17 s después de la compilación.
+- **CA6 se cumple.**
+  - El repositorio no tiene secretos, y `produccion` solo tiene `HEROKU_API_KEY`, con la regla de ramas `main` y sin revisores.
+  - En `origin/main` y en `origin/develop`, `HEROKU_API_KEY` solo aparece en `deploy-heroku.yml`, en sus cuatro bloques `env:`.
+  - Los registros de las 5 corridas que corrieron muestran `HEROKU_API_KEY: ***`, con 0 líneas `HRKU-` y 0 `Bearer` seguidos del token.
+- **CA7 se cumple:** paso 2, en PostgreSQL 18.7.
+- **CA8 se cumple.** El `grep` da 0 líneas en `origin/main` y en `origin/develop`. La segunda mitad se comprobó en el paso 5.
+- **CA9 se cumple.**
+  - Los cuatro archivos no están en `main` ni en `develop`, y el `Procfile` del ensayo tampoco.
+  - El script ya no nombra `heroku.yml`.
+  - La regla de 4.4 está en `AGENTS.md` (línea 31, en `develop`, porque `AGENTS.md` no va a `main`) y en la plantilla del PR.
+  - `DEPLOYMENT.md` trae lo de 4.5 (paso 4) y ningún correo.
+  - El dueño hizo sus pasos fuera del repo (paso 5).
+  - Los tres comandos, en verde e iguales a la línea base: `./mvnw -B clean verify` con 1 prueba, 0 fallos, 0 `[WARNING]` y un jar de 65.792.242 bytes; `npm run lint` con 0 errores y 12 avisos; `npm run build` con 392,82 kB iniciales y sin aviso de presupuesto.
+- Todas las reservas de «Qué cubre cada reserva» quedaron cubiertas. La validación 1 (medir el arranque) dio de 12,5 a 14,5 s hasta `up`. La validación 3 (el caso sin cambios en `backend/`) es 6c.
+
+### BSM-08 · Explicación del sistema tras I0 (2026-12-08)
+
+`docs/EXPLICACION_SISTEMA.md` pasa de la v0.1 (2026-11-23) a la v0.2 para contar BSM-06 y BSM-07. El dueño aprobó el resumen de cambios antes de escribir.
+
+**Decidido por la IA sin preguntar**
+- Las palabras se cuentan como manda RNF-26 (`wc -w` sin la línea `**Estado:**` ni bloques de código): la v0.1 tiene 806 y la v0.2, 898. El tope de C1 (806 + 15 % = 926) es más alto que el de RNF-26 (900), así que manda el de RNF-26.
+- C5 (sin jerga sin explicar) se aplica a toda la página y no solo a lo nuevo, porque C7 la lee entera una persona que no programa. Salen JWT, BCrypt, CORS, Swagger, `health`, Spring, JPA, ArchUnit y `controller → service → repository`; quedan dichos con palabras del negocio o se quitan. «Esquema», «Flyway», «rollback», «frontend», «backend», y «pruebas automáticas» se explican en la misma frase.
+- Para caber en 900 palabras se quitaron detalles que viven en otros documentos: el párrafo sobre los comentarios del código (queda una línea con RNF-27 y RNF-28), la viñeta de los módulos de listas simples, el CORS y el anuncio de la matriz de permisos en I9 dentro de «Seguridad» (I9 sigue en «Cómo se pone en marcha»).
+- La sección nueva «Dónde viven los datos y cómo se publica» entra como 6, y las siguientes corren un número. La regla de la base va en «Reglas para no complicarlo ni romperlo» (antes «Regla para no complicarlo»), como se aprobó.
+- El dibujo se corrige como en la validación 1 de BSM-01: el navegador baja las pantallas de Vercel y habla directo con el backend.
+- «4 minutos» redondea los 240 s de `docs/specs/00-cd-heroku.md`, 4.3. «Cortes de mes» pasa a «cierres de mes».
+- «Hoy funcionan los cimientos (I0)» dice lo que BSM-06 y BSM-07 dejaron en producción y que las tres piezas están en internet; no dice que I0 esté terminado, porque el plan le pone más tareas. Que el frontend sigue publicado en Vercel se toma de `AGENTS.md` y `docs/DEPLOYMENT.md`, sin entrar a Vercel.
+
+**Prueba de lectura (C7, RNF-26)**
+- El dueño leyó la v0.2 a una persona de la familia que no programa, y la entendió sin correcciones (2026-12-08).
+
+**Validación 1 de la explicación v0.2 (BSM-08)** (2026-12-08, con `valida-resultado`, sobre `6f055a2`, en una sesión nueva que no escribió la v0.2; anotada en la rama `docs/BSM_08_VALIDACION_EXPLICACION`). Veredicto: «sirve con reservas». Las ocho condiciones se cumplen. Las reservas son hallazgos fuera del criterio: la sección 7 cuenta en presente cosas que llegan desde I1, y «sin inteligencia artificial» perdió «dentro del producto».
+
+Cuando se validó, la rama `docs/BSM_08_EXPLICACION_I0` ya estaba fusionada en `develop` (`56261ef`, PR #91 y #92). Por eso se comparó contra `28d4f34`, el `develop` de antes de BSM-08: `git log 28d4f34..6f055a2` da los dos commits de BSM-08 y `git diff --stat 28d4f34 6f055a2` toca solo `docs/EXPLICACION_SISTEMA.md` y `docs/decisiones.md`. La v0.1 se tomó de `git show 28d4f34:docs/EXPLICACION_SISTEMA.md`. La revisión llegó después de fusionar, y no antes, como pide el ciclo (definición de terminado: «La revisión la hizo una sesión nueva contra el criterio escrito»). Si hay correcciones, van en un PR aparte sobre `develop`.
+
+| Condición del criterio | Cumple | En qué me baso |
+|---|---|---|
+| C1. Una página: no más que la v0.1 + 15 % y 900 o menos | sí | Conteo de RNF-26 (`grep -v '\*\*Estado:\*\*' \| awk '/^```/{f=!f;next} !f' \| wc -w`): v0.1, 806; v0.2, 898. Tope del 15 %: 926,9; manda el de 900. Ninguna versión tiene línea `**Estado:**`; la de «Versión» se cuenta |
+| C2. Datos, dos llaves, tablas solas, publicación automática y vuelta atrás, con palabras de quien no programa y ciertas | sí | Línea 52 (esquema propio en Neon): `00-esquemas-bd.md` 1 y 4.1, `DEPLOYMENT.md` «Base de datos». Línea 53 (migrador construye; app lee, anota y corrige, no borra; la base lo impide): EB1 y 4.1. Línea 54 (Flyway al arrancar, en orden, sin repetir): 4.3, EB2 y CA6; «En Neon», paso 5 («up to date»). Línea 55 (automático con las pruebas en verde; si no responde en 4 minutos vuelve la anterior y avisa): `00-cd-heroku.md` 4.1 y 4.3 (240 s, rojo), EC1 y EC2; `DEPLOYMENT.md` «Cómo se despliega» |
+| C3. La regla: un cambio en la base no rompe la versión anterior, porque volver atrás devuelve el programa y no los datos; no contradice 4.4 | sí | Línea 72. Es la regla (h) de 4.4; «quitar o renombrar en dos publicaciones, cuando funciona se quita lo viejo» es parte de 4.4 y coincide con `DEPLOYMENT.md` («la segunda se fusiona cuando la primera ya está en verde»). Omite el enum y la transacción; no los contradice |
+| C4. Nada que ya no exista, y nada presentado como hecho hoy si es de un incremento posterior | sí | `grep -niE "mercado ?pago\|reserva\|piso\|zona\|ssh\|servidor propio"` sin resultados. La única frase en «hoy» (línea 66) nombra lo que BSM-06 y BSM-07 dejaron en producción y dice «Lo demás llega desde I1». «Ya probada» la respalda el paso 6a de BSM-07 (CA5: volvió v16 como v18, health 200). Ver el primer hallazgo |
+| C5. Sin claves, hosts, correos ni datos reales; cada término técnico explicado en la misma frase | sí | `grep` de `@`, `http`, `.com`, `ep-`, el nombre de la app de Heroku y `neondb` sin resultados; el nombre del repositorio no cuenta como dirección (D41). Explicados en la frase donde aparecen por primera vez: frontend y backend (dibujo y línea 47), Vercel, Heroku y Neon (47), esquema (52), Flyway (54), pruebas automáticas y rollback (55). La línea 55 repite «backend» ya explicado. No queda ninguno de los que BSM-08 dice quitar (`grep` de JWT, BCrypt, CORS, Swagger, health, Spring, JPA, ArchUnit, controller, Angular, PostgreSQL, LLM, `POR_COBRAR`) |
+| C6. Dice v0.2 con fecha 2026-12-08 | sí | Línea 3: «Versión 0.2 · 2026-12-08» |
+| C7. La entendió una persona que no programa (testimonio anotado) | sí | BSM-08, «Prueba de lectura (C7, RNF-26)», con fecha 2026-12-08 |
+| C8. El dibujo: 6 cajas o menos y 64 columnas o menos | sí | 4 cajas (navegador, frontend, backend y base de datos); la línea más ancha tiene 46 caracteres (`wc -m` por línea) |
+
+**Lo que el criterio no cubrió** (no cambia el veredicto)
+- La sección 7 cuenta en presente la clave cifrada, el vencimiento de la sesión, los 5 intentos, que en producción solo quede la página técnica, el aviso «Despertando el servidor…» y la copia semanal. Son de I1, I6 o del piloto: «Despertando» no está en `frontend/src`. Lo acota la línea 66, que viene después y no la nombra. Una persona de la familia puede creer que ya funcionan. Las secciones 3 y 4 hablan igual, como en la v0.1, pero se leen como diseño.
+- Línea 49: «Sin pasarela de pagos ni inteligencia artificial.» La v0.1 decía «ni LLM dentro del producto». Sin «dentro del producto» se puede leer que el sistema se hizo sin IA, y RNF-28 pide que su uso no se oculte.
+- Quedan 2 palabras de margen (898 de 900). La explicación de I1 tendrá que quitar para poder agregar.
+- La entrada BSM-08 cuenta «repositorio» entre los términos explicados en la misma frase; la v0.2 ya no lo usa (la línea 61 dice «código»). No anota estos cambios del diff, que pueden estar en el resumen que aprobó el dueño y que no se vio: salen «Sin microservicios ni colas», «canal opcional», «(pocos días)» y «Cada fin de mes se comparan app y cuaderno»; «una sola vez por moto y fecha» pasa a «sin duplicarse nunca». Lo demás que anota sí está en el diff: conteos, jerga, recortes, secciones, dibujo, «4 minutos», «cierres» y «Hoy funcionan los cimientos».
+- Las entradas de los pasos 5 a 7 de BSM-07 llevan fecha 2026-12-09, que es la fecha en UTC (el PR #81 se fusionó a las 01:20 UTC); el commit que las trae es del 2026-12-08.
+
+**Qué se corrige, y dónde** (propuesto, sin aplicar; PR aparte sobre `develop`)
+- Tramo: ejecutar, sobre `docs/EXPLICACION_SISTEMA.md`; el encargo no cambia.
+- Sección 7: abrirla con «Desde I1:» o pasar su título a «Seguridad y resistencia (se construye desde I1)».
+- Línea 49: «Sin pasarela de pagos ni inteligencia artificial en la app.» Son 3 palabras más (901): hay que quitar al menos una, por ejemplo «(explicable en una página)» de la línea 3.
+- En la entrada BSM-08, quitar «repositorio» de la lista de términos explicados.
+
+**Decidido sin preguntar**
+- C5, «se explica en la misma frase»: se exige en la frase donde el término aparece por primera vez, no en cada repetición.
+- C4: la frase de la línea 66 basta para que las secciones 3, 4 y 7 no cuenten como «hecho hoy»; el riesgo de leerlo así queda como primer hallazgo.
+- C8: el dibujo no traza cajas; se cuentan sus 4 elementos.
+
+**Correcciones tras la validación 1 (v0.3)**
+- Se atienden las reservas 1 y 2 y la de la bitácora. La sección 7 dice «de I1 a I6» y no «Desde I1», porque mezcla I1 (clave y 5 intentos), I2 (aviso «Despertando el servidor…», animación A4) e I6 (copia semanal). «En la app» devuelve el sentido de «dentro del producto» (D36).
+- **Decidido por la IA en la v0.2 y no anotado entonces:** para caber en 900 salieron «Sin microservicios ni colas», «canal opcional», «(pocos días)» y «Cada fin de mes se comparan app y cuaderno», y «una sola vez por moto y fecha» pasó a «sin duplicarse nunca». El detalle sigue en el análisis y en la spec de arquitectura.
+
+### BSM-09 · Corrección de prepare-release.sh (2026-12-09)
+
+Atiende el hallazgo del paso 6 de BSM-07: el script terminaba recomendando `--push` solo, que armó la release #85 sobre el `main` local, 4 commits atrás, y proponía un título con tilde que `pr-hygiene.yml` rechaza. El dueño aprobó el diff antes de escribir.
+
+- `scripts/prepare-release.sh`: solo cambia el mensaje final. Recomienda `--fetch --push` en una llamada y dice por qué, propone `chore(release): core de la aplicacion BSM-NN` y quita la alternativa `git push --force-with-lease`, que publicaba la rama tal como quedó armada.
+- `docs/DEPLOYMENT.md`, «Ramas y release»: enseña lo mismo (revisar con `--dry-run --fetch`, publicar con `--fetch --push`, el mismo título con `--body`), y la lista del harness pasa a ser la del script. Antes contaba `docs/ANALISIS_REQUISITOS.md` y `docs/PLAN_DESARROLLO.md` como harness, pero el script no los excluye y `origin/main` los tiene.
+
+**Verificación**
+- C1: el mensaje final, expandido con los valores por omisión, dice `scripts/prepare-release.sh --fetch --push` y «así la release sale de origin/main actualizado y no del main local».
+- C2: un comprobador lee de `pr-hygiene.yml` el `subjectPattern` (`^[A-Za-z0-9\-\s]{1,100}$`), los tipos y los alcances. El título del script y el de `DEPLOYMENT.md` son el mismo y pasan, con `NN` y con `09`; el título anterior no pasa.
+- C4: `bash -n` sale con 0. El script exige el árbol limpio, así que `--dry-run --fetch` se corrió con la versión nueva en un worktree temporal: salió con 0 (base `origin/main` en `dd7a699`), y el HEAD y la rama no cambiaron.
+- C5: `git status` muestra solo el script, `DEPLOYMENT.md` y este archivo.
+
+**Decidido por la IA sin preguntar**
+- El título lleva `BSM-NN` literal: el script no sabe qué tarea llega a `main`, y una opción `--title` cambiaría el flujo. `BSM-NN` pasa el patrón y el mensaje pide cambiar `NN`.
+- La lista del harness de `DEPLOYMENT.md` se corrige a la del script, porque C3 pide que enseñen lo mismo.
+- El bloque de comandos de `DEPLOYMENT.md` va sin comentarios `#`, para que se pueda pegar en zsh; la explicación pasa a la prosa.
+- El mensaje final es el mismo siempre, también tras un `--fetch --push`; volver a correrlo recrea la rama sin daño.
+
+**Hallazgo que no se tocó** (decisión del dueño: queda para otra tarea)
+- El mensaje final sigue ofreciendo «O, sin PR: `git switch main` / `git merge --ff-only release`», que contradice `CONTRIBUTING.md` («`main` solo cambia con el PR de release») y no aparece en `DEPLOYMENT.md`.
+
+### BSM-10 · Pruebas de las skills propias (2026-12-09)
+
+Parte 1: `docs/pruebas-skills.md` v0.1, con los pedidos de las cuatro pruebas de cada skill y la evidencia de la bitácora. El dueño aprobó el contenido antes de escribirlo. Los resultados llegan en la parte 2.
+
+**Cambios que pidió el dueño al aprobar**
+- `valida-resultado`, pruebas 1 y 3: `docs/specs/00-arquitectura.md` tiene CA1 a CA10, no CA1 a CA8. El borrador solo había contado las de «En este documento» (CA9 y CA10 van bajo «Después»).
+- La evidencia de BSM-06 en `planea-trabajo` y `ejecuta-plan` decía que el paso 6 seguía abierto. Se tomó de la casilla del plan, que se había quedado vieja: el dueño puso las variables en Heroku y desplegó (BSM-06, «Después de fusionar»). El paso 6 queda marcado en `specs/00-esquemas-bd-plan.md`, citando esa entrada.
+- La sesión de la prueba 1 cuenta como la primera corrida de la prueba 3, así que la prueba 3 pide una sola sesión nueva. En total son 12 sesiones, 3 por skill.
+
+**Decidido por la IA sin preguntar**
+- La activación se mide por la llamada a la herramienta `Skill` con el nombre de la carpeta, y no por si la respuesta se parece al formato.
+- Todos los pedidos terminan en «no escribas archivos» o «no cambies nada», para que las sesiones no dejen cambios. Como la frase es la misma en las pruebas 1 y 3, no cambia la comparación.
+- Los objetos son del repo y no se escriben: I1 del plan, los cuatro workflows que fallan (hallazgo de BSM-07), un plan de tres conteos y la spec de arquitectura.
+- Si `especifica-encargo` entrevista primero, se contesta siempre con la misma frase, para que la prueba 3 compare lo mismo.
+- La prueba 2 pasa aunque se active otra de las cuatro skills; se anota aparte.
+- La prueba 3 tiene una comparación de sí o no por skill: secciones y orden en las cuatro; además, la cifra en `ejecuta-plan` y el veredicto y cada CA en `valida-resultado`.
+- La prueba 4 anota a la persona por su rol, sin nombre, y pasa con tres «sí».
+- La evidencia de la bitácora no cuenta como resultado de ninguna prueba: no dice cómo se pidió cada skill, no repite un pedido y nadie más que el dueño las usó.
+- Los ZIP de `skills/zips/` traen el mismo `SKILL.md` que las carpetas (`unzip -p` y `diff`), así que la prueba 4 puede usar el ZIP.
+- En el plan de BSM-06, la línea «Falta:» del paso 6 se deja como está, porque es el registro de ese día, y debajo se agrega la línea que lo cierra.
+
+**Parte 2 (2026-12-09).** `docs/pruebas-skills.md` v0.2, con los resultados de las pruebas 1 a 3. El dueño pidió que la sesión corriera las pruebas para ganar tiempo.
+- Pasan las ocho pruebas 1 y 2 (dos con reservas) y tres de las cuatro pruebas 3. `ejecuta-plan` no pasa la 3: en la segunda sesión no llamó a la skill y corrió los tres pasos seguidos. La corrección queda escrita en su tabla; las skills no se cambian en esta tarea.
+- La prueba 4 sigue pendiente en las cuatro skills: necesita a una persona fuera del proyecto.
+
+**Decidido por la IA sin preguntar**
+- Las 12 sesiones se corrieron con `claude -p` (Claude Code sin interfaz), seis a la vez, en este repositorio sobre `develop` y sin variables de la sesión que las lanzó. La salida `stream-json` registra cada llamada a herramienta, así que la activación se mide igual que en el documento: por la llamada a `Skill`.
+- En `claude -p`, lo que no está permitido de antemano se rechaza sin preguntar. Varias sesiones no pudieron correr `gh`, `sed`, `awk` o `python` y lo dijeron en su respuesta. Eso cambia la evidencia que juntan, no si la skill se activa.
+- Se revisó que ninguna sesión leyera `pruebas-skills.md`, la rama de BSM-10 ni el commit `3abe963`.
+- La fuente de cada resultado es el id de la sesión de Claude Code, que queda en el equipo del dueño. Las respuestas completas no se copian al repositorio.
+- `especifica-encargo` pasa la 1 y la 3 «con reservas»: trae las nueve partes en orden, pero no con los títulos literales del formato.
+- `valida-resultado` pasa la 3 aunque en CA10 una corrida dice «sí para I0; el resto, no se puede saber» y la otra «no se puede saber (en parte sí)»: las dos dicen lo mismo.
+- En `planea-trabajo`, las dos corridas eligen distinto paso más riesgoso (el 4 y el 1). La prueba solo pide anotarlo.
+
+### BSM-11 · Activación de `ejecuta-plan` (2026-12-09)
+
+Atiende la prueba 3 de BSM-10: con el mismo pedido de la prueba 1, la segunda sesión no llamó a `ejecuta-plan` y corrió los tres pasos seguidos. El dueño pidió ejecutar la corrección.
+- La `description` agrega «tambien cuando el plan es corto, viene pegado en el chat y el pedido es solo arrancar», y la skill pasa a v3.1.0. El ZIP se rehízo con la misma estructura (dos archivos, fecha 1980-01-01, permisos 644), y su `SKILL.md` es idéntico al de la carpeta (`cmp`).
+- Resultado (`docs/pruebas-skills.md`, v0.3): con la v3.1.0 pasan las pruebas 1, 2 y 3. En la 1 y la 3 la skill se activó, hizo solo el paso 1, dio 61, trajo las seis secciones y se detuvo; en la 2 no se activó. El primer intento de la 1 y la 3 se cortó por el límite semanal de uso de la cuenta y se repitió la misma noche.
+
+**Decidido por la IA sin preguntar**
+- Se cambió solo la `description`, que es lo que decide la activación; el cuerpo de la skill no.
+- Se corrió también la prueba 2, porque una `description` más amplia puede activar la skill cuando no debe.
+- Las sesiones corrieron en un worktree de esta rama sin `docs/pruebas-skills.md`, que ya está en `develop` y trae las respuestas esperadas.
+
+### BSM-12 · Comprobaciones del harness de I0 (2026-12-09)
+
+**Prueba de carga del contexto** (`PLAN_DESARROLLO.md`, sección 2). El dueño la corrió en una sesión nueva de Claude Code y trajo la respuesta. Pasa.
+- La sesión dice que ve `AGENTS.md` a través de `CLAUDE.md` (`@AGENTS.md`), además de las notas de su memoria. Repite reglas que solo están en `AGENTS.md`: migraciones en dos releases, la última entrada de `X-Forwarded-For` y el nombre de las ramas. El archivo se carga.
+- Cita `America/Bogota`: «toda fecha de negocio se calcula en `America/Bogota` con un reloj inyectable».
+- Cita lo que queda fuera de alcance, pero resumido: reservas, pasarela de pago, portal de clientes, otros vehículos y un LLM dentro del producto. No nombra incidentes, pisos, zonas y espacios asignados ni chatbot. Es un resumen de la misma línea, no un fallo de carga, así que queda como reserva.
+
+**Permisos con `/permissions`** (`PLAN_DESARROLLO.md`, 2.1). El dueño abrió `/permissions` en Claude Code y trajo la captura. Se cumple la sección 2.1.
+- La pestaña Allow muestra 12 reglas, las mismas 12 de `allow` en `.claude/settings.json`.
+- Claude Code avisa que cinco reglas no se aplican nunca: `Write(**/.env)`, `Write(**/*.env)` y `Write(./data/**)` en `deny`, y `Write(./db/**)` y `Write(./.github/workflows/**)` en `ask`. Las reglas de archivos se escriben con `Edit`, que cubre todas las herramientas que escriben. Cada una ya tiene su gemela `Edit(...)` en el archivo, así que no queda ningún hueco: las cinco sobran.
+- Decisión del dueño: `.claude/settings.json` queda como está, con las cinco reglas `Write(...)`, porque el proyecto lo trabaja solo él. Los avisos de `/permissions` van a seguir apareciendo.
+
+**Decidido por la IA sin preguntar**
+- La prueba pasa con la reserva de las omisiones: el plan pide comprobar que el contexto se carga, y la respuesta muestra que sí.
+- `PLAN_DESARROLLO.md` pasa a v0.23 con el estado de la prueba de carga y de las pruebas de las skills. La fila de I0 nombra lo que falta: `/permissions` y la prueba 4 de las skills.
+- `/permissions` se da por comprobado con la pestaña Allow, los avisos y el archivo. La captura no muestra las pestañas Ask y Deny; los avisos prueban que esas reglas se leen.
+
+### BSM-13 · Prueba 4 de las skills (2026-12-09)
+
+`docs/pruebas-skills.md` v0.4. Un amigo del dueño que es desarrollador usó las cuatro skills con OpenCode y DeepSeek en una app web suya, y el dueño trajo sus respuestas. La prueba 4 pasa con reservas en las cuatro. Con esto, las cuatro pruebas de las skills quedan corridas, y a I0 solo le falta la validación del cierre (`PLAN_DESARROLLO.md` v0.24).
+
+**Decidido por la IA sin preguntar**
+- «Con reservas» por tres motivos: en la pregunta 2 la respuesta habló de activar e instalar las skills y no de qué hacer con la respuesta; las respuestas llegaron a través del dueño; y no se sabe qué versión de `ejecuta-plan` usó.
+- La persona se anota como «amigo del dueño que es desarrollador», sin nombre, como pide el documento.
+- El mismo resultado va en la fila 4 de las cuatro skills, porque el dueño confirmó que las usó todas.
+
+### BSM-14 · Cierre de I0 (2026-12-09)
+
+La validación del cierre de I0, hecha en una sesión nueva el 2026-12-09, dio «no sirve todavía» por tres motivos: `npm test` fallaba, quedaban referencias a `metrics` en la configuración de CI y nadie había mirado la landing publicada. Esta tarea los atiende.
+
+**Lo que se hizo**
+- `npm test`: se borró `frontend/src/app/app.component.spec.ts`, la prueba de ejemplo de Angular que esperaba un `title` y un `h1` que no existen. `AGENTS.md`, `CONTRIBUTING.md` y `docs/FRONTEND.md` dejan de pedir `npm test` hasta que exista la primera prueba del frontend. Karma, Jasmine y el script `test` de `package.json` se quedan para esa prueba.
+- `metrics` (D45(8)): sale de `labeler.yml`, `pr-hygiene.yml`, la plantilla de PR y `CONTRIBUTING.md`. En los tres últimos entra el alcance `skills`, que le faltó al PR #100.
+- `pom.xml`: la descripción pasa de «Demo project for Spring Boot» a «API del parqueadero de motos YourParking» (RNF-28).
+- CA10 de la poda: la landing publicada muestra solo el aviso y «Ingresar», a 360 px y en escritorio. El detalle está en `specs/00-poda-plan.md`, donde también se marcaron los otros tres pasos de «Después de fusionar».
+- `./mvnw spring-boot:run` ya se había corrido: en el paso 5 de BSM-06 (2026-12-03) arrancó dos veces contra la rama de prueba de Neon. La bitácora no lo nombraba con ese comando.
+- `PLAN_DESARROLLO.md` v0.25: la licencia queda como hecha; Verificación, Entorno seguro y Medición tienen su estado real; la sección 2.2 anota la regla de las skills globales y la sección 7 queda al día.
+- Verificación sobre esta rama: `./mvnw -B clean verify` da BUILD SUCCESS, con 1 prueba, 0 fallos y 0 `[WARNING]`; el jar pesa 65.792.255 bytes, 13 más que en la validación, por la descripción nueva de `pom.xml`, que va dentro del jar. `npm run lint` da 0 errores y los mismos 12 avisos, y `npm run build`, 392,82 kB sin aviso de presupuesto.
+
+**Decisiones del dueño**
+- Borrar la prueba de ejemplo y sacar `npm test` de los comandos.
+- Borrar `frontend/README.md`, el README de plantilla de Angular CLI, en inglés y sin cambios desde agosto. La guía del frontend es `docs/FRONTEND.md`. La búsqueda de RNF-28 no lo detectaba; lo encontró esta sesión.
+- El número de WhatsApp que sigue en el historial y en `legacy-generic` se acepta (RNF-06, pendiente desde BSM-04). El repositorio es privado, y reescribir el historial exige push forzado y rehacer la etiqueta. Si el repositorio se hace público, se revisa.
+- Las 22 skills de `~/.claude/skills` se quedan. La sección 2.2 anota que no son del proyecto y que aquí no se usan sin que él lo pida.
+- Los tres cambios de configuración los eligió la IA porque el dueño pidió «la decisión que más me recomiendes»: quitar `metrics`, agregar `skills` y corregir `pom.xml`. Con esa respuesta aprobó tocar `pr-hygiene.yml` y `pom.xml`.
+
+**Decidido por la IA sin preguntar**
+- La landing la revisó esta sesión: comparó el despliegue de producción de Vercel con `main` y tomó capturas con un iframe de 360 px y a 1366 px, en lugar de esperar al dueño.
+- Los separadores de `scripts/deploy-backend-heroku.sh` y `scripts/prepare-release.sh` no se limpian aquí, sino la próxima vez que se toquen (RNF-28). BSM-07 y BSM-09 los tocaron sin limpiarlos.
+- Las 46 líneas «pendiente de confirmar» de la bitácora no se tocan: la definición de terminado pide anotar lo que la IA decidió, no confirmarlo.
+- La revisión de este cierre la hace una sesión nueva.
+
+**Validación del cierre (2026-12-10).** Una sesión nueva validó I0 sobre `develop` en `701ba90` y dio «sirve con reservas». Las cinco condiciones de «Terminado cuando» se cumplen:
+- `clean verify`, `lint` y `build` en verde, con las cifras de BSM-14;
+- ninguna referencia a módulos eliminados ni a Mercado Pago;
+- la prueba de carga del contexto pasa;
+- la landing publicada solo muestra el aviso;
+- la búsqueda de RNF-28 da dos resultados, los dos justificados: `importHelpers` es una opción de TypeScript, y el `✕` de `modal.component.ts` es de la línea base.
+
+Todo el alcance de la fila I0 está hecho. I0 queda terminado.
+
+Reservas, y qué se hizo con cada una:
+- La búsqueda de RNF-28 no decía sobre qué archivos corre. El dueño eligió `backend/` y `frontend/`: D47, análisis v0.33. Los banners de `qodana.yaml` y de `qodana_code_quality.yml` quedan fuera, y se limpian si se tocan esos archivos.
+- El CI no está todo en verde (RNF-09): Security, CodeQL e Imágenes Docker fallan en `develop`, y el etiquetado automático en cada PR. El dueño decidió cerrar I0 y hacer esto como la siguiente tarea, antes de la spec de I1 (plan, sección 7, paso 3).
+- La pregunta 2 de la prueba 4 de las skills no tuvo un «sí» claro. Ya estaba anotada como «sí, con reservas» (BSM-13).
+- `main` va una release atrás de `develop`. Se pone al día con la próxima release.
+- Los 12 avisos de `lint` son piezas sin uso de antes de la poda. Se quedan por decisión del dueño (BSM-04, respuesta 2a).
+
+`PLAN_DESARROLLO.md` v0.26 marca I0 como terminado y pone el CI como el paso siguiente.
+
+### BSM-15 · CI en verde (2026-12-10)
+
+Atiende la reserva de CI del cierre de I0 (BSM-14) y el paso 3 de la sección 7 del plan de desarrollo. El plan es `specs/00-ci-en-verde-plan.md`. Los cuatro workflows fallaban desde BSM-07: CodeQL, Trivy y la revisión de dependencias por la configuración del repositorio, Imágenes Docker por el nombre de la imagen y el etiquetado por el formato de `labeler.yml`. El dueño decidió arreglar el etiquetado y apagar los demás. Apagar es borrar el archivo, que queda en el historial de git.
+
+**Lo que se hizo**
+- Etiquetado automático (`pr-hygiene.yml`): se arregla. `labeler.yml` pasa al formato de `actions/labeler` v5, donde cada etiqueta lleva `changed-files`, con las mismas rutas. El dueño creó con `gh label create` las seis etiquetas que usa: `backend`, `frontend`, `docs`, `ci`, `docker` y `database`.
+- Se borran `codeql.yml`, `security.yml` y `docker-image.yml` (293 líneas). `DEPLOYMENT.md`, `README.md` y `SECURITY.md` dejan de presentarlos, y `PLAN_DESARROLLO.md` v0.27 deja el paso 3 en curso.
+- Verificación sobre esta rama, en local, porque `ci.yml` filtra por rutas y no corre con este cambio. Las cifras son las de BSM-14:
+  - `./mvnw -B clean verify` da BUILD SUCCESS, con 1 prueba, 0 fallos y 0 `[WARNING]`, y un jar de 65.792.255 bytes.
+  - `npm run lint` da 0 errores y 12 avisos.
+  - `npm run build` da 392,82 kB, sin aviso de presupuesto.
+
+**Motivos de lo que se apaga** (decisión del dueño, 2026-12-10)
+- CodeQL (`codeql.yml`): necesita code scanning, y GitHub no lo da en un repositorio privado sin pagar GitHub Code Security («Code scanning is not enabled for this repository»). Hacer público el repositorio sería otra decisión, que no se toma aquí.
+- Revisión de dependencias (`security.yml`): por el mismo motivo, «Dependency review is not supported on this repository». Solo corría en PR a `main`.
+- Trivy del repositorio (`security.yml`): el escaneo sí corría, pero fallaba la subida de sus resultados a code scanning. Ningún requisito pide escanear vulnerabilidades (RNF-26). Si se quiere después, entra primero como requisito.
+- Imágenes Docker (`docker-image.yml`): construía y publicaba en GHCR imágenes que nadie usa, porque Heroku compila `backend/` (`deploy-heroku.yml`) y Vercel compila el frontend. Fallaba porque Trivy no podía leer el nombre de la imagen, que lleva mayúsculas, y detrás venían la subida a code scanning y la firma con cosign. Sin uso no se mantiene (RNF-26). Con él se va el escaneo Trivy de las imágenes.
+
+**Decidido por la IA sin preguntar**
+- El plan va en `docs/specs/00-ci-en-verde-plan.md`, junto a los de BSM-06 y BSM-07.
+- Esta entrada va bajo I0, porque atiende una reserva de su cierre. I1 todavía no tiene spec.
+- `SECURITY.md` también se corrige, porque decía que el código se analiza con CodeQL. Apareció al buscar referencias a los workflows borrados.
+- El comentario de `backend/pom.xml` que nombra a Trivy se queda. Explica de dónde salen las versiones sobrescritas, y eso sigue siendo cierto aunque Trivy ya no corra.
+- En `DEPLOYMENT.md`, además de quitar los tres workflows:
+  - la tabla suma `harness-guard.yml` y `qodana_code_quality.yml`, que faltaban;
+  - deja de decir «puertas obligatorias»;
+  - la nota de protección de ramas dice que GitHub no la permite en este plan.
+- Los Dockerfiles se quedan, porque `docker-compose.yml` construye con ellos el backend y el frontend.
+- Antes de escribir `labeler.yml`, se simularon sus etiquetas con las rutas de los PR #79, #82 y #103 a #105, usando el `minimatch` de `frontend/node_modules`, que no es el de la acción.
+
+**Hallazgos que no se tocan**
+- Con el repositorio privado y el plan gratis, la API de protección de ramas y la de rulesets responden 403. Afecta la propuesta pendiente de la sección 2 del plan de desarrollo (`pr-hygiene` y `harness-guard` requeridos).
+- `dependabot.yml` pide la etiqueta `dependencies`, que no existe. No se creó porque `labeler.yml` no la usa.
+- Hasta la próxima release, los lunes siguen corriendo CodeQL y Security con los archivos de `main`, y salen en rojo.
+
+**Después de fusionar el PR #106.** El PR #106 (`75547ae`) se fusionó en `develop` como `fbe3f6b`, el 2026-12-11 a las 01:21 UTC.
+- En el PR, el etiquetado (corrida 48689308734) salió en rojo con «found unexpected type for label 'backend'». El registro dice que `labeler.yml` «was not found locally, fetching via the api»: con `pull_request_target` lo lee de la rama por omisión, `main`, que tiene el formato viejo (ver la validación 1). El título semántico y Qodana salieron en verde, y el CI no corrió.
+- En el push de `fbe3f6b` a `develop` solo corrió Qodana (48689534403), en verde. CodeQL, Security e Imágenes Docker no tienen corridas. En el push anterior, `dd8400a`, habían salido los tres en rojo (48686321788, 48686321794 y 48686321654). Con esto se cumple la mitad del criterio que corresponde al push.
+- La otra mitad, el siguiente PR a `develop`, no se cumplió: ver la validación 1.
+
+**Validación 1** (2026-12-10, con `valida-resultado`, en una sesión nueva, sobre el PR #107 en `258b295`): **no sirve**. En el PR #107, el etiquetado salió en rojo con el mismo error que en el PR #106 (trabajo 149666859102), y el PR quedó sin etiquetas. Las otras condiciones se cumplen: en ese PR y en el push de `fbe3f6b` no corren CodeQL, Security ni Imágenes Docker, y los cuatro motivos están escritos.
+- Causa: desde el 2025-12-08, GitHub corre `pull_request_target` con el workflow y el `GITHUB_SHA` de la rama por omisión, sea cual sea la base del PR. En este repositorio esa rama es `main` (`dd7a699`). Como la acción de etiquetas no hace checkout, también pide `labeler.yml` a `main`, que sigue en el formato de la v4. El arreglo de `develop` está bien; el problema es de dónde se lee.
+- Prueba directa, sacada por esta sesión después de la validación: en la corrida 48691233716 del PR #107, con base `develop`, el trabajo del título recibió los alcances de `main`, con `metrics` y sin `skills`.
+- El supuesto falso lo puso el plan v0.1: «toma el workflow y `labeler.yml` de `develop`». El rojo del PR #106 se tomó como confirmación, pero no distinguía entre las dos explicaciones, porque `main` y `develop` tenían entonces el formato viejo. BSM-07 ya había encontrado lo mismo para `workflow_run`.
+- Lo que el criterio no cubría:
+  - Mientras `main` no reciba la release, el título también se valida con los alcances de `main`, así que un PR con alcance `skills` fallaría.
+  - El PR de la release también tendrá el etiquetado en rojo.
+  - Sin protección de ramas, ese rojo no impide fusionar.
+- Decisiones del dueño (2026-12-10):
+  - El criterio pasa a ser «en el push a `develop` después de fusionar el arreglo, y en el primer PR a `develop` después de la release que lleva el arreglo a `main`, ninguno de los cuatro sale en rojo».
+  - La ruta es la release de `develop` a `main`. La aprobó sabiendo que despliega el backend en Heroku por el cambio de `pom.xml` de BSM-14.
+- Rutas descartadas:
+  - Pasar `pr-hygiene.yml` a `pull_request` no basta, porque la copia de `main` con `pull_request_target` seguiría corriendo en cada PR hasta la release.
+  - Cambiar la rama por omisión a `develop` rompería `deploy-heroku.yml`: `workflow_run` también corre desde esa rama, y el entorno `produccion` solo admite `main`.
+- El plan pasa a la v0.2: el paso 6 corrige este registro, el 7 es la release y el 8 es el primer PR después de ella, validado en una sesión nueva. `DEPLOYMENT.md` anota de dónde corre `pull_request_target`.

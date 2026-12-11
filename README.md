@@ -118,7 +118,7 @@ docker build -t parking-management-api .
 docker run -p 8080:8080 parking-management-api
 ```
 
-El CI [`.github/workflows/docker-image.yml`](./.github/workflows/docker-image.yml) construye y publica la imagen en **GHCR** automáticamente (contexto `./backend`).
+La imagen sirve para correr el backend en local. En producción no se usan imágenes: Heroku compila `backend/` y Vercel compila el frontend ([`docs/DEPLOYMENT.md`](./docs/DEPLOYMENT.md)).
 
 ---
 

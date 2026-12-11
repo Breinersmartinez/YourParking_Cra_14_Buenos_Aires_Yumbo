@@ -6,29 +6,33 @@ Guía de contenedorización, CI/CD y variables de entorno de **YourParking**.
 
 ## Ramas y release
 
-El harness de IA (`AGENTS.md`, `CLAUDE.md`, `skills/`, `docs/ANALISIS_REQUISITOS.md` y
-`docs/PLAN_DESARROLLO.md`) vive solo en las ramas de desarrollo. `main` debe contener únicamente el
-core de la aplicación.
+El harness de IA (`AGENTS.md`, `CLAUDE.md`, `skills/` y `.claude/`) vive solo en las ramas de
+desarrollo. `main` recibe el core de la aplicación y los documentos de las fases (`docs/`), pero no
+el harness.
 
-Para publicar cambios a `main`, con el árbol de trabajo limpio:
+Para publicar cambios a `main`, con el árbol de trabajo limpio, primero se mira qué haría el script y
+después se arma y publica la rama `release` en una sola llamada:
 
 ```bash
-# Crea/actualiza la rama release desde main con el core de develop
-scripts/prepare-release.sh
-
-# Parte de origin/main actualizado y/o publica la rama release
-scripts/prepare-release.sh --fetch
-scripts/prepare-release.sh --push
+scripts/prepare-release.sh --dry-run --fetch
+scripts/prepare-release.sh --fetch --push
 ```
 
-La rama `release` es desechable: se recrea desde `main` en cada ejecución y `--push` la actualiza en
-`origin` con `--force-with-lease`. El script parte de `main`, copia el árbol de la rama de
-desarrollo, elimina el harness y deja un commit con solo el core. Después se abre el PR `release` → `main`:
+`--fetch` trae `origin/main` y arma la release sobre él. Sin `--fetch`, la arma sobre el `main` local,
+que puede estar atrás y meter en el PR commits que `main` ya tiene. Por eso `--fetch` y `--push` van
+juntos: en dos llamadas, la segunda vuelve a armar la rama sin `--fetch`. La rama `release` es
+desechable: se recrea en cada ejecución y `--push` la actualiza en `origin` con
+`--force-with-lease`. El script copia el árbol de la rama de desarrollo, elimina el harness y deja un
+commit con solo el core. Después se abre el PR `release` → `main`:
 
 ```bash
 gh pr create --base main --head release \
-  --title "chore(release): core de la aplicación"
+  --title "chore(release): core de la aplicacion BSM-NN" \
+  --body "Release generado con scripts/prepare-release.sh; sin harness de IA."
 ```
+
+`NN` es el número de la tarea que llega a `main`. `pr-hygiene.yml` solo admite en el resumen letras
+sin tilde, números, espacios y guion.
 
 El check `Guard — Harness fuera de main` falla si un PR a `main` toca las rutas del harness; márcalo
 como requerido en la protección de `main`. No hagas `git merge develop` directo a `main`:
@@ -218,34 +222,35 @@ Cómo se trabaja con una rama:
 
 ## CI/CD — GitHub Actions
 
-Pipelines bajo `.github/workflows/` (puertas obligatorias en ramas estables):
+Pipelines bajo `.github/workflows/`:
 
 | Workflow | Propósito |
 | -------- | --------- |
-| `ci.yml` | **CI:** compila y testea backend (Maven + JaCoCo) y frontend (lint + build) en PRs y pushes. Job `required` como status check único. |
-| `docker-image.yml` | **CD de imágenes:** build de `backend`/`frontend` (matrix) con Docker Buildx, etiquetas automáticas (sha/develop/latest/semver), **SBOM + SLSA provenance**, escaneo **Trivy** y firma **cosign keyless (OIDC)**. Publica en GHCR. |
-| `codeql.yml` | Análisis estático **CodeQL** (Java + JavaScript), con consultas *security-and-quality*, en PRs y semanal. |
-| `security.yml` | **Dependency Review** (bloquea PRs con vulns altas) y escaneo **Trivy** del repositorio (semanal). |
+| `ci.yml` | **CI:** compila y testea backend (Maven + JaCoCo) y frontend (lint + build) en los PRs y pushes que cambian `backend/` o `frontend/`. Job `required` como status check único. |
 | `deploy-heroku.yml` | **CD del backend:** cuando el CI de un push a `main` sale en verde, sube el subárbol `backend/` a Heroku, lo comprueba y, si no responde, vuelve a la release anterior (ver «Despliegue del backend en Heroku»). |
 | `pr-hygiene.yml` | **Controles de PR:** título con **Conventional Commits** y etiquetado automático por rutas (`labeler.yml`). |
+| `harness-guard.yml` | Falla un PR a `main` que incluya el harness (`PLAN_DESARROLLO.md`, sección 2.3). |
+| `qodana_code_quality.yml` | Análisis de calidad del código con **Qodana** en los PRs y en los pushes a `main`/`develop`. |
 | `dependabot.yml` | Actualizaciones automáticas de dependencias (Maven, npm, GitHub Actions, Docker). |
+
+CodeQL (`codeql.yml`), la revisión de dependencias y Trivy (`security.yml`) y la CD de imágenes Docker (`docker-image.yml`) se apagaron en BSM-15. Los motivos están en `docs/decisiones.md`.
 
 ### Disparadores principales
 
-- **PR / push a `main`/`develop`** → `ci.yml`, y `docker-image.yml` en PR construye solo para verificar (sin publicar).
-- **push a `main`** → imagen `latest` en GHCR y, si el CI sale en verde, `deploy-heroku.yml` despliega el backend.
-- **push a `develop`** → imagen `develop`.
-- **tag `v*`** → imágenes semver (p. ej. `v1.2.3`).
-- **semanal** → CodeQL y Trivy (seguridad continua).
-- **`workflow_dispatch`** → ejecución manual de `docker-image.yml`, `security.yml` y `qodana_code_quality.yml`.
+- **PR** → `pr-hygiene.yml` y Qodana. En PR a `main`, también `harness-guard.yml`.
+- **PR o push a `main`/`develop`** → `ci.yml`, si cambian `backend/`, `frontend/` o el propio `ci.yml`.
+- **push a `main`/`develop`** → Qodana.
+- **push a `main`** → si el CI sale en verde, `deploy-heroku.yml` despliega el backend.
+- **`workflow_dispatch`** → ejecución manual de `qodana_code_quality.yml`.
+
+`pr-hygiene.yml` usa `pull_request_target`. GitHub corre ese evento en todo PR, también en los PR a `develop`, con el workflow de la rama por omisión, `main`. Como la acción de etiquetas no hace checkout, de `main` lee también `labeler.yml`. Un cambio a cualquiera de los dos rige desde la release que lo lleva a `main`, igual que con `deploy-heroku.yml`, que se dispara con `workflow_run` (`decisiones.md`, BSM-15).
 
 ### Seguridad del pipeline
 
 - Actions **pineadas a SHA** completos (inmutabilidad/supply-chain).
 - Permisos por workflow con **mínimo privilegio** (`contents: read`, etc.).
 - `concurrency`: el CI cancela la corrida obsoleta de la misma rama; el despliegue nunca corta la que corre.
-- Firma de imágenes con **cosign keyless** vía OIDC (`id-token: write`).
-- Reglas de protección de rama recomendadas: `ci` (job `required`), CodeQL, Dependency Review y PR con título semántico como checks obligatorios.
+- Reglas de protección de rama recomendadas: `ci` (job `required`) y PR con título semántico como checks obligatorios. Con el repositorio privado y el plan gratis, GitHub no las permite (la API de protección de ramas y la de rulesets responden 403), así que hoy ningún check es obligatorio.
 
 ---
 
@@ -317,7 +322,7 @@ Un push que no cambia `backend/` (solo frontend, por ejemplo) termina en verde s
 
 ### Cómo leer el resultado
 
-El resultado sale como anotación en la página de la corrida (Actions → CD — Heroku):
+El resultado sale como anotación en la página de la corrida (Actions → CD — Heroku). En la lista de corridas, cada una aparece con el último commit de `main` y no con el que desplegó, porque `workflow_run` corre sobre la rama por omisión. El commit desplegado y el CI que lo probó están en la primera línea del tramo «Anotar la release en servicio» («Commit …, probado por …») y en la anotación «Desplegado …».
 
 | Anotación | Qué pasó | Qué se hace |
 | --------- | -------- | ----------- |

@@ -1,7 +1,7 @@
 # Esquemas y roles de la base: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.4 · 2026-12-02 · spec de I0 · rama `feat/BSM_06_ESQUEMAS_Y_FLYWAY` · PostgreSQL 18 en Docker y CA5 sin `\du` (BSM-06)
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.27 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
+**Estado:** v0.5 · 2026-12-08 · spec de I0 · claves en Neon y CA8 corregidos tras ejecutarla (D46, BSM-06)
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.32 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
 
 ## 1. Resumen
 
@@ -38,7 +38,7 @@ app ── SELECT, INSERT, UPDATE; sin DELETE, TRUNCATE ni DDL
 ### 4.2 Cómo se crean (una vez por ambiente)
 
 1. El administrador ejecuta `db/roles.sql`: roles con `LOGIN` sin contraseña, esquema y privilegios de 4.1 (D42(6)). En Docker lo corre `docker-entrypoint-initdb.d`, en lugar de `db/parking_management.sql` (D43(16)).
-2. En `psql`, `\password migrador` y `\password app`: la clave viaja cifrada, fuera del historial, y va a `.env` o a Heroku (D42(6)).
+2. Las claves de `.env` o Heroku se ponen en `psql`: `\password` en Docker; en Neon, que solo acepta la clave en claro, `ALTER ROLE … WITH PASSWORD` (D42(6), D46).
 
 ### 4.3 Migraciones
 
@@ -70,7 +70,7 @@ Una sola URL, porque Neon pide conexión directa para migrar ([Neon](https://neo
 - **Hibernate borra al cambiar colecciones** (`@ManyToMany`, `@ElementCollection`, `orphanRemoval`): no se usan; una relación que cambia se guarda como filas con estado (D43(10)).
 - **`app` modifica `flyway_schema_history`:** Flyway falla al validar en el siguiente arranque; se acepta (RNF-26, D43(11)).
 - **Falla una migración:** se revierte y la API no arranca; queda el cuaderno (RNF-05).
-- **Rama de Neon de desarrollo:** copia las claves de producción; se cambian con `\password` antes de usarla (D43(17)).
+- **Rama de Neon de desarrollo:** copia roles y claves de producción; sin `db/roles.sql`, las claves se cambian con `ALTER ROLE … WITH PASSWORD` (D43(17), D46).
 - **Volumen de Docker viejo:** `db/roles.sql` solo corre con el volumen vacío; se vacía con `make clean` (D43(16)).
 - **Neon no deja crear el esquema a nombre de `migrador`:** PostgreSQL 16 exige poder actuar como ese rol; el script se lo concede al dueño de la base con `SET` (D43(12)).
 
@@ -79,7 +79,7 @@ Una sola URL, porque Neon pide conexión directa para migrar ([Neon](https://neo
 En este documento:
 
 - **CA1.** Cada objetivo, mecanismo y caso borde cita su requisito o decisión.
-- **CA2.** Sin claves, hosts ni datos reales; no contradice el análisis v0.27, la spec de arquitectura ni `AGENTS.md`.
+- **CA2.** Sin claves, hosts ni datos reales; no contradice el análisis v0.32, la spec de arquitectura ni `AGENTS.md`.
 - **CA3.** Una página (RNF-26).
 
 Al programar en I0:
@@ -88,7 +88,7 @@ Al programar en I0:
 - **CA5.** La rama de prueba de Neon es PostgreSQL 15 o más (D43(2)). `\dn+` muestra `parqueadero` con dueño `migrador`; `public`, sin tablas; `migrador` y `app`, fuera de `neon_superuser`.
 - **CA6.** Desde una base vacía, Flyway aplica `V1` y Hibernate valida; otro arranque no cambia nada.
 - **CA7.** `./mvnw -B verify` en verde con las migraciones en H2; el código no tiene claves ni `delete` en servicios o repositorios.
-- **CA8.** La sección «Base de datos» de `docs/DEPLOYMENT.md` trae 4.2 y 4.4, y el dueño la sigue solo en una rama de Neon (RNF-26, D43(13)).
+- **CA8.** La sección «Base de datos» de `docs/DEPLOYMENT.md` trae 4.2 y 4.4, y registra lo que se hizo en la rama de prueba y en producción (RNF-26, D43(13), D46).
 
 ## 7. Decisiones
 
