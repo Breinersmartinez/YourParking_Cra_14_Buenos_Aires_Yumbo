@@ -1,0 +1,81 @@
+# Plan del CI en verde
+
+**Estado:** v0.1 · 2026-12-10 · rama `ci/BSM_15_CI_EN_VERDE` · pasos 1 a 4 hechos
+**Depende de:** [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (sección 7, paso 3), `docs/decisiones.md` (BSM-07, hallazgos del paso 5; BSM-14, reservas del cierre) y [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) (RNF-09 y RNF-26).
+
+Encargo: que dejen de fallar los cuatro workflows que fallan desde BSM-07 (CodeQL y Trivy, revisión de dependencias, etiquetado automático y CD — Imágenes Docker). Cada uno queda en verde o se apaga con su motivo escrito en `docs/decisiones.md`. Criterio de aceptación: en el siguiente PR a `develop` y en el push a `develop` después de fusionar, ninguno de los cuatro sale en rojo, y cada uno que se apague tiene su motivo.
+
+Se hace un paso por vez, con `ejecuta-plan`. La sesión propone los comandos `git` y `gh label create`, y el dueño los corre.
+
+## Supuestos que este plan da por ciertos
+
+- El repositorio sigue privado y sin GitHub Code Security, así que no hay code scanning ni revisión de dependencias.
+- «El siguiente PR a `develop`» es el que viene después del PR del arreglo. `pr-hygiene.yml` corre con `pull_request_target`, que toma el workflow y `labeler.yml` de `develop` y no de la rama. En el PR del arreglo el etiquetado sale en rojo con el error de siempre, y eso es lo esperado.
+- La revisión de dependencias solo corría en PR a `main`, así que el criterio no la ve en `develop`. Se comprueba con que `security.yml` ya no existe.
+- El PR #105 se fusionó antes: `develop` está en `dd8400a` (comprobado al empezar el paso 3).
+- `ci.yml` filtra por rutas (`backend/**`, `frontend/**` y el propio `ci.yml`), y este cambio no toca ninguna. El CI no corre en el PR, así que `./mvnw -B clean verify`, `npm run lint` y `npm run build` se corren en local.
+
+## Pasos
+
+- [x] 1. Leer la causa de cada falla y cuándo corre cada workflow.
+  > Corridas del push de `701ba90` a `develop`: 48472485721 (CodeQL), 48472485731 (Security) y 48472485825 (Imágenes Docker). Del PR #105: 48685522989 (etiquetado).
+  > - CodeQL y la subida del SARIF de Trivy: «Code scanning is not enabled for this repository». El repositorio es privado.
+  > - Revisión de dependencias: solo corre en PR a `main`, con «Dependency review is not supported on this repository» (BSM-07).
+  > - Etiquetado: «found unexpected type for label 'backend'». `labeler.yml` está en el formato de la v4 y la acción es la v5.
+  > - Imágenes Docker: la imagen se publica, pero Trivy no puede leer el nombre porque lleva mayúsculas. `ghcr.io` solo aparece en `docker-image.yml`: nadie usa las imágenes.
+- [x] 2. Acordar con el dueño qué se arregla y qué se apaga.
+  > El dueño decidió el 2026-12-10:
+  > - Se arregla el etiquetado, reescribiendo `labeler.yml`.
+  > - Se apagan CodeQL, la revisión de dependencias, Imágenes Docker y Trivy, borrando `codeql.yml`, `docker-image.yml` y `security.yml` completo.
+  > - Motivo de Trivy: ningún requisito pide escanear vulnerabilidades (RNF-26). Si se quiere después, entra primero como requisito.
+  >
+  > Pidió además los comandos `gh label create` (paso 3) y poner al día `README.md:121` (paso 4). Quitó el paso de probar Trivy en la rama, porque Trivy se apaga.
+- [x] 3. Mostrar los cambios de `.github/` y los comandos `gh label create`, y escribirlos después del «apruebo».
+  Comprobación:
+  - `labeler.yml` carga como YAML, y cada etiqueta es una lista con `changed-files`.
+  - Las rutas de un PR de ejemplo dan las etiquetas esperadas.
+  - `grep -rnE "codeql|upload-sarif|dependency-review|trivy|ghcr" .github` no da nada.
+  - `gh label list` muestra `backend`, `frontend`, `docs`, `ci`, `docker` y `database`.
+  > Escrito el 2026-12-10, con el «apruebo» del dueño, sobre `dd8400a`.
+  > - `git diff --stat` da 4 archivos, 22 líneas agregadas y 305 quitadas. `labeler.yml` pasa de 24 a 34 líneas, con las mismas rutas. Se borran `codeql.yml` (65), `docker-image.yml` (160) y `security.yml` (68), y `.github/workflows/` pasa de 8 archivos a 5.
+  > - `labeler.yml` es igual byte a byte al aprobado. Carga como YAML, y sus 6 etiquetas tienen `changed-files`. Los 5 workflows que quedan cargan.
+  > - Antes de escribir, en el espacio temporal, se simularon las etiquetas con las rutas de los PR #79, #82 y #103 a #105, con el `minimatch` de `frontend/node_modules`. Cada PR recibe las etiquetas de lo que cambió, y este PR recibiría `docs` y `ci`.
+  > - El `grep` sobre `.github` no da nada (sale con 1). Ningún archivo de `.github`, `scripts` ni el `Makefile` nombra los workflows borrados.
+  > - El dueño creó las etiquetas con `gh label create`, y `gh label list` muestra las 6 (`backend`, `frontend`, `docs`, `ci`, `docker` y `database`), cada una con su color y su descripción.
+- [x] 4. Escribir la entrada BSM-15 en `decisiones.md`, con un párrafo de motivo por cada workflow apagado, y poner al día `DEPLOYMENT.md` (tabla de workflows, disparadores y checks recomendados), el paso 3 de `PLAN_DESARROLLO.md`, `README.md:121` y `SECURITY.md:31`.
+  Comprobación:
+  - Cada uno de los cuatro tiene su motivo en `decisiones.md`.
+  - `git grep -nE "codeql|CodeQL|docker-image|security\.yml|Trivy|Dependency Review|GHCR"` fuera de `decisiones.md`, `docs/legado/` y las specs cerradas solo da lo que se justifica.
+  > OJO: `SECURITY.md:31` («se analizan con CodeQL y Qodana») salió al buscar referencias al empezar el paso 3; el plan no lo tenía.
+  > Propuesta: `backend/pom.xml:38` se queda como está. Explica por qué existen esas versiones sobrescritas, y eso sigue siendo cierto aunque Trivy ya no corra.
+  >
+  > Escrito el 2026-12-10: 5 archivos, 47 líneas agregadas y 17 quitadas.
+  > - `decisiones.md`: entrada BSM-15 de 30 líneas, con un párrafo de motivo para cada uno de los cuatro (CodeQL, revisión de dependencias, Trivy e Imágenes Docker). Las decisiones que tomó la IA sin preguntar y los hallazgos que no se tocan van en la misma entrada.
+  > - `DEPLOYMENT.md`: la tabla pierde los tres workflows y suma `harness-guard.yml` y `qodana_code_quality.yml`, que faltaban. Los disparadores pasan de 6 líneas a 5, ya sin imágenes, `tag v*` ni la corrida semanal. «Seguridad del pipeline» pierde la firma con cosign y dice que GitHub no permite protección de ramas en este plan.
+  > - `README.md:121` y `SECURITY.md:31`: una línea cada uno. `PLAN_DESARROLLO.md`: pasa a v0.27, con el paso 3 en curso.
+  > - El `git grep` deja 3 líneas, las tres justificadas: el comentario de `pom.xml:38`, la nota de apagados de `DEPLOYMENT.md:236` y el estado de `PLAN_DESARROLLO.md:153`. Las specs de BSM-07 y `pruebas-skills.md` son registros de tareas cerradas y no se tocan.
+  > - El análisis no cambia de versión: ningún requisito es nuevo ni cambia. RNF-09 sigue igual, y Trivy nunca fue un requisito.
+- [ ] 5. Abrir el PR `ci(ci): ci en verde BSM-15` a `develop`, fusionarlo y revisar las corridas del push a `develop`.
+  Comprobación:
+  - Antes del commit, `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, en local.
+  - En el push, CodeQL, Security e Imágenes Docker no tienen corridas, ni en verde ni en rojo.
+  - En el PR, el etiquetado sale en rojo con «found unexpected type for label 'backend'», como se espera.
+  > Antes del commit, el 2026-12-10, con las mismas cifras de BSM-14 (anotadas en `decisiones.md`, BSM-15):
+  > - `clean verify`: BUILD SUCCESS, con 1 prueba, 0 fallos, 0 `[WARNING]` y un jar de 65.792.255 bytes.
+  > - `lint`: 0 errores y 12 avisos.
+  > - `build`: 392,82 kB.
+  >
+  > `git status` muestra solo los 10 archivos de la tarea: 9 cambiados (73 líneas agregadas y 322 quitadas) más este plan.
+- [ ] 6. Abrir el siguiente PR a `develop` (el que anota en `decisiones.md` los ids de las corridas del paso 5) y validarlo contra el criterio, en una sesión nueva, con `valida-resultado`.
+  Comprobación:
+  - El etiquetado sale en verde y pone las etiquetas que corresponden a las rutas del PR.
+  - Ninguno de los cuatro sale en rojo en ese PR ni en el push del paso 5.
+  - Cada uno de los apagados tiene su motivo.
+
+## Dónde se puede caer
+
+| Paso | Qué puede salir mal | Cómo se nota |
+|---|---|---|
+| 3 y 6 | El etiquetado no se puede probar antes de fusionar, porque usa la configuración de `develop` | Un error en el formato nuevo aparece recién en el PR del paso 6. Se arregla con otro PR |
+| 5 | Los lunes, `schedule` corre CodeQL y Security con los archivos de `main`, que va una release atrás | Corridas en rojo con el evento `schedule` en `main` hasta la próxima release. No entran en el criterio, pero se ven en Actions |
+| 5 | Un push a `main` antes de la release vuelve a correr Imágenes Docker con el archivo viejo | Una corrida en rojo de «CD — Imágenes Docker» en `main`. Termina con la release que lleva el borrado |

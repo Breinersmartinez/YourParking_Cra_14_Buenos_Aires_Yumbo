@@ -222,34 +222,33 @@ Cómo se trabaja con una rama:
 
 ## CI/CD — GitHub Actions
 
-Pipelines bajo `.github/workflows/` (puertas obligatorias en ramas estables):
+Pipelines bajo `.github/workflows/`:
 
 | Workflow | Propósito |
 | -------- | --------- |
-| `ci.yml` | **CI:** compila y testea backend (Maven + JaCoCo) y frontend (lint + build) en PRs y pushes. Job `required` como status check único. |
-| `docker-image.yml` | **CD de imágenes:** build de `backend`/`frontend` (matrix) con Docker Buildx, etiquetas automáticas (sha/develop/latest/semver), **SBOM + SLSA provenance**, escaneo **Trivy** y firma **cosign keyless (OIDC)**. Publica en GHCR. |
-| `codeql.yml` | Análisis estático **CodeQL** (Java + JavaScript), con consultas *security-and-quality*, en PRs y semanal. |
-| `security.yml` | **Dependency Review** (bloquea PRs con vulns altas) y escaneo **Trivy** del repositorio (semanal). |
+| `ci.yml` | **CI:** compila y testea backend (Maven + JaCoCo) y frontend (lint + build) en los PRs y pushes que cambian `backend/` o `frontend/`. Job `required` como status check único. |
 | `deploy-heroku.yml` | **CD del backend:** cuando el CI de un push a `main` sale en verde, sube el subárbol `backend/` a Heroku, lo comprueba y, si no responde, vuelve a la release anterior (ver «Despliegue del backend en Heroku»). |
 | `pr-hygiene.yml` | **Controles de PR:** título con **Conventional Commits** y etiquetado automático por rutas (`labeler.yml`). |
+| `harness-guard.yml` | Falla un PR a `main` que incluya el harness (`PLAN_DESARROLLO.md`, sección 2.3). |
+| `qodana_code_quality.yml` | Análisis de calidad del código con **Qodana** en los PRs y en los pushes a `main`/`develop`. |
 | `dependabot.yml` | Actualizaciones automáticas de dependencias (Maven, npm, GitHub Actions, Docker). |
+
+CodeQL (`codeql.yml`), la revisión de dependencias y Trivy (`security.yml`) y la CD de imágenes Docker (`docker-image.yml`) se apagaron en BSM-15. Los motivos están en `docs/decisiones.md`.
 
 ### Disparadores principales
 
-- **PR / push a `main`/`develop`** → `ci.yml`, y `docker-image.yml` en PR construye solo para verificar (sin publicar).
-- **push a `main`** → imagen `latest` en GHCR y, si el CI sale en verde, `deploy-heroku.yml` despliega el backend.
-- **push a `develop`** → imagen `develop`.
-- **tag `v*`** → imágenes semver (p. ej. `v1.2.3`).
-- **semanal** → CodeQL y Trivy (seguridad continua).
-- **`workflow_dispatch`** → ejecución manual de `docker-image.yml`, `security.yml` y `qodana_code_quality.yml`.
+- **PR** → `pr-hygiene.yml` y Qodana. En PR a `main`, también `harness-guard.yml`.
+- **PR o push a `main`/`develop`** → `ci.yml`, si cambian `backend/`, `frontend/` o el propio `ci.yml`.
+- **push a `main`/`develop`** → Qodana.
+- **push a `main`** → si el CI sale en verde, `deploy-heroku.yml` despliega el backend.
+- **`workflow_dispatch`** → ejecución manual de `qodana_code_quality.yml`.
 
 ### Seguridad del pipeline
 
 - Actions **pineadas a SHA** completos (inmutabilidad/supply-chain).
 - Permisos por workflow con **mínimo privilegio** (`contents: read`, etc.).
 - `concurrency`: el CI cancela la corrida obsoleta de la misma rama; el despliegue nunca corta la que corre.
-- Firma de imágenes con **cosign keyless** vía OIDC (`id-token: write`).
-- Reglas de protección de rama recomendadas: `ci` (job `required`), CodeQL, Dependency Review y PR con título semántico como checks obligatorios.
+- Reglas de protección de rama recomendadas: `ci` (job `required`) y PR con título semántico como checks obligatorios. Con el repositorio privado y el plan gratis, GitHub no las permite (la API de protección de ramas y la de rulesets responden 403), así que hoy ningún check es obligatorio.
 
 ---
 

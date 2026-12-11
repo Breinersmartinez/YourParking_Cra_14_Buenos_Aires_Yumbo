@@ -1,6 +1,6 @@
 # Plan de desarrollo: ciclo de vida y harness
 
-**Estado:** borrador v0.26 · 2026-12-10
+**Estado:** borrador v0.27 · 2026-12-10
 **Depende de:** [`ANALISIS_REQUISITOS.md`](./ANALISIS_REQUISITOS.md) (requisitos RF/RNF, reglas RN, casos dorados CD)
 
 Este plan responde dos preguntas: **en qué orden se construye** y **cómo se trabaja con la IA sin perder el control**. Del curso ([Ingeniería de Aplicaciones con IA](https://ingenieria-aplicaciones-ia.netlify.app/)) se usa solo el harness y la forma de trabajar con la IA; no se construyen agentes.
@@ -150,6 +150,6 @@ Cada uno termina con algo que se puede usar o comprobar. El orden busca que el p
 0. Cerrar la planificación (`PLANIFICACION.md`, sección 11): el alcance hasta el piloto quedó aprobado el 2026-11-23; falta aceptar el cronograma, que no impide empezar I0.
 1. Las preguntas abiertas de la sección 12.2 de `ANALISIS_REQUISITOS.md` no bloquean I0; antes de I6 hay que responder P11 (respaldo de Neon).
 2. I0 quedó terminado el 2026-12-10: la validación de su cierre, en una sesión nueva, dio «sirve con reservas» (`decisiones.md`, BSM-14).
-3. Dejar el CI en verde (RNF-09). Desde BSM-07 fallan Security, CodeQL e Imágenes Docker en `develop`, por la configuración del repositorio, y el etiquetado automático en cada PR, por el formato viejo de `labeler.yml`. Cada workflow queda en verde o se apaga con su motivo en `docs/decisiones.md`.
+3. Dejar el CI en verde (RNF-09), en curso (`decisiones.md`, BSM-15; plan en `specs/00-ci-en-verde-plan.md`). El etiquetado automático se arregló con `labeler.yml` en el formato de la v5. CodeQL, la revisión de dependencias, Trivy e Imágenes Docker se apagaron, cada uno con su motivo. Falta comprobar el criterio en el push a `develop` y en el PR siguiente.
 4. Después, escribir la spec de I1 (acceso y seguridad mínima).
 5. Antes de programar I4, mostrar un boceto de la pantalla del cuaderno digital a quien cobra, y confirmar el detalle de octubre del cliente por días antes de la carga inicial (I6).
