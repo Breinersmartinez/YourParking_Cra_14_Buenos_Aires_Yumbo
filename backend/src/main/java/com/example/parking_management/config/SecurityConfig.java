@@ -1,6 +1,7 @@
 package com.example.parking_management.config;
 
 import com.example.parking_management.jwt.JwtAuthenticationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
@@ -19,7 +20,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
-import java.util.Arrays;
+import java.time.Duration;
+import java.util.List;
 
 @Configuration
 @EnableWebSecurity
@@ -27,15 +29,23 @@ import java.util.Arrays;
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthFilter;
+    private final List<String> origenesPermitidos;
 
-    public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter) {
+    // RNF-15: los orígenes salen de CORS_ORIGENES, sin valor por omisión; sin la variable, la API no arranca.
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthFilter, @Value("${cors.origenes}") List<String> origenesPermitidos) {
         this.jwtAuthFilter = jwtAuthFilter;
+        this.origenesPermitidos = origenesPermitidos;
     }
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Enable CORS
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
+                // RNF-17: HSTS de 1 año sin subdominios ni preload; Spring lo emite solo si la petición llegó por HTTPS,
+                // que sabe por X-Forwarded-Proto (server.forward-headers-strategy=framework). nosniff va por omisión.
+                .headers(headers -> headers.httpStrictTransportSecurity(hsts -> hsts
+                        .maxAgeInSeconds(Duration.ofDays(365).toSeconds())
+                        .includeSubDomains(false)))
                 // RNF-14, D21: sin cookies de sesión no hay CSRF; la API se autentica solo con Authorization: Bearer.
                 // Si el token pasara a una cookie, se activa CSRF antes de ese cambio.
                 .csrf(csrf -> csrf.disable())
@@ -46,7 +56,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/register").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
 
-                        // AUTORIZACION PARA LA DOCUMENTACION CON SWAGGER
+                        // Swagger queda público; con el perfil prod está apagado y estas rutas dan 404 (RNF-19).
                         .requestMatchers(
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html",
@@ -61,7 +71,7 @@ public class SecurityConfig {
                         // Los errores (404, 400) se despachan a /error; si no fuera pública, todo error saldría 401.
                         .requestMatchers("/error").permitAll()
 
-                        .anyRequest().authenticated() // Todo lo demás requiere autenticación
+                        .anyRequest().authenticated()
                 )
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
@@ -73,20 +83,17 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // Configuraciones CORS
+    // RNF-15: métodos y cabeceras explícitos y sin credenciales, porque el token va en Authorization y no en una cookie.
+    // Retry-After se expone para que el login muestre la espera del 429 (RNF-13). Las vistas previas de Vercel no
+    // entran: tendrían claves reales con código sin revisar (D48(3)).
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(Arrays.asList(
-                "http://localhost:5173",
-                "http://localhost:4200",
-                "http://localhost:3000",
-                "https://your-parking-cra-14-buenos-aires-yu.vercel.app"
-        ));
-        configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "PATCH", "OPTIONS"));
-        configuration.setAllowedHeaders(Arrays.asList("*"));
-        configuration.setExposedHeaders(Arrays.asList("Authorization"));
-        configuration.setAllowCredentials(true);
+        configuration.setAllowedOrigins(origenesPermitidos);
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        configuration.setExposedHeaders(List.of("Retry-After"));
+        configuration.setAllowCredentials(false);
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;

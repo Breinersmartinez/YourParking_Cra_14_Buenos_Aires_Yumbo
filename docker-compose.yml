@@ -43,6 +43,7 @@ services:
       USER_NAME_MIGRADOR: ${USER_NAME_MIGRADOR:?Falta USER_NAME_MIGRADOR en .env (el rol migrador)}
       PASSWORD_DB_MIGRADOR: ${PASSWORD_DB_MIGRADOR:?Falta PASSWORD_DB_MIGRADOR en .env (la clave de migrador)}
       TOKEN_JWT: ${TOKEN_JWT:?Falta TOKEN_JWT en .env (clave en Base64 de 32 bytes o más)}
+      CORS_ORIGENES: ${CORS_ORIGENES:-http://localhost:${FRONTEND_PORT:-3000}}
       PORT: 8080
     ports:
       - "${BACKEND_PORT:-8080}:8080"

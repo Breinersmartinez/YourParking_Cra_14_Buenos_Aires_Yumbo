@@ -14,7 +14,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/rates")
-@CrossOrigin(origins = "*")
 public class RateController {
 
     private final RateService rateService;

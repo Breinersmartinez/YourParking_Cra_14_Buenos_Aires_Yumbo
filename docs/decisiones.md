@@ -1796,3 +1796,17 @@ Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17
   - Con el tope lleno, salen primero las ventanas vencidas y después las más viejas por orden de llegada (`LinkedHashMap`), sin dependencia (RNF-26).
   - El `Clock` es un bean con la zona `America/Bogota` (AGENTS.md), aunque el limitador solo compara instantes.
   - El tope de 10.000 IP es una constante del código, no una variable: la spec no lo pide configurable.
+
+**Paso 5 (2026-12-11, sobre `fdc4fd3`).** CORS, cabeceras y superficie. 46 pruebas en verde, 0 `[WARNING]`, jar de 65.358.079 bytes; `lint` y `build` sin cambios.
+- Ajustes del dueño al aprobar el contenido:
+  - En `.env.example`, `JWT_VENCIMIENTO_HORAS=12` y `LOGIN_INTENTOS_POR_MINUTO=5`, no vacías. `run.sh` copia `.env.example` a `.env` y lo carga con `set -a`, y una variable vacía no usa el valor por omisión de Spring: el número no se convierte y la API no arranca.
+  - El compose interpola `${CORS_ORIGENES:-http://localhost:${FRONTEND_PORT:-3000}}`. `docker compose config` lo resuelve: 3000 por omisión y 3100 con `FRONTEND_PORT=3100`.
+- La corrección del plan (en local, `localhost` desde el compose y `run.sh`; la API sin valor por omisión) la aprobó el dueño.
+- Comprobación del arranque con un `.env` recién copiado: un worktree temporal, `.env` copiado de `.env.example` con solo las claves vacías llenadas con valores al azar, una PostgreSQL 18 propia en el 5435 con `db/roles.sql`, y `./run.sh up --no-db --no-frontend --port-backend 8085`. Resultado: health 200, `V1` aplicada, login 401 y API sin token 401. El worktree y la base temporal se borraron.
+- Incidente: el `./run.sh stop` de esa comprobación bajó el stack Docker del dueño. El compose fija `name: yourparking`, y `run.sh stop` hace `docker compose down` sobre ese proyecto desde cualquier carpeta. Se borraron los contenedores y la red `yourparking_yp-net`; los volúmenes (`yourparking_db-data` y los demás) siguen. Lección para la sesión: en otra copia del repositorio, se detiene solo el proceso del backend, nunca con `run.sh stop` (o con `--keep-db`, que no hace `down`). Hallazgo para quien toque `run.sh`: `stop` no distingue la copia que lo llama.
+- Decidido por la IA sin preguntar:
+  - HSTS con 365 días (`max-age=31536000`).
+  - `nosniff` viene por omisión en Spring Security y no se configura aparte.
+  - La prueba de CS-04 revisa además que una cabecera fuera de la lista no pase el preflight.
+  - El perfil `prod` deja `management.metrics.tags.application`, que no expone nada.
+  - `open-in-view` queda como está: ningún requisito lo pide, y el aviso de Swagger en el perfil por omisión es esperado.
