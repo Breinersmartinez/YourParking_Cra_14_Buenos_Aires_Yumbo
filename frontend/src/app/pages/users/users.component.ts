@@ -1,9 +1,10 @@
-import { AfterViewInit, Component, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
+import { Observable, forkJoin } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
 import { ENUMS } from '../../core/enums';
-import { User } from '../../core/models';
+import { RegisterRequest, User } from '../../core/models';
+import { AuthService } from '../../core/services/auth.service';
 import { formatDate as formatDateUtil } from '../../core/utils/format';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { DataTableComponent, TableColumn } from '../../shared/ui/data-table.component';
@@ -15,7 +16,11 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
   standalone: true,
   imports: [FormsModule, BadgeComponent, DataTableComponent, ModalComponent, PageHeaderComponent],
   template: `
-    <app-page-header title="Gestión de Usuarios" description="Administra los usuarios y sus roles en el sistema."></app-page-header>
+    <app-page-header title="Gestión de Usuarios" description="Administra los usuarios y sus roles en el sistema.">
+      @if (esAdmin) {
+        <button type="button" class="btn-primary" (click)="openCreate()">Nuevo usuario</button>
+      }
+    </app-page-header>
 
     @if (error) {
       <div class="mb-4 rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
@@ -73,12 +78,17 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
     </ng-template>
 
     <app-modal
-      title="Editar usuario"
+      [title]="modal?.creando ? 'Nuevo usuario' : 'Editar usuario'"
       [open]="!!modal"
       [showFooter]="true"
       (onClose)="modal = null"
     >
       <form (ngSubmit)="submit($event)" class="space-y-4">
+        @if (errorModal) {
+          <div #avisoModal class="rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
+            <p class="text-sm text-danger-500">{{ errorModal }}</p>
+          </div>
+        }
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="label">Tipo de ID</label>
@@ -90,7 +100,7 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
           </div>
           <div>
             <label class="label">N° Identificación</label>
-            <input type="number" class="input" [(ngModel)]="form.idCard" name="idCard" required [disabled]="true" />
+            <input type="number" class="input" [(ngModel)]="form.idCard" name="idCard" required [disabled]="!modal?.creando" />
           </div>
         </div>
         <div class="grid grid-cols-2 gap-4">
@@ -108,8 +118,13 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
           <input type="email" class="input" [(ngModel)]="form.email" name="email" required />
         </div>
         <div>
-          <label class="label">Nueva contraseña (opcional)</label>
-          <input type="password" class="input" [(ngModel)]="form.password" name="password" placeholder="Déjalo vacío para no cambiar" />
+          @if (modal?.creando) {
+            <label class="label">Contraseña</label>
+            <input type="password" class="input" [(ngModel)]="form.password" name="password" required minlength="8" maxlength="72" placeholder="Mínimo 8 caracteres" />
+          } @else {
+            <label class="label">Nueva contraseña (opcional)</label>
+            <input type="password" class="input" [(ngModel)]="form.password" name="password" placeholder="Déjalo vacío para no cambiar" />
+          }
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div>
@@ -130,13 +145,15 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
               }
             </select>
           </div>
-          <div>
-            <label class="label">Estado</label>
-            <select class="select" [(ngModel)]="form.active" name="active">
-              <option [ngValue]="true">Activo</option>
-              <option [ngValue]="false">Inactivo</option>
-            </select>
-          </div>
+          @if (!modal?.creando) {
+            <div>
+              <label class="label">Estado</label>
+              <select class="select" [(ngModel)]="form.active" name="active">
+                <option [ngValue]="true">Activo</option>
+                <option [ngValue]="false">Inactivo</option>
+              </select>
+            </div>
+          }
         </div>
       </form>
       <div modal-footer>
@@ -148,13 +165,17 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
     </app-modal>
   `,
 })
-export class UsersComponent implements AfterViewInit {
+export class UsersComponent implements OnInit, AfterViewInit {
   rows: User[] = [];
   loading = true;
   error = '';
+  // El error de guardar va dentro del modal: el aviso de la página queda tapado por su fondo.
+  errorModal = '';
   msg = '';
   saving = false;
-  modal: { id: number } | null = null;
+  modal: { id: number | null; creando: boolean } | null = null;
+  // Ocultar el botón no protege nada: la API exige usuarios:CREAR (D44(8)); esto solo evita un 403 seguro.
+  esAdmin = false;
 
   identificationTypes = ENUMS.IdentificationType;
   roles = ENUMS.Role;
@@ -168,12 +189,16 @@ export class UsersComponent implements AfterViewInit {
     password: '',
     phoneNumber: '',
     direction: '',
-    role: 'USER',
+    role: 'OPERATOR',
     active: true,
   };
 
   columns: TableColumn[] = [];
 
+  // A 360 px el formulario se desplaza dentro del modal; el aviso se trae a la vista al aparecer.
+  @ViewChild('avisoModal') set avisoModal(aviso: ElementRef<HTMLElement> | undefined) {
+    aviso?.nativeElement.scrollIntoView({ block: 'nearest' });
+  }
   @ViewChild('tmplId') tmplId!: TemplateRef<{ $implicit: unknown; row: any }>;
   @ViewChild('tmplNombre') tmplNombre!: TemplateRef<{ $implicit: unknown; row: any }>;
   @ViewChild('tmplRol') tmplRol!: TemplateRef<{ $implicit: unknown; row: any }>;
@@ -181,7 +206,12 @@ export class UsersComponent implements AfterViewInit {
   @ViewChild('tmplRegistro') tmplRegistro!: TemplateRef<{ $implicit: unknown; row: any }>;
   @ViewChild('tmplAcciones') tmplAcciones!: TemplateRef<{ $implicit: unknown; row: any }>;
 
-  constructor(private api: ApiService) {}
+  constructor(
+    private api: ApiService,
+    auth: AuthService,
+  ) {
+    this.esAdmin = auth.isAdmin();
+  }
 
   ngOnInit(): void {
     this.load();
@@ -244,14 +274,32 @@ export class UsersComponent implements AfterViewInit {
       role: row.role,
       active: row.active,
     };
-    this.modal = { id: row.idCard };
+    this.errorModal = '';
+    this.modal = { id: row.idCard, creando: false };
+  }
+
+  openCreate(): void {
+    this.form = {
+      idCard: '',
+      identificationType: 'CC',
+      firstName: '',
+      lastName: '',
+      email: '',
+      password: '',
+      phoneNumber: '',
+      direction: '',
+      role: 'OPERATOR',
+      active: true,
+    };
+    this.errorModal = '';
+    this.modal = { id: null, creando: true };
   }
 
   submit($event: Event): void {
     $event.preventDefault();
     if (!this.modal) return;
     this.saving = true;
-    this.error = '';
+    this.errorModal = '';
     this.msg = '';
 
     const idCard = Number(this.form.idCard);
@@ -271,15 +319,20 @@ export class UsersComponent implements AfterViewInit {
       base['password'] = this.form.password;
     }
 
-    this.api.updateUser(this.modal.id, base as Partial<User>).subscribe({
+    const creando = this.modal.creando;
+    const peticion: Observable<unknown> = creando
+      ? this.api.register(base as unknown as RegisterRequest)
+      : this.api.updateUser(Number(this.modal.id), base as Partial<User>);
+
+    peticion.subscribe({
       next: () => {
-        this.msg = 'Usuario actualizado correctamente.';
+        this.msg = creando ? 'Usuario creado correctamente.' : 'Usuario actualizado correctamente.';
         this.modal = null;
         this.saving = false;
         this.load();
       },
       error: (err) => {
-        this.error = err?.error?.message || err?.message || 'Error al guardar.';
+        this.errorModal = mensajeConCampos(err) || 'Error al guardar.';
         this.saving = false;
       },
     });
@@ -304,4 +357,13 @@ export class UsersComponent implements AfterViewInit {
   formatDate(value: string | number | Date | null | undefined): string {
     return formatDateUtil(value);
   }
+}
+
+// RNF-16: un 400 trae en «campos» qué dato no pasó la validación; se muestra junto al mensaje.
+function mensajeConCampos(err: { error?: { message?: string; campos?: Record<string, string> } }): string {
+  const message = err?.error?.message || '';
+  const campos = err?.error?.campos;
+  if (!campos) return message;
+  const detalle = Object.entries(campos).map(([campo, texto]) => `${campo}: ${texto}`).join('; ');
+  return `${message}. ${detalle}`;
 }

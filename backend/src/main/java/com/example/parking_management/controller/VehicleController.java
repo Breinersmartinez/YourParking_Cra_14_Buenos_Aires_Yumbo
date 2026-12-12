@@ -3,18 +3,16 @@ package com.example.parking_management.controller;
 
 import com.example.parking_management.dto.vehicleDTO.VehicleRequest;
 import com.example.parking_management.dto.vehicleDTO.VehicleResponse;
-import com.example.parking_management.model.vehicles.Vehicle;
 import com.example.parking_management.service.VehicleService;
+import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 
 @RestController
 @RequestMapping("api/vehicles")
-@CrossOrigin(origins = "*")
 public class VehicleController {
 
 
@@ -25,9 +23,8 @@ public class VehicleController {
     }
 
 
-    //LISTAR LOS VEHICULOS
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'VER')")
     public ResponseEntity<List<VehicleResponse>> getAllVehicles() {
         try {
             List<VehicleResponse> Vehilces = vehicleService.getAllVehicles();
@@ -37,18 +34,17 @@ public class VehicleController {
         }
     }
 
-    // TRAER VEHICULO POR PLACA
-    /*
-     * Tanto los usuarios como los administradores pueden realizar peticiones
-     * Los usuarios y administradores deben utilizar su respectivo tockend para poder realizar las peticiones
-     * */
+    // Devuelve el DTO y no la entidad: la entidad arrastra al propietario con el hash de su clave (RNF-06).
     @GetMapping("/{plate}")
-    public Optional<Vehicle> getById(@PathVariable("plate") String plate) {
-        return vehicleService.getVehicle(plate);
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'VER')")
+    public ResponseEntity<VehicleResponse> getById(@PathVariable("plate") String plate) {
+        return vehicleService.getVehicle(plate)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
-    // TRAER VEHICULOS POR PROPIETARIO
     @GetMapping("/owner/{idCard}")
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'VER')")
     public ResponseEntity<List<VehicleResponse>> getByOwner(@PathVariable("idCard") Integer idCard) {
         try {
             return ResponseEntity.ok(vehicleService.getVehiclesByOwner(idCard));
@@ -57,12 +53,9 @@ public class VehicleController {
         }
     }
 
-    //Crear vehiculo
-//     Tanto los usuarios como los administradores pueden realizar peticiones
-//     Los usuarios y administradores deben utilizar su respectivo tockend para poder realizar las peticiones
-
     @PostMapping
-    public ResponseEntity<VehicleResponse> getAll(@RequestBody VehicleRequest request) {
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'CREAR')")
+    public ResponseEntity<VehicleResponse> getAll(@Valid @RequestBody VehicleRequest request) {
 
 
         try {
@@ -74,10 +67,10 @@ public class VehicleController {
 
     }
 
-    // Actualizar vehículo por placa
     @PutMapping("/{plate}")
+    @PreAuthorize("@permisos.puede(authentication, 'MOTOS', 'ACTUALIZAR')")
     public ResponseEntity<VehicleResponse> update(@PathVariable("plate") String plate,
-                                                  @RequestBody VehicleRequest request) {
+                                                  @Valid @RequestBody VehicleRequest request) {
         try {
             return ResponseEntity.ok(vehicleService.update(plate, request));
         } catch (Exception e) {

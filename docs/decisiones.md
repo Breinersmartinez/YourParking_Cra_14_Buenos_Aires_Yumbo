@@ -1703,3 +1703,162 @@ Lo que hay que saber:
 - La siguiente release lleva cambios de `backend/`, así que al fusionarla el backend se despliega en Heroku.
 
 Decidido por la IA sin preguntar: el orden fue primero el backend y después el frontend, por número de PR, y se fusionó con un commit de fusión, como el resto de los PR.
+
+**Release de las actualizaciones** (2026-12-11, pedida por el dueño). La release se armó con `scripts/prepare-release.sh --fetch --push`. El PR #127 salió en verde en todo: `harness-guard`, el título, el etiquetado, Qodana y el CI del backend y del frontend. Se fusionó en `main` como `3dde657` a las 14:05:05 UTC.
+- En el push a `main`:
+  - el CI (48798565609) y Qodana (48798565386) salieron en verde;
+  - `CD — Heroku` (48798792340) desplegó el backend: «Desplegado 3dde657 como v21: health 200 a los 8 s y dyno up a los 9 s». No hizo falta volver a la release anterior.
+  - Vercel desplegó el frontend: su estado sobre `3dde657` es «Deployment has completed».
+- Con esto, `main` tiene las ocho actualizaciones de Dependabot.
+
+## I1
+
+### BSM-17 · Acceso y seguridad mínima (I1)
+
+Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17_ACCESO_Y_SEGURIDAD`. Antes de escribirla, la sesión entregó la tabla «hay hoy / falta» de RF-24, RF-32, RNF-06, RNF-11, RNF-13 a RNF-19, RN-20 y CS-01 a CS-08, leyendo el código.
+
+**Hallazgos del inventario (2026-12-11)**
+- Sin token, la API responde 403 y no 401: `SecurityConfig` no define `authenticationEntryPoint` y Spring Security usa el 403 por omisión. Se mide en el paso 1 del plan.
+- Un usuario desactivado con un token vigente sigue entrando: `JwtService.isTokenValid` no mira `isEnabled`.
+- Un login fallido responde 400; CS-06 y RF-32 piden 401.
+- Ningún listado acepta `sort`: CS-07 pide rechazar cualquier campo que no esté en una lista, que hoy está vacía.
+- No hay perfil `prod`: no existen `application-prod.properties`, ni `Procfile`, ni `SPRING_PROFILES_ACTIVE`.
+- `index.html` tiene un `<script>` en línea (el tema): la CSP de RNF-17 lo admite por su hash.
+- El hallazgo de `deploy-stack.yml` (BSM-06, paso 5) está resuelto: el workflow ya no existe.
+
+**Decisiones del dueño (2026-12-11)**, en el análisis v0.34 como D48:
+- (1) `OPERATOR` sin `ELIMINAR` y, en usuarios, solo su perfil. Descartó dar `ELIMINAR` en motos y dejarle ver la lista de usuarios.
+- (2) Sesión de 12 h. Descartó 8 h y 24 h.
+- (3) Sin vistas previas de Vercel en el CORS de producción. Descartó un patrón siempre activo y uno activado a mano.
+- (4) Sin `V2` en I1. Descartó un segundo PR (BSM-18) y llevar `V2` con I3.
+- (5) Perfil `prod`, como dice RNF-19. Descartó dejar apagada la superficie por omisión, con un perfil `dev`.
+
+**Decidido por la IA sin preguntar**
+- La tabla de permisos trae solo los cuatro módulos con endpoints: usuarios, tarifas (`Rate`), motos (`Vehicle`) y planes (`Subscription`, el abono heredado). No trae los doce de RF-33, para no dejar piezas sin uso (RNF-28).
+- El límite de intentos usa una ventana de 1 minuto que empieza con el primer fallo. Solo cuentan los fallidos. Una vez bloqueada la IP, también el login correcto recibe 429 hasta que cierre la ventana: si no, el bloqueo no frena a quien adivina.
+- Tope de 10.000 IP en memoria. Lleno, salen las más viejas. Se programa sin dependencia (RNF-26); con un contador por IP alcanzan unas decenas de líneas.
+- El limitador lee `X-Forwarded-For` antes que el `ForwardedHeaderFilter` de Spring, que, por lo que recuerda la sesión, oculta la cabecera y pone la primera entrada en `getRemoteAddr()`. El plan lo comprueba.
+- `CORS_ORIGENES` es obligatoria y sin valor por omisión, como las demás variables (D43(7)), para que producción no herede `localhost`.
+- Las cabeceras de la API se miran en Heroku después de la release, porque es el único despliegue del backend. Las de Vercel, en la vista previa del PR.
+- El botón «Nuevo usuario» vuelve en I1, porque D44(8) dice «sale hasta I1».
+- Los nombres de las variables nuevas: `JWT_VENCIMIENTO_HORAS`, `LOGIN_INTENTOS_POR_MINUTO` y `CORS_ORIGENES`.
+- La spec mide 894 palabras (D38, D40).
+
+**Plan (2026-12-11).** `specs/01-acceso-seguridad-plan.md`, siete pasos; el dueño aprobó la spec v0.1.
+- Decidido por la IA sin preguntar: sin `spring-security-test`; los tokens de las pruebas se firman con `JwtService` y la llave ficticia. El limitador recibe un `Clock`. La validación de entrada va con el login (paso 2), porque comparten el manejo de errores. El diff pasará de las 400 líneas de `CONTRIBUTING.md`: un solo PR, como pidió el dueño, con un commit por paso.
+
+**Ajustes del dueño al aprobar el plan (2026-12-11).** Spec v0.2 (887 palabras) y plan v0.2.
+- D48(6): CS-07 sale de I1 y llega con el primer listado ordenado. Hoy ningún endpoint ordena, y el control sería una pieza sin uso (RNF-28). Se quitó de 4.6, de AS2 y de CA6 de la spec, y del paso 2 del plan.
+- El paso 1 confirma con qué orden registra Spring Boot 3.5 el `ForwardedHeaderFilter`. Si va con la máxima prioridad, se evalúa un `FilterRegistrationBean<ForwardedHeaderFilter>` propio, ordenado después del limitador, antes de pensar en cambiar la estrategia de RNF-17.
+- El texto de `valida-resultado` incluye CA1 a CA3 de la spec, porque la spec no tuvo validación independiente.
+- La D48(6) se agregó a la misma v0.34 del análisis, que todavía no sale de esta rama.
+
+**Paso 1 (2026-12-11, sobre `00799bc`).** Línea base igual a la de BSM-16: 1 prueba, 0 `[WARNING]`, jar de 65.340.663 bytes; `lint` con 12 avisos; `build` de 392,82 kB.
+- Sin token, la API da 403, como decía el inventario. Un token vencido no da un código: `ExpiredJwtException` sale del filtro, en las rutas protegidas y también en el login. En un servidor real, Tomcat la manda a `/error`, que no es pública, y eso explica el 403 que vio el dueño en BSM-06.
+- `ForwardedHeaderFilter`: Boot lo registra con `HIGHEST_PRECEDENCE` y solo si no hay otro registro de ese filtro. Toma la **primera** entrada de `X-Forwarded-For`: el bytecode de `ForwardedHeaderUtils` toma la posición 0 después de partir por comas, y en ejecución `remoteAddr` dio `1.1.1.1`. Además oculta la cabecera. Un `FilterRegistrationBean<ForwardedHeaderFilter>` propio reemplaza al de Boot (medido). El paso 4 lo usa, ordenado después del limitador; no hace falta cambiar la estrategia de RNF-17.
+- El arranque de las pruebas tarda unos 70 s. El aviso «Failed to set up a Bean Validation provider» ya no sale en el registro de `verify`. El arranque avisa «Global AuthenticationManager configured with an AuthenticationProvider bean»: `SecurityConfig` declara el `DaoAuthenticationProvider` y también el `UserDetailsService`. Se revisa en el paso 2, que toca ese archivo.
+- Con D48(1), el `OPERATOR` pierde `PATCH /api/subscriptions/{id}/state` (cambiar el estado de un abono), que hoy tiene. Es un endpoint heredado que I4 reemplaza.
+- Decidido por la IA sin preguntar: la medición se hizo con dos pruebas en `src/test`, borradas al terminar, porque la sonda necesitaba el contexto de Spring. El espacio temporal no lo tiene.
+
+**Paso 2 (2026-12-11).** Login y entrada. 16 pruebas en verde, 0 `[WARNING]`, jar de 65.344.857 bytes; `lint` y `build` sin cambios.
+- Hallazgo: `GET /api/vehicles/{plate}` devolvía la entidad `Vehicle`, que lleva al propietario (`User`) con el hash de su clave y sus datos. Pasa a `VehicleResponse`, como los otros endpoints de vehículos, y responde 404 si no existe. El frontend ya esperaba esos campos.
+- Hallazgo: con el CORS de hoy, un `POST` desde un origen fuera de la lista recibe 403 («Invalid CORS request») antes de autenticarse. La prueba de CS-05 usa el origen del frontend (`http://localhost:4200`), que es otro origen que la API y está permitido: así llega a la autenticación y da 401.
+- Hallazgo: la máquina estaba con carga 17 sobre 4 núcleos y la extensión de Java de VS Code compila dentro de `backend/target`, lo que hizo fallar un `clean` («Failed to delete»). Al reintentar pasó. Cada clase de prueba con su propia configuración arranca su contexto: hay dos arranques (unos 30 a 70 s cada uno).
+- Decidido por la IA sin preguntar:
+  - La clave nueva pide de 8 a 72 caracteres. BCrypt solo usa los primeros 72 bytes, y no había ninguna regla; afecta solo a las claves que se creen o cambien desde ahora.
+  - En el login, `email` y `password` solo exigen no estar vacíos, sin `@Email`. Así un texto como el de CS-06 llega a la autenticación y da 401, como pide el caso, y no 400.
+  - Los mensajes de validación salen siempre en español (`spring.web.locale=es`, con resolutor fijo), sin depender del idioma del servidor de Heroku.
+  - Correo o identificación repetidos en `register` responden 409 (antes, 400 con el mensaje). El login ya no busca al usuario dos veces: toma el que devuelve la autenticación, y sale una `RuntimeException`.
+  - Sale el `AuthenticationProvider` propio de `SecurityConfig`. Spring arma el mismo con el `UserDetailsService` y el `PasswordEncoder`, y desaparece el aviso del arranque.
+  - `JwtService` queda con lo que se usa: firmar, leer el sujeto y validar. El vencimiento lo revisa el parser, y `isTokenValid` mira además si el usuario está activo (RF-32).
+  - Las pruebas crean usuarios ficticios con identificación y correo únicos (`UsuariosDePrueba`), sin borrar filas, porque la base H2 se comparte.
+- Las `RuntimeException` de los servicios que este paso no toca (`RateService`, `UserService`, `SubscriptionService` y `VehicleService`, salvo `getVehicle`) siguen igual: se limpian cuando un paso o un incremento toque cada archivo.
+
+**Paso 3 (2026-12-11, sobre `fdf146c`).** Roles y punto de verificación. 24 pruebas en verde, 0 `[WARNING]`, jar de 65.348.681 bytes; `lint` y `build` sin cambios.
+- Hallazgo: Spring valida el cuerpo (`@Valid`) antes de evaluar `@PreAuthorize`. Con `register` en `permitAll`, una petición sin token y con el cuerpo vacío daba 400 y no 401. `SecurityConfig` pide sesión para `register` antes del `permitAll` de `/api/auth/**`. El permiso lo sigue revisando el punto de verificación.
+- Incoherencia corregida en la spec (v0.3): CA8 buscaba `SUPERVISOR|VIGILANTE` en todo `backend/src/main`, y `V1:15` los conserva a propósito (D48(4)) y no se puede editar. Pasa a buscar en `backend/src/main/java`.
+- Decidido por la IA sin preguntar:
+  - Desactivar un usuario es `usuarios:ELIMINAR` («anular o desactivar», AGENTS.md) y activarlo es `usuarios:ACTUALIZAR`.
+  - `GET /api/vehicles` pasa de solo `ADMIN` a `motos:VER`: el `OPERATOR` ya veía una moto por placa y las motos de un propietario, y D48(1) le da `VER`.
+  - `GET /api/users/{idCard}`, que no tenía regla, pide `usuarios:VER`; el `OPERATOR` ve su perfil con `/me`.
+  - El punto de verificación lee el rol de las autoridades (`ROLE_ADMIN`, `ROLE_OPERATOR`) y no de la entidad, para que la matriz de I9 pueda reemplazar la tabla sin cambiar la firma.
+  - Sale la regla `/api/admin/**` de `SecurityConfig`: no hay rutas con ese prefijo. También sale `/api/auth/**` repetido en el bloque de Swagger.
+  - Un `register` con un rol que ya no existe (`USER`) da 400, porque Jackson no lo convierte.
+- Lo que este paso no cambia: el frontend sigue nombrando los cinco roles hasta el paso 6, y `register` sigue devolviendo un token del usuario nuevo, que «Nuevo usuario» no usa.
+
+**Paso 4 (2026-12-11, sobre `2b0ba71`).** Límite de intentos. 38 pruebas en verde, 0 `[WARNING]`, jar de 65.357.191 bytes; `lint` y `build` sin cambios.
+- Hallazgo: si el limitador respondiera el 429 desde un filtro que corre primero que todo, la respuesta saldría antes del CORS de Spring Security, sin `Access-Control-Allow-Origin`, y el frontend no podría leerla ni mostrar la espera. Por eso hay dos piezas: un filtro que solo lee la IP antes que `ForwardedHeaderFilter` y la guarda como atributo, y la decisión en `AuthController.login`, después del CORS. La spec (4.3) se cumple tal como está escrita.
+- Hallazgo: sin `server.forward-headers-strategy`, en Heroku Spring Boot activa el `RemoteIpValve` de Tomcat (estrategia nativa, porque detecta la plataforma), y ese valve reescribe la IP antes de cualquier filtro. Con `framework`, el valve no se activa. Por eso la propiedad entró en el paso 4 y no en el 5.
+- Prueba de la prueba: con el orden de los filtros al revés, CS-02 falla. Se restauró y se volvió a medir.
+- Decidido por la IA sin preguntar:
+  - Solo cuentan los fallos de autenticación (401). Un cuerpo inválido (400) no cuenta, y un login correcto no borra los fallos anteriores.
+  - `Retry-After` se redondea hacia arriba, con un mínimo de 1 segundo, para que quien espere lo indicado ya encuentre la ventana cerrada.
+  - Con el tope lleno, salen primero las ventanas vencidas y después las más viejas por orden de llegada (`LinkedHashMap`), sin dependencia (RNF-26).
+  - El `Clock` es un bean con la zona `America/Bogota` (AGENTS.md), aunque el limitador solo compara instantes.
+  - El tope de 10.000 IP es una constante del código, no una variable: la spec no lo pide configurable.
+
+**Paso 5 (2026-12-11, sobre `fdc4fd3`).** CORS, cabeceras y superficie. 46 pruebas en verde, 0 `[WARNING]`, jar de 65.358.079 bytes; `lint` y `build` sin cambios.
+- Ajustes del dueño al aprobar el contenido:
+  - En `.env.example`, `JWT_VENCIMIENTO_HORAS=12` y `LOGIN_INTENTOS_POR_MINUTO=5`, no vacías. `run.sh` copia `.env.example` a `.env` y lo carga con `set -a`, y una variable vacía no usa el valor por omisión de Spring: el número no se convierte y la API no arranca.
+  - El compose interpola `${CORS_ORIGENES:-http://localhost:${FRONTEND_PORT:-3000}}`. `docker compose config` lo resuelve: 3000 por omisión y 3100 con `FRONTEND_PORT=3100`.
+- La corrección del plan (en local, `localhost` desde el compose y `run.sh`; la API sin valor por omisión) la aprobó el dueño.
+- Comprobación del arranque con un `.env` recién copiado: un worktree temporal, `.env` copiado de `.env.example` con solo las claves vacías llenadas con valores al azar, una PostgreSQL 18 propia en el 5435 con `db/roles.sql`, y `./run.sh up --no-db --no-frontend --port-backend 8085`. Resultado: health 200, `V1` aplicada, login 401 y API sin token 401. El worktree y la base temporal se borraron.
+- Incidente: el `./run.sh stop` de esa comprobación bajó el stack Docker del dueño. El compose fija `name: yourparking`, y `run.sh stop` hace `docker compose down` sobre ese proyecto desde cualquier carpeta. Se borraron los contenedores y la red `yourparking_yp-net`; los volúmenes (`yourparking_db-data` y los demás) siguen. Lección para la sesión: en otra copia del repositorio, se detiene solo el proceso del backend, nunca con `run.sh stop` (o con `--keep-db`, que no hace `down`). Hallazgo para quien toque `run.sh`: `stop` no distingue la copia que lo llama.
+- Decidido por la IA sin preguntar:
+  - HSTS con 365 días (`max-age=31536000`).
+  - `nosniff` viene por omisión en Spring Security y no se configura aparte.
+  - La prueba de CS-04 revisa además que una cabecera fuera de la lista no pase el preflight.
+  - El perfil `prod` deja `management.metrics.tags.application`, que no expone nada.
+  - `open-in-view` queda como está: ningún requisito lo pide, y el aviso de Swagger en el perfil por omisión es esperado.
+
+**Para un encargo aparte (pedido del dueño, 2026-12-11).** `./run.sh stop` baja el stack del proyecto Docker `yourparking` desde cualquier copia del repositorio: el compose fija `name: yourparking` y `stop` hace `docker compose down` sin mirar desde qué carpeta se llama. Así pasó en la comprobación del paso 5. Hasta que se arregle, en esta sesión no se usan `./run.sh stop`, `make down` ni `docker compose down`: cada cosa se detiene por su PID o por el nombre de su contenedor.
+
+**Paso 6 (2026-12-11, sobre `e827f2b`).** Frontend. `lint` con 10 avisos (antes 12), `build` de 395,98 kB sin aviso de presupuesto (antes 392,82); `clean verify` igual. Probado contra un entorno propio (base `bsm17-paso6-db` en el 5436, el jar en el 8080 y `ng serve` en el 4200), que se detuvo por PID y se borró al final.
+- Hallazgo: el build de producción pone el CSS crítico en línea y carga la hoja completa con `<link media="print" onload="this.media='all'">`. Una CSP con solo el hash del script del tema bloquea ese `onload`, y la hoja se queda en `print`: la página sale casi sin estilos. Por eso `script-src` lleva también `'unsafe-hashes'` con el hash exacto de `this.media='all'`, que permite ese manejador y ningún otro. Se probó sirviendo `dist/` con las cabeceras de `vercel.json`: sin violaciones; quitando ese hash, Chrome informa la violación. Si una versión nueva de Angular cambia el `index.html` del build, hay que recalcular los dos hashes sobre `dist/parking-frontend/browser/index.html`, no sobre `src/`.
+- Hallazgo: las fuentes de Google entran en línea al hacer el build, así que la página no pide `fonts.googleapis.com`; solo se necesita `font-src https://fonts.gstatic.com`.
+- Hallazgo: el límite cuenta `127.0.0.1` y `::1` como IP distintas. En local, Chrome y `curl` pueden caer en ventanas distintas; en Heroku no importa, porque la IP sale de `X-Forwarded-For`.
+- Hallazgos previos al paso, para otro encargo: en modo desarrollo, Usuarios da `NG0100` (las tres páginas asignan `columns` en `ngAfterViewInit`) y `NG0955` (la tabla de Usuarios repite la clave `idCard` en las columnas ID y Cédula). Ninguno aparece en producción ni cambia lo que se ve. Además, Usuarios, Tarifas y Vehículos muestran el error de guardar arriba de la página, detrás del fondo del modal: en «Nuevo usuario», un 400 o un 409 (correo repetido) queda tapado mientras el modal sigue abierto. El dueño decidió arreglarlo en Usuarios dentro del paso 6; Tarifas y Vehículos quedan para otro encargo, junto con `NG0100` y `NG0955`.
+- Decidido por la IA sin preguntar:
+  - El 401 del login dice «Correo o contraseña incorrectos.», en lugar del «Credenciales inválidas» de la API, para la familia. El 429 arma el texto con `Retry-After`; si la cabecera faltara, dice «Espere un momento».
+  - El interceptor borra la sesión ante un 401 solo si el token guardado es el mismo que mandó. Así, un 401 tardío de una sesión vieja (otra pestaña, o la segunda de dos peticiones en paralelo) no cierra la sesión recién abierta.
+  - «Nuevo usuario» reutiliza el modal de edición: en modo crear se puede escribir la identificación, la contraseña es obligatoria (8 a 72) y no aparece Estado, porque el usuario nuevo nace activo. El rol por omisión es `OPERATOR`.
+  - El botón se oculta a quien no es `ADMIN`; la protección real es `usuarios:CREAR` en la API (D44(8)).
+  - Salen de `auth.service.ts` `isUser`, `isStaff` y `getAuthHeaders`, que nadie usaba; `UsersComponent` implementa `OnInit`, porque se tocó el archivo.
+  - `Referrer-Policy: strict-origin-when-cross-origin`. La CSP agrega `base-uri 'self'`, `form-action 'self'`, `object-src 'none'` e `img-src 'self' data:`; `connect-src` solo nombra el dominio de Heroku que ya está en `DEPLOYMENT.md`.
+  - El `ADMIN` del entorno local se insertó por SQL, con hash BCrypt de `htpasswd` (`$2y$`, que Spring acepta), porque `register` pide sesión. La columna se llama `contraseÑa`: PostgreSQL solo pasa a minúscula las letras ASCII.
+
+**Arreglo del paso 6 (2026-12-11, sobre `51d7e1e`).** Error de guardar dentro del modal de Usuarios, pedido por el dueño. `lint` con 10 avisos, `build` de 396,42 kB, `clean verify` igual. Mismo entorno propio, detenido por PID y borrado al final.
+- `shared/ui` no tiene un componente de aviso: se reutiliza el bloque y las clases del aviso de la página. Va en un campo aparte (`errorModal`), que se limpia al abrir el modal y al guardar.
+- Hallazgo: a 360 × 640 el formulario se desplaza dentro del modal; quien ya bajó hasta Rol no ve el aviso de arriba. Por eso el aviso se trae a la vista al aparecer (`scrollIntoView` con `block: 'nearest'`). Control: sin eso, el aviso queda fuera de la vista; con eso, se ve. A 360 × 780 y en escritorio el formulario casi no se desplaza y no se notaba.
+- Hallazgo de la prueba: el `nav` del layout también tiene `overflow-y-auto`; la primera medición miraba ese contenedor y no el del modal.
+- Fuente: el build de producción quita el `@import` de `styles.css`, pone dos `@font-face` en `index.html` y solo pide los `.woff2` a `fonts.gstatic.com`. Con la CSP, `document.fonts.check('16px Outfit')` da verdadero y no hay violaciones. `style-src` no cambia. El build de Vercel usa el mismo `npm run build:prod`.
+
+**Paso 7 (2026-12-11, sobre `51d7e1e` más el arreglo del modal).** Criterios, documentos y PR.
+- Pedidos del dueño: la spec 4.5 nombra el `'unsafe-hashes'` del `onload` con su motivo (v0.4); los comandos de CA10 incluyen mirar la consola de la vista previa en busca de «Refused to load».
+- Informe de CA4 a CA11:
+  - CA4, sí: `AccesoYEntradaTest.sinTokenCadaControladorResponde401` (un endpoint de cada controlador); `PermisosPorEndpointTest.editarTarifaEsDelAdmin` y `registrarEsDelAdminYGuardaElRolPedido` (403 al `OPERATOR`, pasa el `ADMIN`).
+  - CA5, sí: `claveIncorrectaResponde401`, `tokenVencidoResponde401` y `usuarioDesactivadoNoEntraNiConTokenVigente`.
+  - CA6, sí: CS-01 `elSextoIntentoDeLaMismaIpRecibe429`; CS-02 `cambiarLaPrimeraEntradaNoEsquivaElLimite`; CS-03 `porHttpsSalenHstsYNosniff`; CS-04 `origenNoListadoSinPermiso`, `origenDelFrontendPermitidoSinCredenciales` y `cabeceraNoListadaSeRechaza`; CS-05 `cookieSinAuthorizationResponde401`; CS-06 `inyeccionSqlNoTieneEfecto`; CS-08 los tres de `SuperficieDeProduccionTest`, con el perfil `prod`.
+  - CA7, sí: `PermisosTest` (cada celda; `ADMIN` siempre sí), `LimiteDeIntentosTest` (ventana, `Retry-After` y tope, con `Clock` propio) e `IpDelClienteFilterTest` (cinco casos de la IP).
+  - CA8, sí: `@CrossOrigin` 0; `hasRole` o `hasAnyRole` en `backend/src/main` 0 (los permisos pasan todos por `@permisos.puede`); `SUPERVISOR|VIGILANTE` en `backend/src/main/java` y `frontend/src` 0; los 8 `@RequestBody` llevan `@Valid`.
+  - CA9, sí: `clean verify` con 46 pruebas y 0 `[WARNING]`; `lint` con 0 errores; `build` de 396,42 kB sin aviso de presupuesto; login (401 y 429) y «Nuevo usuario» (abierto, 409 y 400) vistos a 360 px con emulación y en escritorio (pasos 6 y su arreglo).
+  - CA10, pendiente del dueño: no se puede comprobar sin Vercel ni Heroku. Los comandos van en el PR.
+  - CA11, sí: `EXPLICACION_SISTEMA.md` en 896 palabras (D38, D40); `API.md`, `DEPLOYMENT.md` y `.env.example` (paso 5) al día.
+- Búsqueda de RNF-28 (D47), con `git grep` sobre lo versionado en `backend/` y `frontend/`: `importHelpers` en `tsconfig.json` (opción de TypeScript), `AuthorityUtils` en `PermisosTest` (clase de Spring) y el símbolo `✕` del botón de cerrar en `modal.component.ts`, que ya estaba antes de la rama y es del sistema de diseño de I2. `TODO`, `Lorem`, `John Doe`, `example.com`, separadores y marcas de herramienta: 0.
+- Hallazgo: con zsh, una variable con varias opciones (`$EX`) no se separa en palabras, y `grep --exclude-dir` no se aplicó; la primera búsqueda contó archivos de `target/`. `git grep` mira solo lo versionado y lo evita.
+- Decidido por la IA sin preguntar:
+  - `API.md` se reescribió: una columna con el permiso de cada ruta, una tabla de errores, la ruta `PUT /api/vehicles/{plate}` que faltaba, y la nota final apunta a `api.service.ts` (`frontend/src/services/index.js` ya no existe). Sale el emoji del título; también el de `DEPLOYMENT.md`.
+  - En `API.md`, el 403 se describe con el cuerpo de error estándar de Spring: no hay manejador propio para `AccessDeniedException`.
+  - En `DEPLOYMENT.md`, la sección de CORS ya no habla de la lista fija en `SecurityConfig`: el dominio se cambia en `CORS_ORIGENES` desde el panel de Heroku, sin release.
+  - `EXPLICACION_SISTEMA.md` separa en la sección 7 lo que funciona desde I1 de lo que llega después (aviso de espera y copia semanal), como pidió la validación del cierre de I0; para no pasar de 900, salen «(solo lo necesario)» del título, «(Vercel, Heroku, Neon)» (el dibujo ya los nombra) y «en internet» de la sección 8. El aviso de espera no lleva incremento: el plan no se lo asigna.
+  - Para no pasar de 900 en la spec, 4.3, 4.7 y 5 se acortaron sin cambiar lo que dicen.
+
+**Correcciones de la validación (2026-12-11, sobre `73fdb43`).** `valida-resultado` dio «sirve con reservas»: CA4 no se cumplía como estaba escrito, porque el plan cambió «por endpoint» por «un endpoint de cada controlador» sin tocar la spec. 46 pruebas en verde, 0 `[WARNING]`, jar de 65.357.896 bytes; `lint` y `build` sin cambios.
+- Decisiones del dueño: CA4 se cierra con la opción (b), probando todas las rutas; los dos errores del análisis se corrigen en este PR como D49 (análisis v0.35).
+- CA4: `sinTokenCadaRutaDeLaApiResponde401` lee las rutas de `RequestMappingHandlerMapping` y prueba cada método de cada ruta bajo `/api/`, salvo el login, con las variables de ruta en `1`. Comprueba además que haya 24 o más y que estén `PUT /api/rates/{id}`, `register` y `PUT /api/vehicles/{plate}`, para no pasar en vacío. Prueba de la prueba: sin la excepción del login, falla con `POST /api/auth/login -> 400`.
+- Lección: un plan no puede aflojar un criterio de la spec sin cambiar la spec; si el paso lo necesita, se para y se pregunta (AGENTS.md: «Si dos piezas resultan incoherentes, corrige […] la spec»).
+- Sale `JwtService.isTokenValid`: comparaba el nombre del token con el del usuario cargado con ese mismo nombre, y siempre daba verdadero. `extractUsername` ya rechaza la firma y el vencimiento; el filtro solo pregunta `isEnabled()`, con el comentario de RNF-11. Sale de `VehicleRequest` el comentario `// Fecha de entrada`.
+- Spec v0.5: 4.1 y 4.8 citan RF-32 en lugar de «hallazgo de BSM-06»; la tabla de 4.2 dice «solo su perfil (`/me` y su `PUT`)», como D48(1) y el código; 4.5 justifica `'unsafe-inline'` en `style-src`. Para no pasar de 900 (queda en 897), las vistas previas pasan a la primera viñeta de 4.4 y sale «(con aprobación)» de 4.6.
+- `DEPLOYMENT.md` y el cuerpo del PR: la consola se revisa también por «Refused to connect»; si la vista previa está protegida en Vercel, las cabeceras se miran en la pestaña Red; el preflight esperado no lleva `Access-Control-Allow-Credentials`; cambiar `VITE_API_URL` obliga a cambiar `connect-src`.
+- Decidido por la IA sin preguntar: la prueba vieja de 5 rutas se reemplaza, no se suma; en D49 el motivo cita `git grep` sobre `develop` y no supone de dónde salió la cifra de 13.
+- CA9 (capturas): el veredicto no pudo verlas. Siguen en el espacio temporal de la sesión, fuera del repositorio.

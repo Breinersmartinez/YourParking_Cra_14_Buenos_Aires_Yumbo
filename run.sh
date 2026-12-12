@@ -458,6 +458,8 @@ apply_local_defaults() {
     done
   fi
 
+  export CORS_ORIGENES="${CORS_ORIGENES:-http://localhost:${FRONTEND_PORT}}"
+
   if [[ -z "${TOKEN_JWT:-}" ]]; then
     local secret_file="$RUN_DIR/jwt.secret"
     if [[ -f "$secret_file" ]]; then
