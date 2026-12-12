@@ -1,6 +1,6 @@
 # Configuración del negocio: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.2 · 2026-12-11 · spec de la primera parte de I2 (BSM-18) · con las respuestas del dueño (D50) y la fila única garantizada por la base (ajuste del dueño); la segunda parte, diseño, landing e inicio de sesión, es `02-base-visual-landing.md` (BSM-19)
+**Estado:** v0.3 · 2026-12-12 · spec de la primera parte de I2 (BSM-18) · con las respuestas del dueño (D50), la fila única garantizada por la base y las columnas de auditoría (ajustes del dueño); la segunda parte, diseño, landing e inicio de sesión, es `02-base-visual-landing.md` (BSM-19)
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.36 y [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5.
 
 ## 1. Resumen
@@ -23,7 +23,8 @@ La landing, el login, el pie de página, el sistema de diseño y las animaciones
 - `V2__negocio.sql` crea la tabla `NEGOCIO`, de una sola fila, que garantiza la base: `ID` fijo en 1 con `CHECK (ID = 1)`. El `PUT` actualiza esa fila y nunca inserta:
   - `NOMBRE`, obligatorio y de 80 caracteres o menos;
   - `WHATSAPP`, opcional: los 10 dígitos de un celular colombiano, que empiezan por 3;
-  - `DIRECCION`, opcional y de 160 caracteres o menos.
+  - `DIRECCION`, opcional y de 160 caracteres o menos;
+  - las cuatro columnas de auditoría (`Auditable`): solo quién hizo el último cambio y cuándo, sin historial.
 - La migración inserta la fila con el nombre público `YourParking_Cra_14_Buenos_Aires_Yumbo` y lo demás vacío (D41, D50(4)). La versión anterior no la lee: el rollback de Heroku no se rompe (AGENTS.md).
 - `app` recibe sus permisos por los privilegios por omisión de `db/roles.sql`, sin `GRANT` en la migración (D43(1)).
 - El WhatsApp es también el Nequi de los pagos: un solo campo (D50(2)). El enlace se arma como `https://wa.me/57<número>` (RF-37).
@@ -40,7 +41,7 @@ La landing, el login, el pie de página, el sistema de diseño y las animaciones
 - `/admin/configuracion`, con su entrada en el menú solo para el `ADMIN`. La protección real es el `403` de la API.
 - Un formulario con nombre, WhatsApp y dirección, cargado desde el `GET`.
 - El error de guardar sale dentro del formulario, junto al campo, y no detrás de nada (lección del modal de Usuarios en BSM-17). Al guardar, un aviso corto confirma el cambio, sin animación propia: el Anexo C no la tiene.
-- Usa las clases y los componentes de `shared/ui` que haya hoy. El sistema de diseño de BSM-19 la cambia por herencia (D50(9)).
+- Usa `shared/ui`; BSM-19 la cambia por herencia (D50(9)).
 - El dueño aprueba su boceto en el tramo B, junto con el de la landing y el del login.
 
 ## 5. Casos borde

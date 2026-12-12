@@ -1,7 +1,7 @@
 # Plan de la Configuración del negocio (I2, BSM-18)
 
-**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.2 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · paso 1 hecho
-**Depende de:** [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.36 (RF-37, RN-20, RNF-13 a RNF-19, RNF-23, RNF-26, CS-11, D29, D41, D43(1), D48(1) y D50) y el boceto aprobado el 2026-12-11.
+**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · pasos 1 y 2 hechos
+**Depende de:** [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.36 (RF-37, RN-20, RNF-13 a RNF-19, RNF-23, RNF-26, CS-11, D29, D41, D43(1), D48(1) y D50) y el boceto aprobado el 2026-12-11.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-18. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` en los pasos 2 y 3, `feat(frontend)` en el 4 y `docs(docs)` en el 5. Si un paso choca con algo que la spec no dice, se detiene y pregunta; un plan no afloja un criterio de la spec sin cambiar la spec (lección de BSM-17). La IA no se conecta a Neon, Heroku ni Vercel.
 
@@ -34,7 +34,11 @@ Se mide en el paso 1. La última conocida es la del cierre de BSM-17 (2026-12-11
   > Prueba temporal, ya borrada: en H2 modo PostgreSQL, una tabla con `ID integer NOT NULL CHECK (ID = 1)` acepta la fila 1 y rechaza un `INSERT` con `ID = 2`, otra fila 1, un `UPDATE` del `ID` a 2 y un nombre de 81 caracteres en `varchar(80)`; queda una fila. `/actuator/health` con un token inválido da 200: en una ruta pública el filtro JWT sigue sin sesión.
   > La prueba de 401 de todas las rutas excluye por patrón (`patron.equals("/api/auth/login")`), sin mirar el método. El paso 3 excluye `GET /api/public/negocio`; `PUT /api/negocio` es otro patrón y queda probado.
   > OJO para el paso 5: `DICCIONARIO_DATOS.md` está desactualizado desde la poda: lista `PISO`, `ZONA`, `ESPACIO`, `TICKET`, `RESERVA`, `PAGO` e `INCIDENTE`, dice PostgreSQL 17 y su título lleva un emoji.
-- [ ] 2. Crear la tabla y su entidad
+- [x] 2. Crear la tabla y su entidad
+  > 2026-12-12, sobre `333b13e`. `V2__negocio.sql` aprobada por el dueño, con las cuatro columnas de auditoría de `V1` (decisión del dueño: guardan el último cambio, no un historial; spec v0.3). `Negocio` extiende `Auditable`, con `ID` asignado (`ID_UNICO = 1`) y sin generación; `NegocioRepository` sin consultas propias.
+  > `clean verify`: 48 pruebas (2 de `NegocioTablaTest`: una sola fila con el nombre público y lo demás vacío, y la base rechaza `ID = 2`), 0 fallos, 0 `[WARNING]`; jar de 65.360.653 bytes (2.757 más). `lint` con 10 avisos y `build` de 396,42 kB, igual. 57 líneas en `main` (migración, entidad y repositorio) y 37 de pruebas.
+  > Prueba de la prueba: la primera versión mandaba el `INSERT` sin esquema y falló con `BadSqlGrammarException`, no con la violación del `CHECK`; `JdbcTemplate` no usa el `default_schema` de JPA. Va con `parqueadero.NEGOCIO`.
+  > PostgreSQL 18 desechable (`bsm18-paso2-db`, puerto 5437, `db/roles.sql`, claves al azar sin mostrar): el jar arrancó con Flyway aplicando `V1` y `V2` y `validate` en verde (116 s); como `app`, `SELECT` y `UPDATE` de la fila pasan, el `INSERT` con `ID = 2` lo rechaza `negocio_id_check` y el `DELETE` da «permission denied» (RN-10). El jar se detuvo por su PID y el contenedor se borró con su volumen.
 - [ ] 3. Abrir la lectura pública y la edición del `ADMIN`
 - [ ] 4. Construir la pantalla
 - [ ] 5. Comprobar los criterios y proponer el PR

@@ -1919,3 +1919,13 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - La prueba de 401 de todas las rutas excluye por patrón y no por método; el paso 3 agrega solo `/api/public/negocio`.
 - Hallazgo: `DICCIONARIO_DATOS.md` sigue describiendo las tablas que salieron en la poda (`PISO`, `ZONA`, `ESPACIO`, `TICKET`, `RESERVA`, `PAGO`, `INCIDENTE`), dice PostgreSQL 17 y lleva un emoji en el título. CA11 pide ponerlo al día con `NEGOCIO`; quitar las tablas viejas se pregunta en el paso 5.
 - Decidido por la IA sin preguntar: la sonda corrió en `src/test` con `-Dtest` y se borró al terminar (como en el paso 1 de BSM-17), y la medición de la ruta pública usó `/actuator/health`, porque todavía no hay un `GET` público en `/api/`.
+
+**Paso 2 (2026-12-12, sobre `333b13e`).** Tabla `NEGOCIO` y su entidad. 48 pruebas en verde, 0 `[WARNING]`, jar de 65.360.653 bytes; `lint` y `build` sin cambios.
+- Decisión del dueño al aprobar `V2`: la tabla lleva las cuatro columnas de auditoría de `V1`, con los mismos tipos, y la entidad extiende `Auditable`. Guardan quién hizo el último cambio y cuándo, no un historial. La fila inicial las deja vacías. Spec v0.3.
+- Decisión del dueño para el paso 5: `DICCIONARIO_DATOS.md` queda con las tablas de `V1` y `V2`, sin las siete viejas, sin el emoji y con PostgreSQL 18.
+- Hallazgo: `JdbcTemplate` no usa `hibernate.default_schema`; una consulta SQL directa en las pruebas lleva `parqueadero.` delante. La primera versión de la prueba de la fila única fallaba por un error de sintaxis, no por el `CHECK`; esperar la excepción exacta lo destapó.
+- Comprobado en PostgreSQL 18 y no solo en H2: `app` lee y actualiza la fila por los privilegios por omisión (D43(1)), no puede borrarla (RN-10), y el `CHECK` rechaza otra fila.
+- Decidido por la IA sin preguntar:
+  - La entidad no usa `@Builder` ni `@AllArgsConstructor`, que nadie usaría. El `ID` es asignado (`Negocio.ID_UNICO`) y sin `@GeneratedValue`, porque la fila la crea `V2`.
+  - El formato del WhatsApp no va en un `CHECK`: una expresión regular no se escribe igual en H2 y en PostgreSQL. La valida el DTO del paso 3.
+  - Para recortar la spec v0.3 a 900 palabras, 4.3 dice «Usa `shared/ui`; BSM-19 la cambia por herencia (D50(9)).», sin cambiar lo que pide.
