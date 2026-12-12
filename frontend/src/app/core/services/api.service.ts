@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import type { Rate, Subscription, User, Vehicle, AuthResponse } from '../models';
+import type { Rate, RegisterRequest, Subscription, User, Vehicle, AuthResponse } from '../models';
 import { environment } from '../../../environments/environment';
 
 const BASE_URL: string = environment.apiUrl;
@@ -13,6 +13,9 @@ export class ApiService {
   // ---- Auth ----
   login(email: string, password: string): Observable<AuthResponse> {
     return this.http.post<AuthResponse>(`${BASE_URL}/api/auth/login`, { email, password });
+  }
+  register(data: RegisterRequest): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(`${BASE_URL}/api/auth/register`, data);
   }
 
   // ---- Users ----

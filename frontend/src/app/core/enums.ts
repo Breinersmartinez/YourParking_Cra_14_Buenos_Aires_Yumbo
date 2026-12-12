@@ -1,5 +1,5 @@
 export const ENUMS = {
-  Role: ['ADMIN', 'OPERATOR', 'SUPERVISOR', 'VIGILANTE', 'USER'],
+  Role: ['ADMIN', 'OPERATOR'],
   IdentificationType: ['TI', 'CC', 'NUIP', 'CE', 'P'],
   SubscriptionState: ['ACTIVO', 'VENCIDO', 'CANCELADO'],
   VehicleType: ['AUTO', 'MOTO', 'CAMIONETA', 'CAMION', 'BUS', 'BICICLETA'],

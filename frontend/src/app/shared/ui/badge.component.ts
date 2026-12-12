@@ -8,9 +8,6 @@ const STATE_COLORS: Record<string, string> = {
 const LABELS: Record<string, string> = {
   ADMIN: 'Administrador',
   OPERATOR: 'Operador',
-  SUPERVISOR: 'Supervisor',
-  VIGILANTE: 'Vigilante',
-  USER: 'Usuario',
 };
 
 @Component({
