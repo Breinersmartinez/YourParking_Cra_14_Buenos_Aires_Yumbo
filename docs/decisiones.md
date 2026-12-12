@@ -1940,3 +1940,15 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - Si falta la fila, el servicio lanza `IllegalStateException` («Falta la fila de NEGOCIO que crea V2»), que da 500: no es un error del usuario sino del despliegue. No se agrega una excepción propia (RNF-26).
   - `NegocioResponse` tiene solo los tres campos y la usan el `GET` y el `PUT`; la auditoría no sale por la API.
   - Las pruebas devuelven la fila a como la deja `V2` (auditoría incluida) después de cada caso, porque la base H2 se comparte entre clases de prueba.
+
+**Paso 4 (2026-12-12, sobre `5e1b0b1`).** Pantalla de Configuración. 57 pruebas en verde, 0 `[WARNING]`; `lint` con 9 avisos (antes 10); `build` de 402,55 kB (antes 396,42), sin aviso de presupuesto.
+- Pedido del dueño: una prueba MockMvc del CORS del `GET` público (`laLecturaPublicaSigueElCors`). Con un origen fuera de la lista, la respuesta es 403 sin `Access-Control-Allow-Origin`; con `-Dcors.origenes` cambiado, la prueba falla.
+- Pedido del dueño para la spec de BSM-19, en su rama: agregar a los casos borde que en la vista previa de Vercel el CORS rechaza el `GET` público (D48(3)) y la landing muestra el aviso sin datos; la landing completa se comprueba en local y en producción.
+- Hallazgo: la app usa rutas con `#` (`withHashLocation` en `app.config.ts`). El primer recorrido abrió `/login` y vio la landing, en blanco al ir a `/admin`: hay que abrir `/#/login`.
+- Hallazgo: `ng serve` lanzado con `npx` deja un proceso hijo que sigue escuchando en el 4200 cuando se detiene el `npx`. Se detiene por el PID que da `lsof -t -iTCP:4200`.
+- Decidido por la IA sin preguntar:
+  - La descripción de la pantalla dice «Datos de contacto para la página pública.», y el aviso solo «Datos guardados.»: hasta BSM-19 la landing todavía no los muestra, y el boceto decía «Ya se ven en la página pública».
+  - Los motivos del 400 se muestran con la primera letra en mayúscula; la API los da en minúscula, como Bean Validation.
+  - El `OPERATOR` que abre la ruta ve el formulario (la lectura es pública) y el 403 al guardar; no se agrega un guard (RNF-26).
+  - El ícono de Configuración es de deslizadores, del mismo trazo que los demás. Al tocar `icons.ts` salen `baseAttrs` y `FeatureIconComponent`, que nadie usaba (RNF-28).
+  - Los botones y campos de la pantalla siguen con los tamaños actuales de `shared/ui` (unos 38 px); los 44 px de RNF-01 llegan con el sistema de diseño de BSM-19, que la pantalla hereda (D50(9)).

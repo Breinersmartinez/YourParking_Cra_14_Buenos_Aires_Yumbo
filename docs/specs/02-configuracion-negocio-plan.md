@@ -1,6 +1,6 @@
 # Plan de la Configuración del negocio (I2, BSM-18)
 
-**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · pasos 1 a 3 hechos
+**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · pasos 1 a 4 hechos
 **Depende de:** [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.36 (RF-37, RN-20, RNF-13 a RNF-19, RNF-23, RNF-26, CS-11, D29, D41, D43(1), D48(1) y D50) y el boceto aprobado el 2026-12-11.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-18. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` en los pasos 2 y 3, `feat(frontend)` en el 4 y `docs(docs)` en el 5. Si un paso choca con algo que la spec no dice, se detiene y pregunta; un plan no afloja un criterio de la spec sin cambiar la spec (lección de BSM-17). La IA no se conecta a Neon, Heroku ni Vercel.
@@ -44,7 +44,12 @@ Se mide en el paso 1. La última conocida es la del cierre de BSM-17 (2026-12-11
   > `clean verify`: 56 pruebas (8 de `NegocioApiTest`: CS-11, token inválido en la lectura, `PUT` sin token con cuerpo válido y vacío, `OPERATOR` 403, `ADMIN` 200 con auditoría, `POST` y `DELETE` 401, siete 400 por campo, vacío a `null`, texto tal cual), 0 fallos, 0 `[WARNING]`; jar de 65.367.595 bytes. `lint` con 10 avisos y `build` de 396,42 kB, igual. `@RequestBody` sin `@Valid`: vacío. 126 líneas agregadas y 2 quitadas en `main`, más 173 de pruebas.
   > Prueba de la prueba: sin la excepción exacta, la prueba de 401 falla con `GET /api/public/negocio -> 200`; con la regla abierta a todos los métodos, el `POST` sin token da 405 y no 401. Se restauró y se volvió a correr `clean verify`.
   > OJO para el paso 4: el CORS del `GET` público desde `http://localhost:4200` no tiene prueba propia; se mira en el navegador con la pantalla.
-- [ ] 4. Construir la pantalla
+- [x] 4. Construir la pantalla
+  > 2026-12-12, sobre `5e1b0b1`. `Negocio` en `models.ts`; `getNegocio` y `updateNegocio` en `api.service.ts`; `pages/configuracion/` con el formulario del boceto; la ruta `/admin/configuracion`; la entrada del menú solo para el `ADMIN`, con un ícono nuevo en `shared/icons` (salen `baseAttrs` y `FeatureIconComponent`, sin uso). Pedido del dueño: `laLecturaPublicaSigueElCors` en `NegocioApiTest` (con `Origin` del frontend trae `Access-Control-Allow-Origin`; con otro origen, no).
+  > `clean verify`: 57 pruebas, 0 fallos, 0 `[WARNING]`; jar igual (65.367.595 bytes). `lint` con 0 errores y 9 avisos (antes 10); `build` de 402,55 kB (antes 396,42) sin aviso de presupuesto. 151 líneas agregadas y 16 quitadas en el frontend, más 12 de prueba.
+  > Prueba de la prueba del CORS: con `-Dcors.origenes=https://otro-origen.test`, el `GET` desde el origen del frontend da 403 y la prueba falla.
+  > Entorno local (`bsm18-paso4-db` en el 5437 con `db/roles.sql`, jar en el 8080, `ng serve` en el 4200, un `ADMIN` y un `OPERATOR` ficticios por SQL, claves al azar sin mostrar). Recorrido con Chrome sin ventana y emulación de dispositivo (360 × 780 móvil y 1366 × 800), entrando por el formulario de login: el `ADMIN` ve la entrada del menú, la pantalla carga, un WhatsApp `+57 310 555` muestra el motivo bajo el campo y guardar muestra «Datos guardados»; el `OPERATOR` no ve la entrada y, al guardar en la ruta, ve «Solo el administrador puede cambiar la configuración del negocio.». Sin desborde en ninguna captura. `curl` al `GET` público trae lo guardado y el navegador lo leyó desde el 4200 (CORS). Al final, cada proceso se detuvo por su PID y el contenedor se borró con su volumen.
+  > OJO: la app usa rutas con `#` (`withHashLocation`); el recorrido abre `/#/login`. El `ng serve` lanzado con `npx` deja un hijo que sigue en el 4200 al detener el `npx`: se detiene por el PID que da `lsof`.
 - [ ] 5. Comprobar los criterios y proponer el PR
 
 ## El paso más riesgoso

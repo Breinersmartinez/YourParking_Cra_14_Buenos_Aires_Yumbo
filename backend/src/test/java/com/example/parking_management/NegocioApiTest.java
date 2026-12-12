@@ -21,6 +21,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -69,6 +70,17 @@ class NegocioApiTest {
         User admin = usuarios.crear(Role.ADMIN, true);
         mvc.perform(get("/api/public/negocio").header("Authorization", usuarios.tokenVencido(admin)))
                 .andExpect(status().isOk());
+    }
+
+    // RNF-15: la página pública lee desde un origen de CORS_ORIGENES (en las pruebas, el del frontend local);
+    // otro origen no recibe Access-Control-Allow-Origin, como las vistas previas de Vercel (D48(3)).
+    @Test
+    void laLecturaPublicaSigueElCors() throws Exception {
+        mvc.perform(get("/api/public/negocio").header("Origin", "http://localhost:4200"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:4200"));
+        mvc.perform(get("/api/public/negocio").header("Origin", "https://otro-origen.test"))
+                .andExpect(header().doesNotExist("Access-Control-Allow-Origin"));
     }
 
     // CS-11 y D50(5): editar pide sesión y el permiso de configuración, que el OPERATOR no tiene.

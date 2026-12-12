@@ -68,3 +68,10 @@ export interface AuthResponse {
   lastName: string;
   role: Role;
 }
+
+// RF-37: lo que entrega GET /api/public/negocio; el WhatsApp es también el Nequi (D50(2)).
+export interface Negocio {
+  nombre: string;
+  whatsapp: string | null;
+  direccion: string | null;
+}

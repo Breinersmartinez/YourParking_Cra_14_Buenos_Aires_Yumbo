@@ -6,6 +6,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { VehiclesComponent } from './pages/vehicles/vehicles.component';
 import { UsersComponent } from './pages/users/users.component';
 import { RatesComponent } from './pages/rates/rates.component';
+import { ConfiguracionComponent } from './pages/configuracion/configuracion.component';
 
 export const routes: Routes = [
   { path: '', component: LandingComponent },
@@ -20,6 +21,7 @@ export const routes: Routes = [
       { path: 'vehiculos', component: VehiclesComponent },
       { path: 'clientes', component: UsersComponent },
       { path: 'tarifas', component: RatesComponent },
+      { path: 'configuracion', component: ConfiguracionComponent },
     ],
   },
   { path: '**', redirectTo: '' },
