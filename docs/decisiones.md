@@ -1866,3 +1866,40 @@ Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17
 **Cierre de I1 (2026-12-11).** El PR #129 se fusionó en `develop` y la release #130 en `main`; el CD desplegó el backend en Heroku tras el CI en verde y Vercel publicó el frontend. Antes de la release, el dueño puso `CORS_ORIGENES` (dominio de producción de Vercel) y `SPRING_PROFILES_ACTIVE=prod` en Heroku, y confirmó que en Neon solo hay usuarios `ADMIN`.
 - CA10, sí, comprobado por el dueño en producción: la API envía HSTS y `nosniff`; `/swagger-ui.html` y `/v3/api-docs` dan 404, `/actuator/prometheus` 401 y `/actuator/health` solo `{"status":"UP"}` (CS-08); el preflight desde el dominio de producción da 200 sin `Access-Control-Allow-Credentials`, y desde otro origen, 403 (CS-04; el «otro origen» hace las veces de la vista previa, que D48(3) deja fuera del CORS). Vercel envía la CSP, `Referrer-Policy` y `nosniff`, y la consola de producción no muestra «Refused to». Con esto, los 11 criterios de la spec se cumplen.
 - Bloqueo: el CI de `main` de la release no corrió porque se agotó la cuota de minutos de GitHub Actions del repositorio privado. Solución del dueño: hizo público el repositorio, donde los minutos de los ejecutores alojados no cuentan, y los reruns pasaron. Consecuencia: desde ahora nada de lo que se versiona (código, documentos, commits, PR) puede llevar claves, datos reales ni direcciones del negocio; ya era la regla (AGENTS.md, D29), ahora sin margen.
+
+## I2
+
+### BSM-18 · Configuración del negocio (I2, primera parte)
+
+Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO`. La segunda parte de I2 (diseño, landing e inicio de sesión) es BSM-19, con su spec `specs/02-base-visual-landing.md` en su propia rama. Antes de escribirlas, la sesión entregó la tabla «hay hoy / falta» de RF-35 a RF-37, RNF-01, RNF-21, RNF-22, RNF-28, el Anexo C y CS-11, leyendo el código de `develop` en `45a34f4`.
+
+**Hallazgos del inventario (2026-12-11)**
+- La landing es el aviso de una frase de D44(4); `index.html` sigue diciendo «Muy pronto» en la descripción.
+- No hay tabla, endpoint ni pantalla de Configuración; `Modulo` no tiene un módulo de configuración y no hay rutas `/api/public/**`. El login escribe «YourParking» a mano.
+- Restos de plantilla para RNF-21: manchas difuminadas en el login, sombra `glow`, etiquetas pequeñas en mayúsculas, `btn-blue` y `badge-blue` fuera del sistema, `success` y `danger` sin tema, y `--white` que en tema claro es oscuro.
+- Animación: solo el hundido de los botones, con `transition-all` y escala de 0,98; el desplazamiento suave no respeta `prefers-reduced-motion`. Ninguna de A1 a A5 existe; el error del login no tiene `aria-live`.
+- `btn-sm` y el cambio de tema miden unos 30 px de alto, por debajo de los 44 de RNF-01.
+- El logo es un PNG con un carro (el negocio es de motos) y el texto «BY BM TECHNOLOGICAL SOLUT ONS», al que le falta una letra.
+- El Anexo C no deja lugar para la animación del logo: los 8 momentos están asignados.
+- El plan conecta las tarifas en I3, pero A1 y A2 hablaban de las tarjetas de tarifas.
+
+**Decisiones del dueño (2026-12-11)**, en el análisis v0.36 como D50: (1) sin cifras en I2 y A1 y A2 sobre los datos del negocio; (2) WhatsApp y Nequi en un solo campo; (3) sin horarios; (4) la migración crea la fila con el nombre público; (5) el `OPERATOR` sin permisos en configuración; (6) logo SVG nuevo, aprobado en el boceto; (7) el logo dentro de A1 y A3; (8) «Abrir en el mapa» sin mapa incrustado; (9) las pantallas privadas solo heredan el sistema; (10) partir la spec si pasa de una página. Descartó adelantar `/api/public/tarifas` sobre la tabla `TARIFA`, un campo de Nequi aparte, dar `VER` al `OPERATOR`, animar el PNG y rediseñar Usuarios, Tarifas y Vehículos.
+- La (10) se aplicó: la spec única midió 1.188 palabras. La rama, que aún no estaba en el remoto, pasó de `feat/BSM_18_BASE_VISUAL_Y_LANDING` a `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO`.
+
+**Ajustes del dueño al aprobar las specs (2026-12-11).** Spec de BSM-18 v0.2 (897 palabras) y de BSM-19 v0.1 (898).
+- La base garantiza la fila única: `ID` fijo en 1 con `CHECK (ID = 1)`, y el `PUT` actualiza esa fila sin insertar.
+- La spec de BSM-19 suma CA12: el dueño revisó el texto final de la landing y del login (RF-36).
+- El borrador de BSM-19 no se queda en el espacio temporal de la sesión: ya se perdió uno así. Se commitea en una rama local `feat/BSM_19_BASE_VISUAL_Y_LANDING`, creada desde la de BSM-18, y se rebasa sobre `develop` cuando BSM-18 se fusione.
+
+**Decidido por la IA sin preguntar**
+- El WhatsApp se guarda como los 10 dígitos de un celular colombiano, que empiezan por 3, sin el 57. El nombre tiene 80 caracteres o menos y la dirección 160 o menos.
+- La ruta pública solo admite `GET`. La edición va en `PUT /api/negocio`, fuera de `/api/public/`. No lleva caché ni bloqueo (RNF-26).
+- El error de guardar sale dentro del formulario, por la lección del modal de Usuarios en BSM-17. El aviso de guardado no se anima: no es un momento del Anexo C.
+- En BSM-19, las variables del sistema de diseño conservan sus nombres y solo cambian sus valores (AGENTS.md: sin renombrar en masa). La búsqueda de `href="#"` exceptúa el salto al contenido de `app.component.ts`. El script del tema de `index.html` no se toca, para que su hash de la CSP siga valiendo.
+- Las dos specs llevan el prefijo `02-`, porque son del mismo incremento.
+
+**Boceto (tramo B, 2026-12-11).** HTML estático fuera del repositorio, con datos ficticios, capturado con Chrome sin ventana y emulación de dispositivo (360 × 780 móvil y 1366 × 800), en los dos temas. Ninguna pantalla desborda.
+- Skills: de `design-taste-frontend` se toman el texto claro, un solo sistema, bordes parejos, un h1 que dice qué es y dónde, y 44 px en lo que se toca. No se usa su kit ni sus scripts: pide fotos de stock (RF-36 pide que todo sea verdadero), tarjetas que suben al pasar el cursor (RNF-21 las retira), una sección por pantalla y un gancho de Node al terminar. De `animate` se toman la curva `cubic-bezier(0.23, 1, 0.32, 1)`, las duraciones y que nunca se anime `transition: all`. Donde la skill dice «con movimiento reducido, más suave y no cero», manda el Anexo C: todo se apaga.
+- Hallazgo: el botón principal de hoy (blanco sobre `primary-600`, `#ea580c`) tiene un contraste de 3,56:1 y no cumple AA. El boceto usa `#c2410c` (5,18:1). Los demás pares del boceto miden 4,96:1 o más en los dos temas.
+- Hallazgo del primer boceto: la cabecera de la landing repetía WhatsApp y el mapa, y tenía un dato inventado («efectivo al dejar o recoger la moto»). Se quitó. Cada acción aparece una vez: WhatsApp en el título y el mapa en «Dónde queda».
+- Decidido por la IA sin preguntar, a revisar en el boceto: el h1 dice «Parqueadero de motos en Yumbo» (la ciudad ya está en el nombre del repositorio, D41) y el nombre configurado va debajo. A 360 px la cabecera muestra solo la marca, sin la palabra YourParking, para que «Ingreso del personal» quepa en una línea. En escritorio, la dirección ocupa el lado derecho del título, sin foto. En Configuración, la dirección es un campo de dos líneas.

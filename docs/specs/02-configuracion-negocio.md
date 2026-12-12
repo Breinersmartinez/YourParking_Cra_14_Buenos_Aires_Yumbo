@@ -1,6 +1,6 @@
 # Configuración del negocio: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.1 · 2026-12-11 · spec de la primera parte de I2 (BSM-18) · con las respuestas del dueño (D50); la segunda parte, diseño, landing e inicio de sesión, es `02-base-visual-landing.md` (BSM-19)
+**Estado:** v0.2 · 2026-12-11 · spec de la primera parte de I2 (BSM-18) · con las respuestas del dueño (D50) y la fila única garantizada por la base (ajuste del dueño); la segunda parte, diseño, landing e inicio de sesión, es `02-base-visual-landing.md` (BSM-19)
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.36 y [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5.
 
 ## 1. Resumen
@@ -20,11 +20,11 @@ La landing, el login, el pie de página, el sistema de diseño y las animaciones
 
 ### 4.1 Datos
 
-- `V2__negocio.sql` crea la tabla `NEGOCIO`, de una sola fila:
+- `V2__negocio.sql` crea la tabla `NEGOCIO`, de una sola fila, que garantiza la base: `ID` fijo en 1 con `CHECK (ID = 1)`. El `PUT` actualiza esa fila y nunca inserta:
   - `NOMBRE`, obligatorio y de 80 caracteres o menos;
   - `WHATSAPP`, opcional: los 10 dígitos de un celular colombiano, que empiezan por 3;
   - `DIRECCION`, opcional y de 160 caracteres o menos.
-- La migración inserta la fila con el nombre público `YourParking_Cra_14_Buenos_Aires_Yumbo` y lo demás vacío (D41, D50(4)). Es una tabla nueva que la versión anterior no lee, así que el rollback de Heroku no se rompe (AGENTS.md).
+- La migración inserta la fila con el nombre público `YourParking_Cra_14_Buenos_Aires_Yumbo` y lo demás vacío (D41, D50(4)). La versión anterior no la lee: el rollback de Heroku no se rompe (AGENTS.md).
 - `app` recibe sus permisos por los privilegios por omisión de `db/roles.sql`, sin `GRANT` en la migración (D43(1)).
 - El WhatsApp es también el Nequi de los pagos: un solo campo (D50(2)). El enlace se arma como `https://wa.me/57<número>` (RF-37).
 
@@ -33,7 +33,7 @@ La landing, el login, el pie de página, el sistema de diseño y las animaciones
 - Capas simples: `controller`, `service` y `repository`, sin mapeos extra (RNF-23).
 - `GET /api/public/negocio`, sin token, responde solo `nombre`, `whatsapp` y `direccion`, sin datos de usuarios ni de clientes (CS-11). Es la primera ruta de `/api/public/**`. La regla de `SecurityConfig` admite solo `GET`, y antes de tocarla se releen RNF-13 a RNF-19. El CORS no cambia: la landing está en el mismo origen que ya admite `CORS_ORIGENES`.
 - `PUT /api/negocio` lleva `@Valid` y `puede(CONFIGURACION, ACTUALIZAR)`. `Modulo` suma `CONFIGURACION`, y la tabla del `OPERATOR` no lo nombra: no tiene ningún permiso ahí (D50(5), D48(1)). Un `400` dice el campo, como en I1 (RNF-16).
-- Sin caché: RF-37 pide que el cambio se vea sin publicar de nuevo, y la consulta es de una sola fila (RNF-26).
+- Sin caché: el cambio se ve sin publicar de nuevo (RF-37) y es una sola fila (RNF-26).
 
 ### 4.3 Pantalla
 
