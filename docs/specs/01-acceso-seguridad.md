@@ -1,7 +1,7 @@
 # Acceso y seguridad mínima: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.4 · 2026-12-11 · spec de I1 (BSM-17) · con las respuestas del dueño (D48); la CSP nombra el `onload` del build (paso 6)
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.34 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
+**Estado:** v0.5 · 2026-12-11 · spec de I1 (BSM-17) · con las respuestas del dueño (D48); la CSP nombra el `onload` del build (paso 6); citas corregidas tras la validación
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.35 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
 
 ## 1. Resumen
 
@@ -22,7 +22,7 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 
 - Clave mala, usuario inexistente o desactivado: `401` «Credenciales inválidas», sin decir cuál (RF-32, RNF-11).
 - JWT de 12 h, en `JWT_VENCIMIENTO_HORAS` (D48(2)); sigue en `localStorage` (D21, R15).
-- El filtro descarta el token vencido, mal firmado o de un desactivado: en ruta pública sigue sin sesión, en protegida da `401` (hallazgo de BSM-06).
+- El filtro descarta el token vencido, mal firmado o de un desactivado: en ruta pública sigue sin sesión, en protegida da `401` (RF-32).
 
 ### 4.2 Roles y permisos
 
@@ -33,7 +33,7 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 |---|---|
 | motos | `VER`, `CREAR`, `ACTUALIZAR` |
 | tarifas, planes | `VER` |
-| usuarios | solo su perfil (`/api/users/me`) |
+| usuarios | solo su perfil (`/me` y su `PUT`) |
 
 - Solo módulos con endpoints; cada incremento suma el suyo (RNF-28).
 - `POST /api/auth/register` pide `usuarios:CREAR` y guarda el rol pedido (D44(7)); vuelve el botón «Nuevo usuario» (D44(8)).
@@ -47,18 +47,17 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 
 ### 4.4 CORS
 
-- `CORS_ORIGENES`, obligatoria y sin valor por omisión: en Heroku, solo el dominio de producción; en local, `localhost` desde `run.sh` y el compose (RNF-15).
+- `CORS_ORIGENES`, obligatoria y sin valor por omisión: en Heroku, solo el dominio de producción, sin vistas previas (D48(3)); en local, `localhost` desde `run.sh` y el compose (RNF-15).
 - Métodos `GET`, `POST`, `PUT`, `PATCH` y `OPTIONS`; cabeceras `Authorization` y `Content-Type`; expone `Retry-After`; sin credenciales; salen los cinco `@CrossOrigin("*")` (RNF-15).
-- Las vistas previas de Vercel se rechazan a propósito (D48(3)).
 
 ### 4.5 Cabeceras
 
 - API: `server.forward-headers-strategy=framework`, HSTS de 1 año sin `includeSubDomains` ni `preload`, y `nosniff` (RNF-17).
-- `frontend/vercel.json`: `nosniff`, `Referrer-Policy` y CSP con `frame-ancestors 'none'` y `connect-src` solo hacia la API. El script del tema entra por su hash, y el `onload` que el build pone al CSS, por `'unsafe-hashes'` y su hash: sin él, el CSS no carga (RNF-17, R15).
+- `frontend/vercel.json`: `nosniff`, `Referrer-Policy` y CSP con `frame-ancestors 'none'` y `connect-src` solo hacia la API. El script del tema entra por su hash, y el `onload` que el build pone al CSS, por `'unsafe-hashes'` y su hash: sin él, el CSS no carga. `style-src` lleva `'unsafe-inline'` por los estilos de Angular (RNF-17, R15).
 
 ### 4.6 Entrada
 
-- `spring-boot-starter-validation` (con aprobación) y `@Valid` en cada `@RequestBody`; el error da `400` con el campo, sin traza (RNF-16).
+- `spring-boot-starter-validation` y `@Valid` en cada `@RequestBody`; el error da `400` con el campo, sin traza (RNF-16).
 - En los archivos tocados, las `RuntimeException` genéricas pasan a excepciones con su código (AGENTS.md).
 
 ### 4.7 Superficie en producción
@@ -68,7 +67,7 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 
 ### 4.8 Frontend
 
-El interceptor no manda el token a `/api/auth/login`; ante un `401` borra la sesión y lleva a `/login`. El login muestra el `401` y el `429` con los segundos de espera (hallazgo de BSM-06, RNF-13).
+El interceptor no manda el token a `/api/auth/login`; ante un `401` borra la sesión y lleva a `/login`. El login muestra el `401` y el `429` con los segundos de espera (RF-32, RNF-13).
 
 ## 5. Casos borde
 

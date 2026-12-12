@@ -1,7 +1,7 @@
 # Plan de acceso y seguridad mínima de I1
 
-**Estado:** v0.2 · 2026-12-11 · plan de [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.4 · rama `feat/BSM_17_ACCESO_Y_SEGURIDAD` · ningún paso hecho; ajustes del dueño al aprobarlo (CS-07 fuera, orden de `ForwardedHeaderFilter`, CA1 a CA3 en la validación)
-**Depende de:** [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.4, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.34 (RF-24, RF-32, RNF-11, RNF-13 a RNF-19, RN-20, CS-01 a CS-06, CS-08, D21, D22 y D48) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (fila de I1).
+**Estado:** v0.2 · 2026-12-11 · plan de [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 · rama `feat/BSM_17_ACCESO_Y_SEGURIDAD` · ningún paso hecho; ajustes del dueño al aprobarlo (CS-07 fuera, orden de `ForwardedHeaderFilter`, CA1 a CA3 en la validación)
+**Depende de:** [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.35 (RF-24, RF-32, RNF-11, RNF-13 a RNF-19, RN-20, CS-01 a CS-06, CS-08, D21, D22 y D48) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (fila de I1).
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-17. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` o `feat(frontend)` en los pasos 2 a 6, y `docs(docs)` en el 7. Antes de tocar `SecurityConfig` se vuelven a leer RNF-13 a RNF-19. Si un paso choca con algo que la spec no dice, se detiene y pregunta. La IA no se conecta a Neon, Heroku ni Vercel: lo que haya que mirar ahí, lo corre el dueño con los comandos que le pasa la sesión.
 
@@ -63,6 +63,7 @@ Se mide en el paso 1. La última conocida es de BSM-16 (2026-12-11, sobre `14035
   > Arreglo pedido por el dueño sobre `51d7e1e`: el error de guardar de Usuarios sale dentro del modal y se trae a la vista al aparecer. Visto a 360 × 640 y en escritorio: el 409 «El email ya está registrado» y el 400 con el campo. Control: sin traerlo a la vista, a 360 × 640 queda fuera. `lint` con 10 avisos, `build` de 396,42 kB. La fuente queda incrustada en el build de producción (sin `@import` ni pedidos a `fonts.googleapis.com`), así que `style-src` no cambia.
 - [x] 7. Comprobar los criterios y proponer el PR
   > 2026-12-11, sobre `51d7e1e` más el arreglo del modal. CA4 a CA9 y CA11 cumplen (informe en `decisiones.md`); CA10 queda para el dueño, con los comandos en el PR. Spec v0.4: 4.5 nombra el `'unsafe-hashes'` del `onload` (pedido del dueño), 899 palabras. `API.md` con el permiso de cada ruta y los códigos de error; `DEPLOYMENT.md` con las variables nuevas, el perfil `prod`, CORS por variable y las cabeceras de `vercel.json`; `EXPLICACION_SISTEMA.md` v0.4, 896 palabras. Búsqueda de RNF-28 (D47) con `git grep` sobre lo versionado: 3 resultados, justificados.
+  > Validación (`valida-resultado`, 2026-12-11): «sirve con reservas», con CA4 en no. Corregido sobre `73fdb43`: CA4 con una prueba sobre todas las rutas de `/api/` (opción del dueño, la spec no cambia por eso); sale `JwtService.isTokenValid`; spec v0.5 y análisis v0.35 (D49); `DEPLOYMENT.md` y los comandos de CA10 del PR. `clean verify` con 46 pruebas, 0 `[WARNING]`, jar de 65.357.896 bytes; `lint` y `build` sin cambios.
 
 ## El paso más riesgoso
 

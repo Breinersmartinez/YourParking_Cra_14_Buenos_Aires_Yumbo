@@ -290,7 +290,9 @@ El `buildCommand` de `vercel.json` inyecta `VITE_API_URL` en `src/environments/e
 - `rewrites: /(.*) → /index.html`: fallback SPA (defensivo; con HashRouter las rutas internas ya caen en `index.html`).
 - `headers` (RNF-17): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y una CSP con `frame-ancestors 'none'` y `connect-src` solo hacia el dominio de Heroku. `script-src` permite dos hashes: el del script del tema de `index.html` y, con `'unsafe-hashes'`, el del `onload="this.media='all'"` que el build pone a la hoja de estilos; sin ese, el CSS no carga. Las fuentes vienen incrustadas en el build y solo se piden los archivos a `fonts.gstatic.com`.
 
-> Si cambian el script del tema, el dominio de Heroku o la versión de Angular, se recalculan los hashes sobre el `index.html` del build, no sobre `src/`: `npm run build:prod` y, por cada `<script>` en línea y el `onload`, `printf '%s' "<contenido>" | openssl dgst -sha256 -binary | base64`. Después se mira la consola de la vista previa: no debe aparecer «Refused to».
+> Si cambian el script del tema, el dominio de Heroku o la versión de Angular, se recalculan los hashes sobre el `index.html` del build, no sobre `src/`: `npm run build:prod` y, por cada `<script>` en línea y el `onload`, `printf '%s' "<contenido>" | openssl dgst -sha256 -binary | base64`. Después se mira la consola de la vista previa: no debe aparecer «Refused to» (ni «to load», ni «to execute», ni «to connect»). Si la vista previa está protegida en Vercel, `curl` recibe la página de acceso de Vercel y no estas cabeceras: se miran en la pestaña Red del navegador, ya con la sesión de Vercel abierta.
+
+> `connect-src` nombra el dominio de la API. Si cambia `VITE_API_URL`, se cambia también `connect-src` en `vercel.json`, en el mismo PR: si no, el navegador bloquea cada llamada con «Refused to connect».
 
 > `VITE_API_URL` debe estar definida **siempre** en Vercel: no hay fallback a localhost. Si falta, el build queda con `apiUrl` vacío y las llamadas a la API fallan de forma visible.
 
@@ -425,7 +427,7 @@ El origen permitido sale de `CORS_ORIGENES` (RNF-15): solo el dominio de producc
    ```bash
    curl -si -X OPTIONS https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/api/auth/login -H "Origin: https://<dominio-vercel>" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type,authorization" | grep -i access-control
    ```
-   Debe responder `Access-Control-Allow-Origin: https://<dominio-vercel>` y `Access-Control-Expose-Headers: Retry-After`. Desde un origen fuera de la lista, `403` sin esa cabecera.
+   Debe responder `Access-Control-Allow-Origin: https://<dominio-vercel>` y `Access-Control-Expose-Headers: Retry-After`, sin `Access-Control-Allow-Credentials` (CS-04). Desde un origen fuera de la lista, `403` sin esa cabecera.
 
 ---
 
