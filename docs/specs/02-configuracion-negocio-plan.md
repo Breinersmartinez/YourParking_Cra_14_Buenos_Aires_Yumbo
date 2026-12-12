@@ -1,6 +1,6 @@
 # Plan de la Configuración del negocio (I2, BSM-18)
 
-**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · pasos 1 y 2 hechos
+**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · pasos 1 a 3 hechos
 **Depende de:** [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.36 (RF-37, RN-20, RNF-13 a RNF-19, RNF-23, RNF-26, CS-11, D29, D41, D43(1), D48(1) y D50) y el boceto aprobado el 2026-12-11.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-18. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` en los pasos 2 y 3, `feat(frontend)` en el 4 y `docs(docs)` en el 5. Si un paso choca con algo que la spec no dice, se detiene y pregunta; un plan no afloja un criterio de la spec sin cambiar la spec (lección de BSM-17). La IA no se conecta a Neon, Heroku ni Vercel.
@@ -39,7 +39,11 @@ Se mide en el paso 1. La última conocida es la del cierre de BSM-17 (2026-12-11
   > `clean verify`: 48 pruebas (2 de `NegocioTablaTest`: una sola fila con el nombre público y lo demás vacío, y la base rechaza `ID = 2`), 0 fallos, 0 `[WARNING]`; jar de 65.360.653 bytes (2.757 más). `lint` con 10 avisos y `build` de 396,42 kB, igual. 57 líneas en `main` (migración, entidad y repositorio) y 37 de pruebas.
   > Prueba de la prueba: la primera versión mandaba el `INSERT` sin esquema y falló con `BadSqlGrammarException`, no con la violación del `CHECK`; `JdbcTemplate` no usa el `default_schema` de JPA. Va con `parqueadero.NEGOCIO`.
   > PostgreSQL 18 desechable (`bsm18-paso2-db`, puerto 5437, `db/roles.sql`, claves al azar sin mostrar): el jar arrancó con Flyway aplicando `V1` y `V2` y `validate` en verde (116 s); como `app`, `SELECT` y `UPDATE` de la fila pasan, el `INSERT` con `ID = 2` lo rechaza `negocio_id_check` y el `DELETE` da «permission denied» (RN-10). El jar se detuvo por su PID y el contenedor se borró con su volumen.
-- [ ] 3. Abrir la lectura pública y la edición del `ADMIN`
+- [x] 3. Abrir la lectura pública y la edición del `ADMIN`
+  > 2026-12-12, sobre `398ba49`. Aprobados por el dueño: en `SecurityConfig`, `permitAll` solo para `GET /api/public/**`; `Modulo.CONFIGURACION`, y en `Permisos` solo el comentario (el `OPERATOR` no lo nombra). `NegocioController` (`GET /api/public/negocio`, `PUT /api/negocio` con `puede(CONFIGURACION, ACTUALIZAR)`), `NegocioService` y los DTO en `dto/negocioDTO/`. Condición del dueño: la prueba de 401 excluye solo `GET /api/public/negocio`, por ruta y método exactos.
+  > `clean verify`: 56 pruebas (8 de `NegocioApiTest`: CS-11, token inválido en la lectura, `PUT` sin token con cuerpo válido y vacío, `OPERATOR` 403, `ADMIN` 200 con auditoría, `POST` y `DELETE` 401, siete 400 por campo, vacío a `null`, texto tal cual), 0 fallos, 0 `[WARNING]`; jar de 65.367.595 bytes. `lint` con 10 avisos y `build` de 396,42 kB, igual. `@RequestBody` sin `@Valid`: vacío. 126 líneas agregadas y 2 quitadas en `main`, más 173 de pruebas.
+  > Prueba de la prueba: sin la excepción exacta, la prueba de 401 falla con `GET /api/public/negocio -> 200`; con la regla abierta a todos los métodos, el `POST` sin token da 405 y no 401. Se restauró y se volvió a correr `clean verify`.
+  > OJO para el paso 4: el CORS del `GET` público desde `http://localhost:4200` no tiene prueba propia; se mira en el navegador con la pantalla.
 - [ ] 4. Construir la pantalla
 - [ ] 5. Comprobar los criterios y proponer el PR
 

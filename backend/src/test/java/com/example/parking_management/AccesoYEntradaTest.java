@@ -43,8 +43,9 @@ class AccesoYEntradaTest {
         return "{\"email\":\"" + email + "\",\"password\":\"" + clave + "\"}";
     }
 
-    // CA4: sin token, cada ruta de la API responde 401, salvo el login. Las rutas se leen de Spring,
-    // así que una ruta nueva entra sola en la prueba.
+    // CA4: sin token, cada ruta de la API responde 401, salvo el login y la lectura pública del negocio (CS-11).
+    // Las rutas se leen de Spring, así que una ruta nueva entra sola en la prueba. Las excepciones van por ruta y
+    // método exactos, nunca por prefijo: una ruta pública nueva hace fallar la prueba y hay que justificarla aquí.
     @Test
     void sinTokenCadaRutaDeLaApiResponde401() throws Exception {
         List<String> probadas = new ArrayList<>();
@@ -54,6 +55,7 @@ class AccesoYEntradaTest {
                 if (!patron.startsWith("/api/") || patron.equals("/api/auth/login")) continue;
                 String ruta = patron.replaceAll("\\{[^}]+}", "1");
                 for (RequestMethod metodo : info.getMethodsCondition().getMethods()) {
+                    if (metodo == RequestMethod.GET && patron.equals("/api/public/negocio")) continue;
                     int codigo = mvc.perform(request(HttpMethod.valueOf(metodo.name()), ruta))
                             .andReturn().getResponse().getStatus();
                     probadas.add(metodo + " " + patron);
@@ -62,7 +64,7 @@ class AccesoYEntradaTest {
             }
         }
         assertThat(probadas).hasSizeGreaterThanOrEqualTo(24)
-                .contains("PUT /api/rates/{id}", "POST /api/auth/register", "PUT /api/vehicles/{plate}");
+                .contains("PUT /api/rates/{id}", "POST /api/auth/register", "PUT /api/vehicles/{plate}", "PUT /api/negocio");
         assertThat(sin401).isEmpty();
     }
 

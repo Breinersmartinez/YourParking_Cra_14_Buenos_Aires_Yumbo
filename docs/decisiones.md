@@ -1929,3 +1929,14 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - La entidad no usa `@Builder` ni `@AllArgsConstructor`, que nadie usaría. El `ID` es asignado (`Negocio.ID_UNICO`) y sin `@GeneratedValue`, porque la fila la crea `V2`.
   - El formato del WhatsApp no va en un `CHECK`: una expresión regular no se escribe igual en H2 y en PostgreSQL. La valida el DTO del paso 3.
   - Para recortar la spec v0.3 a 900 palabras, 4.3 dice «Usa `shared/ui`; BSM-19 la cambia por herencia (D50(9)).», sin cambiar lo que pide.
+
+**Paso 3 (2026-12-12, sobre `398ba49`).** Lectura pública y edición del `ADMIN`. 56 pruebas en verde, 0 `[WARNING]`, jar de 65.367.595 bytes; `lint` y `build` sin cambios.
+- Aprobado por el dueño: la regla `permitAll` de `SecurityConfig` solo para `GET /api/public/**`, y `Modulo.CONFIGURACION` sin celdas para el `OPERATOR`. Condición: en `sinTokenCadaRutaDeLaApiResponde401` la excepción nueva es exacta, por ruta y método (`GET /api/public/negocio`), nunca por prefijo, para que cualquier ruta pública nueva haga fallar la prueba y haya que justificarla.
+- Prueba de la prueba: quitar la excepción hace fallar la prueba de 401 (`GET /api/public/negocio -> 200`), y abrir la regla a todos los métodos hace que un `POST` sin token dé 405 y no 401. Por eso la regla nombra el método.
+- `PermisosTest` falla con un `NullPointerException` si `Modulo` suma un valor sin su celda en `OPERATOR_ESPERADO`: obliga a decidir cada módulo nuevo. Se agregó `CONFIGURACION` sin acciones.
+- Decidido por la IA sin preguntar:
+  - El WhatsApp acepta vacío (`(3[0-9]{9})?`) y el servicio guarda `null`, para que el `ADMIN` pueda borrar el número desde el formulario; lo mismo la dirección. El nombre y los demás datos pierden los espacios de los extremos.
+  - El mensaje del 400 del WhatsApp es «escriba los 10 dígitos del celular, sin el 57 ni espacios», en minúscula como los mensajes de Bean Validation en español.
+  - Si falta la fila, el servicio lanza `IllegalStateException` («Falta la fila de NEGOCIO que crea V2»), que da 500: no es un error del usuario sino del despliegue. No se agrega una excepción propia (RNF-26).
+  - `NegocioResponse` tiene solo los tres campos y la usan el `GET` y el `PUT`; la auditoría no sale por la API.
+  - Las pruebas devuelven la fila a como la deja `V2` (auditoría incluida) después de cada caso, porque la base H2 se comparte entre clases de prueba.

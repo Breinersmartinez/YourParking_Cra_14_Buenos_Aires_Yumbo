@@ -4,6 +4,7 @@ import com.example.parking_management.jwt.JwtAuthenticationFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -70,6 +71,10 @@ public class SecurityConfig {
 
                         // Los errores (404, 400) se despachan a /error; si no fuera pública, todo error saldría 401.
                         .requestMatchers("/error").permitAll()
+
+                        // RF-37, CS-11: la Configuración del negocio se lee sin token, y solo con GET. Editarla va por
+                        // /api/negocio, que cae en anyRequest: pide sesión antes de validar el cuerpo y responde 401.
+                        .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()
 
                         .anyRequest().authenticated()
                 )
