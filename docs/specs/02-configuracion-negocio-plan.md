@@ -50,7 +50,9 @@ Se mide en el paso 1. La última conocida es la del cierre de BSM-17 (2026-12-11
   > Prueba de la prueba del CORS: con `-Dcors.origenes=https://otro-origen.test`, el `GET` desde el origen del frontend da 403 y la prueba falla.
   > Entorno local (`bsm18-paso4-db` en el 5437 con `db/roles.sql`, jar en el 8080, `ng serve` en el 4200, un `ADMIN` y un `OPERATOR` ficticios por SQL, claves al azar sin mostrar). Recorrido con Chrome sin ventana y emulación de dispositivo (360 × 780 móvil y 1366 × 800), entrando por el formulario de login: el `ADMIN` ve la entrada del menú, la pantalla carga, un WhatsApp `+57 310 555` muestra el motivo bajo el campo y guardar muestra «Datos guardados»; el `OPERATOR` no ve la entrada y, al guardar en la ruta, ve «Solo el administrador puede cambiar la configuración del negocio.». Sin desborde en ninguna captura. `curl` al `GET` público trae lo guardado y el navegador lo leyó desde el 4200 (CORS). Al final, cada proceso se detuvo por su PID y el contenedor se borró con su volumen.
   > OJO: la app usa rutas con `#` (`withHashLocation`); el recorrido abre `/#/login`. El `ng serve` lanzado con `npx` deja un hijo que sigue en el 4200 al detener el `npx`: se detiene por el PID que da `lsof`.
-- [ ] 5. Comprobar los criterios y proponer el PR
+- [x] 5. Comprobar los criterios y proponer el PR
+  > 2026-12-12, sobre `bf2760e`. CA1 a CA11 cumplen. `DICCIONARIO_DATOS.md` reescrito con las tablas de `V1` y `V2` (PostgreSQL 18, sin las siete viejas ni el emoji); `API.md` con la sección «Negocio»; `EXPLICACION_SISTEMA.md` v0.5 en 900 palabras (antes 918). RNF-28 (D47): nada en los archivos del diff. CA9: el único celular es `3105550142`, con sus variantes mal formadas de las pruebas.
+  > `clean verify`: 57 pruebas, 0 fallos, 0 `[WARNING]`; jar igual (65.367.595 bytes). `lint` con 0 errores y 9 avisos; `build` de 402,55 kB. Sin cambios de código.
 
 ## El paso más riesgoso
 

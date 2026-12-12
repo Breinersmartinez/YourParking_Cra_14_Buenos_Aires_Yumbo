@@ -1,9 +1,9 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.4 · 2026-12-11 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
+> Versión 0.5 · 2026-12-12 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
 
 ## 1. Para qué sirve
-Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). El cuaderno funciona porque se anota en el momento; lo que cuesta es calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes. La app conserva la lógica del cuaderno y quita el cálculo y el olvido.
+Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
 
 ## 2. Quién la usa
 - **Administrador:** define precios, ve quién debe, anula errores, registra pagos.
@@ -32,7 +32,7 @@ Reglas que lo hacen confiable:
 | Registrar pago | Máximo 3 toques |
 | Deudores y comprobante | Quién debe y recibo en PDF |
 | Días y visitantes | Cobro rápido por noche, día o 24 h |
-| Configuración | Precios, nombre y contacto del negocio |
+| Configuración | Nombre y contacto del negocio; precios desde I3 |
 | Página pública | Tarifas (salen de los mismos precios) y contacto |
 
 ## 5. Cómo está construido (3 piezas)
@@ -44,15 +44,15 @@ Navegador ──► Frontend (Vercel): las pantallas
                   ▼
               Base de datos (Neon): los datos
 ```
-- **Tres piezas:** las pantallas (frontend), el programa que hace las cuentas (backend) y la base de datos, cada una en un servicio de internet.
 - **Las reglas del dinero** van aparte y se prueban sin base de datos (RNF-23).
 - **Sin pasarela de pagos ni inteligencia artificial en la app.**
 
 ## 6. Dónde viven los datos y cómo se publica
 - **Datos:** en Neon, en un esquema propio: un apartado de la base solo para el parqueadero.
 - **Dos llaves:** «migrador» construye y cambia las tablas; «app», la del día a día, lee, anota y corrige, pero no puede borrar. Aunque el programa falle, la base no deja borrar.
-- **Las tablas se crean solas** al arrancar: Flyway, un programa con la lista numerada de cambios de la base, aplica en orden los que falten, sin repetir.
-- **Publicar el backend es automático** cuando un cambio se aprueba y pasan las pruebas automáticas (programas que revisan el sistema). Si la nueva versión no responde en 4 minutos, vuelve sola la anterior (eso es el rollback) y avisa.
+- **Datos del negocio:** el nombre, el WhatsApp (también el Nequi) y la dirección viven en la base, nunca en el código. El administrador los cambia en Configuración; la página pública los lee sin entrar (RF-37).
+- **Las tablas se crean solas** al arrancar: Flyway aplica en orden los cambios numerados que falten, sin repetir.
+- **Publicar el backend es automático** cuando un cambio se aprueba y pasan las pruebas automáticas. Si la nueva versión no responde en 4 minutos, vuelve sola la anterior (rollback) y avisa.
 
 ## 7. Seguridad y resistencia
 **Desde I1:**
@@ -64,7 +64,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 **Más adelante:** aviso de espera si el servidor duerme y copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan los cimientos (I0) y el acceso (I1):** las tres piezas, la base con sus dos llaves, la publicación automática con vuelta atrás y la entrada con roles; lo demás, desde I2.
+**Hoy funcionan los cimientos (I0), el acceso (I1) y la Configuración del negocio (I2):** las tres piezas, la base con sus dos llaves, la publicación automática con vuelta atrás, la entrada con roles y los datos de contacto.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 
