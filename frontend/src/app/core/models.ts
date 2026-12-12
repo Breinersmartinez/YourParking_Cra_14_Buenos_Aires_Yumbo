@@ -49,6 +49,18 @@ export interface Subscription {
   estado: string;
 }
 
+export interface RegisterRequest {
+  idCard: number;
+  identificationType: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  phoneNumber: string;
+  direction: string;
+  role: Role;
+}
+
 export interface AuthResponse {
   token: string;
   email: string;

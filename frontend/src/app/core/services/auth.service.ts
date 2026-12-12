@@ -50,22 +50,6 @@ export class AuthService {
     return this.getRole() === 'ADMIN';
   }
 
-  isUser(): boolean {
-    return this.getRole() === 'USER';
-  }
-
-  isStaff(): boolean {
-    const role = this.getRole();
-    return !!role && ['ADMIN', 'OPERATOR', 'SUPERVISOR', 'VIGILANTE'].includes(role);
-  }
-
-  getAuthHeaders(): { 'Content-Type': string; Authorization: string } {
-    return {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${this.getToken()}`,
-    };
-  }
-
   clear(): void {
     Object.values(SESSION_KEYS).forEach((key) => localStorage.removeItem(key));
   }

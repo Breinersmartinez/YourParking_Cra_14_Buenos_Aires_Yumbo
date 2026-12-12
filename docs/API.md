@@ -1,8 +1,8 @@
-# 🌐 Referencia de la API REST
+# Referencia de la API REST
 
 Base URL (local): `http://localhost:8080`
 
-Todas las rutas protegidas requieren la cabecera:
+Todas las rutas, salvo el login, requieren la cabecera:
 
 ```
 Authorization: Bearer <jwt>
@@ -10,65 +10,75 @@ Authorization: Bearer <jwt>
 
 Formato de cuerpo y respuestas: `application/json`.
 
----
+## Acceso
+
+- **Token:** lo da el login y vence a las `JWT_VENCIMIENTO_HORAS` (12 por omisión, D48(2)). Un token vencido, mal firmado o de un usuario desactivado responde `401`.
+- **Permisos:** cada ruta pide un permiso `módulo:acción` (columna «Permiso»). `ADMIN` los tiene todos; `OPERATOR` tiene `motos:VER`, `motos:CREAR`, `motos:ACTUALIZAR`, `tarifas:VER` y `planes:VER` (D48(1)). Sin el permiso, `403`.
+- **CORS:** solo los orígenes de `CORS_ORIGENES`, sin cookies. Las vistas previas de Vercel no están en la lista (D48(3)).
+
+## Errores
+
+| Código | Cuándo | Cuerpo |
+| ------ | ------ | ------ |
+| 400 | Un dato no pasa la validación o el cuerpo no se puede leer | `{ "message": "Datos inválidos", "campos": { "<campo>": "<motivo>" } }` |
+| 401 | Sin token, token no válido o credenciales incorrectas | `{ "message": "Credenciales inválidas" }` en el login; vacío en las demás rutas |
+| 403 | El usuario no tiene el permiso de la ruta | El error estándar de Spring (`status`, `error`, `path`), sin traza |
+| 409 | El correo o la identificación ya están registrados | `{ "message": "El email ya está registrado" }` |
+| 429 | Desde el sexto login fallido de una IP en un minuto (RNF-13) | `{ "message": "Demasiados intentos. Espere N segundos." }` y la cabecera `Retry-After` con los segundos |
 
 ## Autenticación
 
-| Método | Endpoint | Descripción |
-| ------ | -------- | ----------- |
-| POST | `/api/auth/login` | Inicia sesión con `{ email, password }`. Devuelve token + datos de usuario. |
-| POST | `/api/auth/register` | Registra un usuario; solo lo usa el `ADMIN` (D44(7)). |
-
----
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| POST | `/api/auth/login` | ninguno | Inicia sesión con `{ email, password }`. Devuelve token y datos del usuario. Cuenta para el límite de intentos. |
+| POST | `/api/auth/register` | `usuarios:CREAR` | Registra un usuario con el rol pedido, `ADMIN` u `OPERATOR` (D44(7)). Clave de 8 a 72 caracteres. |
 
 ## Usuarios
 
-| Método | Endpoint | Descripción |
-| ------ | -------- | ----------- |
-| GET | `/api/users` | Lista todos los usuarios. |
-| GET | `/api/users/me` | Datos del usuario autenticado (se usa para obtener `idCard` tras login). |
-| GET | `/api/users/{idCard}` | Obtiene un usuario por documento. |
-| GET | `/api/users/active` | Lista usuarios activos. |
-| GET | `/api/users/role/{role}` | Lista usuarios por rol (`ADMIN`, `OPERATOR`, `SUPERVISOR`, `VIGILANTE`, `USER`). |
-| PUT | `/api/users/{idCard}` | Actualiza un usuario. |
-| PATCH | `/api/users/{idCard}/activate` | Activa un usuario. |
-| PATCH | `/api/users/{idCard}/deactivate` | Desactiva un usuario. |
-
----
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/users` | `usuarios:VER` | Lista todos los usuarios. |
+| GET | `/api/users/me` | sesión | Datos del usuario autenticado. |
+| GET | `/api/users/{idCard}` | `usuarios:VER` | Obtiene un usuario por documento. |
+| GET | `/api/users/active` | `usuarios:VER` | Lista usuarios activos. |
+| GET | `/api/users/role/{role}` | `usuarios:VER` | Lista usuarios por rol (`ADMIN`, `OPERATOR`). |
+| PUT | `/api/users/{idCard}` | `usuarios:ACTUALIZAR`, o el propio usuario | Actualiza un usuario. Quien edita su propio perfil sin el permiso no cambia su rol ni su estado. |
+| PATCH | `/api/users/{idCard}/activate` | `usuarios:ACTUALIZAR` | Activa un usuario. |
+| PATCH | `/api/users/{idCard}/deactivate` | `usuarios:ELIMINAR` | Desactiva un usuario. |
 
 ## Vehículos
 
-| Método | Endpoint | Descripción |
-| ------ | -------- | ----------- |
-| GET | `/api/vehicles` | Lista vehículos. |
-| GET | `/api/vehicles/{plate}` | Obtiene por placa. |
-| GET | `/api/vehicles/owner/{idCard}` | Vehículos de un propietario. |
-| POST | `/api/vehicles` | Registra un vehículo. |
-
----
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/vehicles` | `motos:VER` | Lista vehículos. |
+| GET | `/api/vehicles/{plate}` | `motos:VER` | Obtiene por placa; `404` si no existe. |
+| GET | `/api/vehicles/owner/{idCard}` | `motos:VER` | Vehículos de un propietario. |
+| POST | `/api/vehicles` | `motos:CREAR` | Registra un vehículo. |
+| PUT | `/api/vehicles/{plate}` | `motos:ACTUALIZAR` | Actualiza un vehículo. |
 
 ## Tarifas
 
-| Método | Endpoint | Descripción |
-| ------ | -------- | ----------- |
-| GET | `/api/rates` | Lista tarifas. |
-| GET | `/api/rates/{id}` | Obtiene una tarifa. |
-| GET | `/api/rates/calculate?tipoVehiculo=&entry=&exit=` | Calcula el costo según tipo y horario. |
-| POST | `/api/rates` | Crea una tarifa. |
-| PUT | `/api/rates/{id}` | Actualiza una tarifa. |
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/rates` | `tarifas:VER` | Lista tarifas. |
+| GET | `/api/rates/{id}` | `tarifas:VER` | Obtiene una tarifa. |
+| GET | `/api/rates/calculate?tipoVehiculo=&entry=&exit=` | `tarifas:VER` | Calcula el costo según tipo y horario. |
+| POST | `/api/rates` | `tarifas:CREAR` | Crea una tarifa. |
+| PUT | `/api/rates/{id}` | `tarifas:ACTUALIZAR` | Actualiza una tarifa. |
 
----
+## Suscripciones (planes)
 
-## Suscripciones (Abonos)
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/subscriptions` | `planes:VER` | Lista suscripciones. |
+| GET | `/api/subscriptions/{id}` | `planes:VER` | Obtiene una suscripción. |
+| GET | `/api/subscriptions/user/{idCard}` | `planes:VER` | Suscripciones de un usuario. |
+| POST | `/api/subscriptions` | `planes:CREAR` | Crea una suscripción. |
+| PATCH | `/api/subscriptions/{id}/state?estado={estado}` | `planes:ACTUALIZAR` | Cambia el estado (`ACTIVO`, `VENCIDO`, `CANCELADO`). |
 
-| Método | Endpoint | Descripción |
-| ------ | -------- | ----------- |
-| GET | `/api/subscriptions` | Lista suscripciones. |
-| GET | `/api/subscriptions/{id}` | Obtiene una suscripción. |
-| GET | `/api/subscriptions/user/{idCard}` | Suscripciones de un usuario. |
-| POST | `/api/subscriptions` | Crea una suscripción. |
-| PATCH | `/api/subscriptions/{id}/state?estado={estado}` | Cambia el estado (`ACTIVO`, `VENCIDO`, `CANCELADO`). |
+## Rutas técnicas
 
----
+- `GET /actuator/health`: pública; con el perfil `prod`, sin detalles.
+- Swagger (`/swagger-ui.html`) y OpenAPI (`/v3/api-docs`): solo fuera de producción. Con el perfil `prod` responden `404` (RNF-19).
 
-> **Nota:** esta referencia replica los endpoints declarados en `frontend/src/services/index.js`. Si se agrega un endpoint nuevo, conviene actualizar ese archivo y esta documentación a la vez.
+> Los endpoints que usa el frontend están en `frontend/src/app/core/services/api.service.ts`. Si se agrega uno, se actualizan ese archivo y esta referencia a la vez.
