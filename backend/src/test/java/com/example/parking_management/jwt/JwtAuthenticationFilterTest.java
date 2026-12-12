@@ -13,7 +13,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -70,7 +69,6 @@ class JwtAuthenticationFilterTest {
         UserDetails desactivado = usuario(false);
         when(jwtService.extractUsername("t")).thenReturn("ana@ejemplo.test");
         when(userDetailsService.loadUserByUsername("ana@ejemplo.test")).thenReturn(desactivado);
-        when(jwtService.isTokenValid(any(), any())).thenCallRealMethod();
         pasar("Bearer t");
         assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
     }
@@ -80,7 +78,6 @@ class JwtAuthenticationFilterTest {
         UserDetails activo = usuario(true);
         when(jwtService.extractUsername("t")).thenReturn("ana@ejemplo.test");
         when(userDetailsService.loadUserByUsername("ana@ejemplo.test")).thenReturn(activo);
-        when(jwtService.isTokenValid(any(), any())).thenCallRealMethod();
         pasar("Bearer t");
         assertThat(SecurityContextHolder.getContext().getAuthentication().getName()).isEqualTo("ana@ejemplo.test");
     }

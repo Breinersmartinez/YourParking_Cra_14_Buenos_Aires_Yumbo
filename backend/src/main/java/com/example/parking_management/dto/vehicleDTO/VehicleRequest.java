@@ -30,7 +30,7 @@ public class VehicleRequest {
     @Size(max = 255)
     private String propertyCard;
 
-    private LocalDateTime entryDate; // Fecha de entrada
+    private LocalDateTime entryDate;
     private LocalDateTime departureDate;
     private Integer ownerIdCard;
 }

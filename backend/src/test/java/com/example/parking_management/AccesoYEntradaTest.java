@@ -5,15 +5,24 @@ import com.example.parking_management.model.user.enums.Role;
 import com.example.parking_management.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.web.bind.annotation.RequestMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -28,19 +37,33 @@ class AccesoYEntradaTest {
     @Autowired MockMvc mvc;
     @Autowired UsuariosDePrueba usuarios;
     @Autowired UserRepository userRepository;
+    @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping rutas;
 
     private String login(String email, String clave) {
         return "{\"email\":\"" + email + "\",\"password\":\"" + clave + "\"}";
     }
 
+    // CA4: sin token, cada ruta de la API responde 401, salvo el login. Las rutas se leen de Spring,
+    // así que una ruta nueva entra sola en la prueba.
     @Test
-    void sinTokenCadaControladorResponde401() throws Exception {
-        mvc.perform(get("/api/rates")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/subscriptions")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/users/me")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/vehicles/ABC123")).andExpect(status().isUnauthorized());
-        mvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON).content("{}"))
-                .andExpect(status().isUnauthorized());
+    void sinTokenCadaRutaDeLaApiResponde401() throws Exception {
+        List<String> probadas = new ArrayList<>();
+        List<String> sin401 = new ArrayList<>();
+        for (RequestMappingInfo info : rutas.getHandlerMethods().keySet()) {
+            for (String patron : info.getPathPatternsCondition().getPatternValues()) {
+                if (!patron.startsWith("/api/") || patron.equals("/api/auth/login")) continue;
+                String ruta = patron.replaceAll("\\{[^}]+}", "1");
+                for (RequestMethod metodo : info.getMethodsCondition().getMethods()) {
+                    int codigo = mvc.perform(request(HttpMethod.valueOf(metodo.name()), ruta))
+                            .andReturn().getResponse().getStatus();
+                    probadas.add(metodo + " " + patron);
+                    if (codigo != 401) sin401.add(metodo + " " + patron + " -> " + codigo);
+                }
+            }
+        }
+        assertThat(probadas).hasSizeGreaterThanOrEqualTo(24)
+                .contains("PUT /api/rates/{id}", "POST /api/auth/register", "PUT /api/vehicles/{plate}");
+        assertThat(sin401).isEmpty();
     }
 
     @Test

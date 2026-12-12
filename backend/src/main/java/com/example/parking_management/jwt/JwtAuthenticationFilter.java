@@ -45,14 +45,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private void autenticar(String token, HttpServletRequest request) {
         UserDetails userDetails;
-        String username;
         try {
-            username = jwtService.extractUsername(token);
-            userDetails = userDetailsService.loadUserByUsername(username);
+            userDetails = userDetailsService.loadUserByUsername(jwtService.extractUsername(token));
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
             return;
         }
-        if (jwtService.isTokenValid(username, userDetails)) {
+        // RNF-11: extractUsername ya rechazó la firma y el vencimiento; falta que el usuario siga activo.
+        if (userDetails.isEnabled()) {
             UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                     userDetails, null, userDetails.getAuthorities());
             authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

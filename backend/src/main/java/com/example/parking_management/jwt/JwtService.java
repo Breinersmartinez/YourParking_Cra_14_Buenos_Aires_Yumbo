@@ -42,10 +42,6 @@ public class JwtService {
     }
 
     // RF-32: un usuario desactivado pierde el acceso aunque su token siga vigente.
-    public boolean isTokenValid(String username, UserDetails userDetails) {
-        return userDetails.isEnabled() && username.equals(userDetails.getUsername());
-    }
-
     private SecretKey getSignInKey() {
         return Keys.hmacShaKeyFor(Decoders.BASE64.decode(secretKey));
     }
