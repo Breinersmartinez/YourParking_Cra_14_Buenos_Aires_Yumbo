@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Observable, forkJoin } from 'rxjs';
 import { ApiService } from '../../core/services/api.service';
@@ -84,6 +84,11 @@ import { PageHeaderComponent } from '../../shared/ui/page-header.component';
       (onClose)="modal = null"
     >
       <form (ngSubmit)="submit($event)" class="space-y-4">
+        @if (errorModal) {
+          <div #avisoModal class="rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
+            <p class="text-sm text-danger-500">{{ errorModal }}</p>
+          </div>
+        }
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="label">Tipo de ID</label>
@@ -164,6 +169,8 @@ export class UsersComponent implements OnInit, AfterViewInit {
   rows: User[] = [];
   loading = true;
   error = '';
+  // El error de guardar va dentro del modal: el aviso de la página queda tapado por su fondo.
+  errorModal = '';
   msg = '';
   saving = false;
   modal: { id: number | null; creando: boolean } | null = null;
@@ -188,6 +195,10 @@ export class UsersComponent implements OnInit, AfterViewInit {
 
   columns: TableColumn[] = [];
 
+  // A 360 px el formulario se desplaza dentro del modal; el aviso se trae a la vista al aparecer.
+  @ViewChild('avisoModal') set avisoModal(aviso: ElementRef<HTMLElement> | undefined) {
+    aviso?.nativeElement.scrollIntoView({ block: 'nearest' });
+  }
   @ViewChild('tmplId') tmplId!: TemplateRef<{ $implicit: unknown; row: any }>;
   @ViewChild('tmplNombre') tmplNombre!: TemplateRef<{ $implicit: unknown; row: any }>;
   @ViewChild('tmplRol') tmplRol!: TemplateRef<{ $implicit: unknown; row: any }>;
@@ -263,6 +274,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
       role: row.role,
       active: row.active,
     };
+    this.errorModal = '';
     this.modal = { id: row.idCard, creando: false };
   }
 
@@ -279,6 +291,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
       role: 'OPERATOR',
       active: true,
     };
+    this.errorModal = '';
     this.modal = { id: null, creando: true };
   }
 
@@ -286,7 +299,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
     $event.preventDefault();
     if (!this.modal) return;
     this.saving = true;
-    this.error = '';
+    this.errorModal = '';
     this.msg = '';
 
     const idCard = Number(this.form.idCard);
@@ -319,7 +332,7 @@ export class UsersComponent implements OnInit, AfterViewInit {
         this.load();
       },
       error: (err) => {
-        this.error = mensajeConCampos(err) || 'Error al guardar.';
+        this.errorModal = mensajeConCampos(err) || 'Error al guardar.';
         this.saving = false;
       },
     });
