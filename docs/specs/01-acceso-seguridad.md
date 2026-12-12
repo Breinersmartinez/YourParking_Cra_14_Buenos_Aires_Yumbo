@@ -1,6 +1,6 @@
 # Acceso y seguridad mínima: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.3 · 2026-12-11 · spec de I1 (BSM-17) · escrita con las respuestas del dueño a cinco dudas (D48); CS-07 sale de I1 (D48(6)); CA8 busca roles solo en el Java, porque `V1` los conserva (D48(4))
+**Estado:** v0.4 · 2026-12-11 · spec de I1 (BSM-17) · con las respuestas del dueño (D48); la CSP nombra el `onload` del build (paso 6)
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.34 y [`00-arquitectura.md`](./00-arquitectura.md) v0.4.
 
 ## 1. Resumen
@@ -43,7 +43,7 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 
 - Solo `POST /api/auth/login` (D22). Desde el sexto fallido de una IP en 1 minuto, `429` con `Retry-After`, aun con la clave correcta, hasta cerrar la ventana. Tope en `LOGIN_INTENTOS_POR_MINUTO`, 5 por omisión (RNF-13).
 - IP: la **última** entrada de `X-Forwarded-For`, o la de la conexión (R16). El filtro de Spring de 4.5 oculta esa cabecera y usa la primera entrada: el limitador la lee antes.
-- Contadores en memoria con expiración y tope de 10.000 IP (lleno, salen los más viejos), sin dependencia (RNF-26).
+- Contadores en memoria con expiración y tope de 10.000 IP (salen los más viejos), sin dependencia (RNF-26).
 
 ### 4.4 CORS
 
@@ -54,7 +54,7 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 ### 4.5 Cabeceras
 
 - API: `server.forward-headers-strategy=framework`, HSTS de 1 año sin `includeSubDomains` ni `preload`, y `nosniff` (RNF-17).
-- `frontend/vercel.json`: `nosniff`, `Referrer-Policy` y CSP con `frame-ancestors 'none'` y `connect-src` solo hacia la API; el script del tema de `index.html` entra por su hash (RNF-17, R15).
+- `frontend/vercel.json`: `nosniff`, `Referrer-Policy` y CSP con `frame-ancestors 'none'` y `connect-src` solo hacia la API. El script del tema entra por su hash, y el `onload` que el build pone al CSS, por `'unsafe-hashes'` y su hash: sin él, el CSS no carga (RNF-17, R15).
 
 ### 4.6 Entrada
 
@@ -64,7 +64,7 @@ Matriz y roles editables (RF-33, RF-34: I9); `V2` sobre el CHECK de `ROL` (D48(4
 ### 4.7 Superficie en producción
 
 - `application-prod.properties`: sin Swagger ni OpenAPI, `actuator` solo con `health` sin detalles, `show-sql=false` (RNF-19). Sale `hibernate.dialect` (BSM-06).
-- El dueño pone `SPRING_PROFILES_ACTIVE=prod` en Heroku antes de la release; si falta, nada avisa, y por eso CS-08 se mira también allí (D48(5)).
+- El dueño pone `SPRING_PROFILES_ACTIVE=prod` en Heroku antes de la release; si falta, nada avisa: CS-08 se mira allí (D48(5)).
 
 ### 4.8 Frontend
 
@@ -72,7 +72,7 @@ El interceptor no manda el token a `/api/auth/login`; ante un `401` borra la ses
 
 ## 5. Casos borde
 
-- **Falta `CORS_ORIGENES`:** la API no arranca y el CD no promueve la versión (RNF-15).
+- **Falta `CORS_ORIGENES`:** la API no arranca y el CD no la promueve (RNF-15).
 - **Producción con un rol viejo:** ese usuario no entraría; antes de la release, el dueño consulta los roles (D48(4)).
 
 ## 6. Criterios de aceptación (sí o no)

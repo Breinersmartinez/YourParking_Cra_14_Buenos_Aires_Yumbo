@@ -1,7 +1,7 @@
 # Plan de acceso y seguridad mínima de I1
 
-**Estado:** v0.2 · 2026-12-11 · plan de [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.3 · rama `feat/BSM_17_ACCESO_Y_SEGURIDAD` · ningún paso hecho; ajustes del dueño al aprobarlo (CS-07 fuera, orden de `ForwardedHeaderFilter`, CA1 a CA3 en la validación)
-**Depende de:** [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.34 (RF-24, RF-32, RNF-11, RNF-13 a RNF-19, RN-20, CS-01 a CS-06, CS-08, D21, D22 y D48) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (fila de I1).
+**Estado:** v0.2 · 2026-12-11 · plan de [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.4 · rama `feat/BSM_17_ACCESO_Y_SEGURIDAD` · ningún paso hecho; ajustes del dueño al aprobarlo (CS-07 fuera, orden de `ForwardedHeaderFilter`, CA1 a CA3 en la validación)
+**Depende de:** [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.4, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.34 (RF-24, RF-32, RNF-11, RNF-13 a RNF-19, RN-20, CS-01 a CS-06, CS-08, D21, D22 y D48) y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) (fila de I1).
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-17. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` o `feat(frontend)` en los pasos 2 a 6, y `docs(docs)` en el 7. Antes de tocar `SecurityConfig` se vuelven a leer RNF-13 a RNF-19. Si un paso choca con algo que la spec no dice, se detiene y pregunta. La IA no se conecta a Neon, Heroku ni Vercel: lo que haya que mirar ahí, lo corre el dueño con los comandos que le pasa la sesión.
 
@@ -60,7 +60,9 @@ Se mide en el paso 1. La última conocida es de BSM-16 (2026-12-11, sobre `14035
   > Entorno: PostgreSQL 18 propia (`bsm17-paso6-db`, puerto 5436) con `db/roles.sql` y claves ficticias al azar; el jar de la rama en el 8080 con `CORS_ORIGENES=http://localhost:4200`; `ng serve` en el 4200; un `ADMIN` ficticio insertado por SQL. Al final, cada proceso se detuvo por su PID y se borraron el contenedor y su volumen.
   > Recorrido con Chrome sin ventana y emulación de dispositivo (360 × 780 móvil y 1366 × 800), sin desborde: un token inválido lleva a `/login` y borra la sesión; el `ADMIN` entra y abre «Nuevo usuario»; en escritorio crea un `OPERATOR` ficticio y la fila aparece, y una contraseña corta muestra «Datos inválidos. password: …»; el 401 y, en el sexto intento, «Demasiados intentos. Espere 54 segundos.».
   > CSP: el build de producción servido con las cabeceras de `vercel.json` carga sin violaciones (hoja de estilos en `media=all`, fuente Outfit, app dibujada). Control: sin el hash del `onload`, Chrome informa la violación y la hoja queda en `print`.
-- [ ] 7. Comprobar los criterios y proponer el PR
+  > Arreglo pedido por el dueño sobre `51d7e1e`: el error de guardar de Usuarios sale dentro del modal y se trae a la vista al aparecer. Visto a 360 × 640 y en escritorio: el 409 «El email ya está registrado» y el 400 con el campo. Control: sin traerlo a la vista, a 360 × 640 queda fuera. `lint` con 10 avisos, `build` de 396,42 kB. La fuente queda incrustada en el build de producción (sin `@import` ni pedidos a `fonts.googleapis.com`), así que `style-src` no cambia.
+- [x] 7. Comprobar los criterios y proponer el PR
+  > 2026-12-11, sobre `51d7e1e` más el arreglo del modal. CA4 a CA9 y CA11 cumplen (informe en `decisiones.md`); CA10 queda para el dueño, con los comandos en el PR. Spec v0.4: 4.5 nombra el `'unsafe-hashes'` del `onload` (pedido del dueño), 899 palabras. `API.md` con el permiso de cada ruta y los códigos de error; `DEPLOYMENT.md` con las variables nuevas, el perfil `prod`, CORS por variable y las cabeceras de `vercel.json`; `EXPLICACION_SISTEMA.md` v0.4, 896 palabras. Búsqueda de RNF-28 (D47) con `git grep` sobre lo versionado: 3 resultados, justificados.
 
 ## El paso más riesgoso
 
