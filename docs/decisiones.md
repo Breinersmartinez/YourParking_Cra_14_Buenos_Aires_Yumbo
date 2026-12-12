@@ -1912,3 +1912,10 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 
 **Plan (2026-12-11).** `specs/02-configuracion-negocio-plan.md`, cinco pasos. Piden aprobación el 2 (contenido de `V2__negocio.sql`) y el 3 (la regla pública de `SecurityConfig` y el módulo en `Modulo` y `Permisos`). Ninguno trae dependencias nuevas.
 - Decidido por la IA sin preguntar: la regla pública nombra el método `GET` y no todo `/api/public/**`. Un `400` va bajo su campo y un `403` muestra un aviso en la pantalla, sin guard nuevo en el frontend (RNF-26: la protección real es la API). Los nombres ficticios: `3105550142` (con el 555 de los números de prueba) y una dirección inventada con calle y barrio que no son los reales. El paso 2 comprueba en PostgreSQL, y no solo en H2, que `app` puede leer y actualizar la fila.
+
+**Paso 1 (2026-12-11, sobre `98cebda`).** Línea base igual a la del cierre de BSM-17: 46 pruebas, 0 `[WARNING]`, jar de 65.357.896 bytes; `lint` con 10 avisos; `build` de 396,42 kB.
+- H2 en modo PostgreSQL respeta `CHECK (ID = 1)`: rechaza otra fila, el cambio del `ID` y un nombre más largo que su `varchar`. La prueba de la fila única del paso 2 no pasará por la razón equivocada; aun así, el paso 2 la repite en PostgreSQL.
+- Una ruta pública con un token inválido responde 200 (medido en `/actuator/health`): el filtro JWT descarta el token y sigue sin sesión, como dice la spec de I1 (4.1).
+- La prueba de 401 de todas las rutas excluye por patrón y no por método; el paso 3 agrega solo `/api/public/negocio`.
+- Hallazgo: `DICCIONARIO_DATOS.md` sigue describiendo las tablas que salieron en la poda (`PISO`, `ZONA`, `ESPACIO`, `TICKET`, `RESERVA`, `PAGO`, `INCIDENTE`), dice PostgreSQL 17 y lleva un emoji en el título. CA11 pide ponerlo al día con `NEGOCIO`; quitar las tablas viejas se pregunta en el paso 5.
+- Decidido por la IA sin preguntar: la sonda corrió en `src/test` con `-Dtest` y se borró al terminar (como en el paso 1 de BSM-17), y la medición de la ruta pública usó `/actuator/health`, porque todavía no hay un `GET` público en `/api/`.
