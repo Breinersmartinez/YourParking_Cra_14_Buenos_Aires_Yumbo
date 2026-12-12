@@ -1,5 +1,7 @@
 package com.example.parking_management.dto.vehicleDTO;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDateTime;
 
 import lombok.AllArgsConstructor;
@@ -12,13 +14,23 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class VehicleRequest {
-    private String plate; // PLACA_VEHICULO
+    @NotBlank
+    @Size(max = 255)
+    private String plate;
+
+    @Size(max = 255)
     private String typeVehicle;
-    //Marca del vehiculo
+
+    @Size(max = 255)
     private String brandVehicle;
+
+    @Size(max = 255)
     private String colorVehicle;
-    private String propertyCard; // TARJTETA DE PROPIEDAD
-    private LocalDateTime entryDate; // Fecha de entrada
+
+    @Size(max = 255)
+    private String propertyCard;
+
+    private LocalDateTime entryDate;
     private LocalDateTime departureDate;
     private Integer ownerIdCard;
 }

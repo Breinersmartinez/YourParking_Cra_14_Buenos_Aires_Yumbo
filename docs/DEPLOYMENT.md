@@ -1,4 +1,4 @@
-# 🚀 Despliegue
+# Despliegue
 
 Guía de contenedorización, CI/CD y variables de entorno de **YourParking**.
 
@@ -67,6 +67,10 @@ Definidas en el contenedor (ver `application.properties` y `docs/BACKEND.md`):
 | `USER_NAME`, `PASSWORD_DB` | Rol `app` y su clave: con él trabaja la API. |
 | `USER_NAME_MIGRADOR`, `PASSWORD_DB_MIGRADOR` | Rol `migrador` y su clave: solo para Flyway al arrancar. |
 | `TOKEN_JWT` | Clave para firmar JWT, en Base64 de 32 bytes o más. |
+| `CORS_ORIGENES` | Orígenes del frontend permitidos, separados por coma. Obligatoria y sin valor por omisión: si falta, la API no arranca (RNF-15). En local la ponen `run.sh` y el compose (`http://localhost:<FRONTEND_PORT>`). |
+| `JWT_VENCIMIENTO_HORAS` | Horas de vida del token (12 por omisión, D48(2)). |
+| `LOGIN_INTENTOS_POR_MINUTO` | Logins fallidos por IP y minuto antes del `429` (5 por omisión, RNF-13). |
+| `SPRING_PROFILES_ACTIVE` | `prod` en Heroku: apaga Swagger y OpenAPI, deja `actuator` solo con `health` sin detalles y `show-sql=false` (RNF-19, D48(5)). En local no se pone. |
 | `PORT` | Puerto del servidor (default 8080). |
 
 ---
@@ -284,6 +288,11 @@ El `buildCommand` de `vercel.json` inyecta `VITE_API_URL` en `src/environments/e
 - `installCommand: "npm ci"` (instalación reproducible con el lockfile).
 - `buildCommand`: sustituye `apiUrl` con `${VITE_API_URL}` y ejecuta `npm run build:prod`.
 - `rewrites: /(.*) → /index.html`: fallback SPA (defensivo; con HashRouter las rutas internas ya caen en `index.html`).
+- `headers` (RNF-17): `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` y una CSP con `frame-ancestors 'none'` y `connect-src` solo hacia el dominio de Heroku. `script-src` permite dos hashes: el del script del tema de `index.html` y, con `'unsafe-hashes'`, el del `onload="this.media='all'"` que el build pone a la hoja de estilos; sin ese, el CSS no carga. Las fuentes vienen incrustadas en el build y solo se piden los archivos a `fonts.gstatic.com`.
+
+> Si cambian el script del tema, el dominio de Heroku o la versión de Angular, se recalculan los hashes sobre el `index.html` del build, no sobre `src/`: `npm run build:prod` y, por cada `<script>` en línea y el `onload`, `printf '%s' "<contenido>" | openssl dgst -sha256 -binary | base64`. Después se mira la consola de la vista previa: no debe aparecer «Refused to» (ni «to load», ni «to execute», ni «to connect»). Si la vista previa está protegida en Vercel, `curl` recibe la página de acceso de Vercel y no estas cabeceras: se miran en la pestaña Red del navegador, ya con la sesión de Vercel abierta.
+
+> `connect-src` nombra el dominio de la API. Si cambia `VITE_API_URL`, se cambia también `connect-src` en `vercel.json`, en el mismo PR: si no, el navegador bloquea cada llamada con «Refused to connect».
 
 > `VITE_API_URL` debe estar definida **siempre** en Vercel: no hay fallback a localhost. Si falta, el build queda con `apiUrl` vacío y las llamadas a la API fallan de forma visible.
 
@@ -405,25 +414,20 @@ con `heroku config:set`.
 
 ### Variables de entorno en Heroku
 
-Configuradas una sola vez (no se borran al re-desplegar). Son las de «Base de datos»: `URL_DB` (cadena directa de Neon, sin `-pooler`), `USER_NAME=app`, `PASSWORD_DB`, `USER_NAME_MIGRADOR=migrador`, `PASSWORD_DB_MIGRADOR` y `TOKEN_JWT`. Se ponen en el panel de Heroku (Settings → Config Vars), para que las claves no queden en el historial de la terminal.
+Configuradas una sola vez (no se borran al re-desplegar). Son las de «Base de datos»: `URL_DB` (cadena directa de Neon, sin `-pooler`), `USER_NAME=app`, `PASSWORD_DB`, `USER_NAME_MIGRADOR=migrador`, `PASSWORD_DB_MIGRADOR` y `TOKEN_JWT`. Desde I1 también `CORS_ORIGENES` (el dominio de producción de Vercel) y `SPRING_PROFILES_ACTIVE=prod`; `JWT_VENCIMIENTO_HORAS` y `LOGIN_INTENTOS_POR_MINUTO` solo si se quiere otro valor. Las dos obligatorias van antes de la release que las lee: sin `CORS_ORIGENES` la API no arranca y el despliegue no se promueve; sin `prod`, nada avisa y Swagger queda abierto. Se ponen en el panel de Heroku (Settings → Config Vars), para que las claves no queden en el historial de la terminal.
 
 Ver solo los nombres: `heroku config --app yourparking-cra14-buenos-aires --json | python3 -c 'import json,sys; print(*json.load(sys.stdin))'`.
 
 ### CORS para el frontend de Vercel
 
-El origen permitido del backend está en `backend/src/main/java/com/example/parking_management/config/SecurityConfig.java` (`corsConfigurationSource`). Al cambiar el dominio de Vercel hay que:
+El origen permitido sale de `CORS_ORIGENES` (RNF-15): solo el dominio de producción de Vercel, hoy `https://your-parking-cra-14-buenos-aires-yu.vercel.app`. Las vistas previas de Vercel quedan fuera a propósito (D48(3)): en una vista previa, el login falla por CORS. Para cambiar el dominio:
 
-1. Actualizar la lista `setAllowedOrigins(...)` con el dominio nuevo.
-2. Fusionar por PR y llevarlo a `main` con la release: el workflow lo despliega solo.
-3. Probar el preflight desde la consola del navegador o con curl:
+1. Cambiar `CORS_ORIGENES` en el panel de Heroku (Settings → Config Vars). Heroku reinicia el dyno; no hace falta release.
+2. Probar el preflight:
    ```bash
-   curl -si -X OPTIONS https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/api/auth/login \
-     -H "Origin: https://<dominio-vercel>" -H "Access-Control-Request-Method: POST" \
-     -H "Access-Control-Request-Headers: content-type,authorization" | grep -i access-control
+   curl -si -X OPTIONS https://yourparking-cra14-buenos-aires-3c3e9934c0ef.herokuapp.com/api/auth/login -H "Origin: https://<dominio-vercel>" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: content-type,authorization" | grep -i access-control
    ```
-   Debe responder `Access-Control-Allow-Origin: https://<dominio-vercel>`.
-
-> El origen actual configurado es `https://your-parking-cra-14-buenos-aires-yu.vercel.app`. Verifícalo antes de desplegar si el dominio cambió.
+   Debe responder `Access-Control-Allow-Origin: https://<dominio-vercel>` y `Access-Control-Expose-Headers: Retry-After`, sin `Access-Control-Allow-Credentials` (CS-04). Desde un origen fuera de la lista, `403` sin esa cabecera.
 
 ---
 

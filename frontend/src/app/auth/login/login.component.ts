@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -123,11 +124,24 @@ export class LoginComponent {
         // D44(5): todos entran al panel, sin importar el rol.
         this.router.navigate(['/admin'], { replaceUrl: true });
       },
-      error: (err) => {
-        this.error = err?.error?.message || err?.message || 'Error de conexión con el servidor.';
+      error: (err: HttpErrorResponse) => {
+        this.error = this.mensajeDeError(err);
         this.isLoading = false;
       },
     });
+  }
+
+  // RNF-13: desde el sexto intento fallido en un minuto la API responde 429 y dice en Retry-After cuánto esperar (CS-01).
+  private mensajeDeError(err: HttpErrorResponse): string {
+    if (err.status === 0) return 'Error de conexión con el servidor.';
+    if (err.status === 429) {
+      const segundos = Number(err.headers.get('Retry-After'));
+      return segundos > 0
+        ? `Demasiados intentos. Espere ${segundos} segundos.`
+        : 'Demasiados intentos. Espere un momento.';
+    }
+    if (err.status === 401) return 'Correo o contraseña incorrectos.';
+    return err.error?.message || 'No se pudo iniciar sesión.';
   }
 
   goHome(): void {
