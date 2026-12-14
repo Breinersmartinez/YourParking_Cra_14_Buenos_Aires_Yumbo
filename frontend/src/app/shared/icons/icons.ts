@@ -1,16 +1,5 @@
 import { Component, Input } from '@angular/core';
 
-function baseAttrs(size: string) {
-  return {
-    class: size,
-    'stroke-width': '1.8',
-    stroke: 'currentColor',
-    fill: 'none',
-    'stroke-linecap': 'round' as const,
-    'stroke-linejoin': 'round' as const,
-  };
-}
-
 @Component({
   selector: 'app-icon-menu',
   standalone: true,
@@ -57,10 +46,20 @@ export class LogoutIconComponent {
 }
 
 @Component({
-  selector: 'app-icon-feature',
+  selector: 'app-icon-configuracion',
   standalone: true,
-  template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ng-content></ng-content></svg>`,
+  template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>`,
 })
-export class FeatureIconComponent {
+export class ConfiguracionIconComponent {
+  @Input() size = 'h-5 w-5';
+}
+
+// RNF-28: el cierre del modal es un ícono del mismo trazo que los demás, no un carácter de texto.
+@Component({
+  selector: 'app-icon-cerrar',
+  standalone: true,
+  template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
+})
+export class CerrarIconComponent {
   @Input() size = 'h-5 w-5';
 }

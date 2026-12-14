@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ThemeService } from '../../core/services/theme.service';
 
 @Component({
@@ -6,7 +6,7 @@ import { ThemeService } from '../../core/services/theme.service';
   standalone: true,
   template: `
     <button
-      class="btn-ghost btn-sm"
+      [class]="boton"
       (click)="theme.toggle()"
       [attr.aria-label]="theme.isDark ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'"
     >
@@ -25,5 +25,7 @@ import { ThemeService } from '../../core/services/theme.service';
 })
 export class ThemeToggleComponent {
   size = 'h-[18px] w-[18px]';
+  // RNF-01: la landing y el login lo piden de 44 px; las pantallas privadas lo usan pequeño.
+  @Input() boton = 'btn-ghost btn-sm';
   constructor(public theme: ThemeService) {}
 }

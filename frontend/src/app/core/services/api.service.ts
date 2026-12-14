@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import type { Rate, RegisterRequest, Subscription, User, Vehicle, AuthResponse } from '../models';
+import type { Negocio, Rate, RegisterRequest, Subscription, User, Vehicle, AuthResponse } from '../models';
 import { environment } from '../../../environments/environment';
 
 const BASE_URL: string = environment.apiUrl;
@@ -46,4 +46,8 @@ export class ApiService {
   // ---- Subscriptions ----
   getSubscriptions(): Observable<Subscription[]> { return this.http.get<Subscription[]>(`${BASE_URL}/api/subscriptions`); }
   getSubscriptionById(id: number): Observable<Subscription> { return this.http.get<Subscription>(`${BASE_URL}/api/subscriptions/${id}`); }
+
+  // ---- Configuración del negocio ----
+  getNegocio(): Observable<Negocio> { return this.http.get<Negocio>(`${BASE_URL}/api/public/negocio`); }
+  updateNegocio(data: Negocio): Observable<Negocio> { return this.http.put<Negocio>(`${BASE_URL}/api/negocio`, data); }
 }

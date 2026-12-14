@@ -5,5 +5,6 @@ public enum Modulo {
     USUARIOS,
     TARIFAS,
     MOTOS,
-    PLANES
+    PLANES,
+    CONFIGURACION
 }

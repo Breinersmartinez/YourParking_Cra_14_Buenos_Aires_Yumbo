@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import {
   MenuIconComponent, VehiclesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
+  ConfiguracionIconComponent,
 } from '../shared/icons/icons';
 
 import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
@@ -13,7 +14,7 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
   standalone: true,
   imports: [RouterOutlet, RouterLink, NgTemplateOutlet,
     MenuIconComponent, VehiclesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
-    ThemeToggleComponent],
+    ConfiguracionIconComponent, ThemeToggleComponent],
   template: `
     <div class="min-h-screen bg-ink-950">
       <!-- Sidebar desktop -->
@@ -51,7 +52,7 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
           </div>
         </header>
 
-        <main class="p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabindex="-1" class="p-4 outline-none sm:p-6 lg:p-8">
           <router-outlet></router-outlet>
         </main>
       </div>
@@ -65,11 +66,15 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
       </div>
       <nav class="flex-1 space-y-6 overflow-y-auto p-4">
         <div>
-          <p class="mb-2 px-3 text-xs font-medium uppercase tracking-wider text-neutral-500">Gestión</p>
+          <p class="mb-2 px-3 text-xs font-medium text-neutral-500">Gestión</p>
           <ul class="space-y-1">
             <li><a routerLink="/admin/vehiculos" [class]="navClass('/admin/vehiculos')" (click)="open = false"><span class="shrink-0"><app-icon-vehicles></app-icon-vehicles></span>Vehículos</a></li>
             <li><a routerLink="/admin/clientes" [class]="navClass('/admin/clientes')" (click)="open = false"><span class="shrink-0"><app-icon-users></app-icon-users></span>Usuarios</a></li>
             <li><a routerLink="/admin/tarifas" [class]="navClass('/admin/tarifas')" (click)="open = false"><span class="shrink-0"><app-icon-rates></app-icon-rates></span>Tarifas</a></li>
+            <!-- D50(5): solo el ADMIN cambia la configuración; ocultarlo evita un 403 seguro, la protección está en la API. -->
+            @if (auth.isAdmin()) {
+              <li><a routerLink="/admin/configuracion" [class]="navClass('/admin/configuracion')" (click)="open = false"><span class="shrink-0"><app-icon-configuracion></app-icon-configuracion></span>Configuración</a></li>
+            }
           </ul>
         </div>
       </nav>
@@ -94,7 +99,7 @@ export class AdminLayoutComponent {
 
   navClass(path: string, end = false): string {
     const active = this.router.isActive(path, end);
-    return 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ' +
-      (active ? 'bg-primary-600 text-[#fff]' : 'text-neutral-300 hover:bg-neutral-800 hover:text-white');
+    return 'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium ' +
+      (active ? 'bg-primary-600 text-sobre-relleno' : 'text-neutral-300 hover:bg-neutral-800 hover:text-white');
   }
 }
