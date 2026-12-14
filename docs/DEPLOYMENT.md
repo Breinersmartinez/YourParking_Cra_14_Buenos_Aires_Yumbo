@@ -161,13 +161,31 @@ Cada clave se genera con `openssl rand -hex 16` (la de JWT, con `openssl rand -b
    ```
    Tiene que aparecer `01-roles.sql` y ningún `ERROR`.
 3. `make db-shell`, y dentro `\password migrador`, `\password app` y `\q`, con los valores de `.env`.
-4. `make build` y `make up`. En el primer arranque, `make logs SVC=backend` muestra `Successfully applied 1 migration to schema "parqueadero"`.
+4. `make build` y `make up`. En el primer arranque, `make logs SVC=backend` muestra `Successfully applied N migrations to schema "parqueadero"`, con N igual al número de archivos de `backend/src/main/resources/db/migration/`.
+5. Crear el primer administrador (abajo).
 
 Cuidado:
-- Después de cambiar `.env`, `make up` (recrea el contenedor); `docker restart` sigue con los valores viejos.
+- Después de cambiar `.env`, `make up` (recrea el contenedor); `make restart` y `docker restart` siguen con los valores viejos.
 - `POSTGRES_PASSWORD` solo se usa al crear la base; para cambiarla después, `\password` del superusuario con el valor nuevo.
-- `password authentication failed for user "migrador"` (o `"app"`): la clave de `\password` no es la de `.env`; se repite `\password`.
+- `password authentication failed for user "migrador"` (o `"app"`): la clave de `\password` no es la de `.env`. La API no arranca, Flyway no crea las tablas y cualquier consulta da `relation "usuario" does not exist`. Se repite `\password` y se recrea la API con `docker compose up -d --force-recreate backend`.
 - Si el login responde «Credenciales inválidas» con la clave correcta, la `TOKEN_JWT` no es Base64 válido.
+
+### El primer administrador (desarrollo)
+
+Flyway crea las tablas pero ningún usuario, y en la app solo un `ADMIN` crea usuarios. El primero se inserta a mano, con la API ya arrancada (las tablas existen). La clave va cifrada con BCrypt, como la guarda Spring; `htpasswd` viene en el paquete `apache2-utils`. Se escribe sin que se vea y no queda en el historial:
+
+```bash
+printf 'Clave: '; read -rs CLAVE; echo
+HASH=$(htpasswd -nbBC 10 x "$CLAVE" | cut -d: -f2); unset CLAVE
+docker compose exec -T db psql -U parking -d parking_management -v ON_ERROR_STOP=1 <<SQL
+SET search_path TO parqueadero;
+INSERT INTO USUARIO (IDENTIFICACION, TIPO_IDENTIFICACION, NOMBRE, APELLIDO, CONTRASEÑA, CORREO, ROL, ACTIVO, FECHA_REGISTRO)
+VALUES (900000001, 'CC', 'Marta', 'Ospina', '$HASH', 'admin@parqueadero.test', 'ADMIN', true, now());
+SQL
+unset HASH
+```
+
+Tiene que responder `INSERT 0 1`. Se entra con `admin@parqueadero.test` y esa clave; los demás usuarios, incluido el `OPERATOR`, se crean desde Usuarios. Los datos del ejemplo son ficticios. Si `.env` cambia `POSTGRES_USER` o `POSTGRES_DB`, se cambian `-U` y `-d`.
 
 ### En Neon
 
