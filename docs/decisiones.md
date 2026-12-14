@@ -1996,3 +1996,13 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - La fuente Outfit se sigue cargando como hoy, con el `@import` que el build pone en línea, igual que el boceto. Así la CSP no debería cambiar.
   - El salto al contenido va en un paso propio (el 5), junto con la comprobación de `prefers-reduced-motion` (CA8), porque los dos se prueban con teclado y emulación y no con capturas.
   - El paso 7 también pone al día `FRONTEND.md`: hoy dice que la app usa «HashRouter» y no habla del sistema de diseño.
+
+**Paso 1 (2026-12-13, sobre `c6c5d25`).** Punto de partida sin cambios; las cifras están en el plan.
+- Hallazgo: `glow`, `btn-blue` y `badge-blue` no las usa ningún componente; solo están definidas en `styles.css`. El riesgo del paso 2 queda en `success`, `danger` y `white`, que sí usan las pantallas privadas.
+- Hallazgo: en el tema claro no cumplen AA `neutral-500`, `primary-400`, `accent-300`, `success-500` y `danger-500`. Tampoco el texto blanco de los botones sobre `primary-600` (3,56) y `success-600` (3,30), en los dos temas. Los cambia el paso 2 (CA6).
+- Hallazgo: CA5 busca precios con `\$[0-9]` y encuentra `'$0'` en `formatCurrency` (`core/utils/format.ts`), que usa Tarifas. No es un precio escrito en el frontend, sino el valor por omisión del formato. `formatCurrency` además admite dos decimales, contra la regla de pesos sin decimales; Tarifas se rehace en I3 (RF-35).
+- Hallazgo: RNF-28 encuentra la carpeta `core/utils/`, un nombre genérico de antes de I2. AGENTS.md pide no renombrar en masa.
+- Hallazgo: NG0100 y NG0955, del encargo aparte de Usuarios, también salen al entrar desde el login y en Vehículos y Tarifas. Se suman a ese encargo; no son de BSM-19.
+- Comprobado en el navegador lo que dice D52: desde `/#/login`, el salto lleva a la landing.
+- Entorno: `bsm19-paso1-db` en el 5437 con `db/roles.sql`, el jar en el 8080 contra esa base, `ng serve` en el 4200 y `dist/` en el 8090. Usuarios `ADMIN` y `OPERATOR` ficticios y datos ficticios, insertados por SQL. Claves al azar, sin mostrar. Al terminar, cada proceso se detuvo por su PID (`ng serve` deja un hijo en el 4200) y el contenedor se borró con su volumen.
+- Decidido por la IA sin preguntar: `dist/` se sirvió con un servidor propio de 20 líneas, que aplica las cabeceras de `vercel.json` y reescribe a `index.html` las rutas que no existen. `python3 -m http.server` no manda cabeceras y no hubiera probado la CSP.

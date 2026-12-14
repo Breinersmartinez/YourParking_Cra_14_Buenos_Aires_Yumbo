@@ -1,6 +1,6 @@
 # Plan de la base visual, la landing y el inicio de sesión (I2, BSM-19)
 
-**Estado:** v0.1 · 2026-12-13 · plan de [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2 · rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` · sin pasos hechos
+**Estado:** v0.1 · 2026-12-13 · plan de [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2 · rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` · paso 1 hecho
 **Depende de:** [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.38 (RF-36, RF-37, RNF-01, RNF-10, RNF-21, RNF-22, RNF-26 a RNF-28, Anexo C, D47, D48(3), D50 y D52), la Configuración del negocio de BSM-18 y el boceto aprobado el 2026-12-11.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-19. Después, la sesión propone el commit y el dueño lo corre: `feat(frontend)` en los pasos 2 a 6 y `docs(docs)` en el 1 y el 7, sin firma y sin push.
@@ -33,7 +33,13 @@ Se mide en el paso 1. La última conocida es la de `develop` al fusionar #132 (`
 
 ## Avance
 
-- [ ] 1. Medir el punto de partida sin cambiar nada
+- [x] 1. Medir el punto de partida sin cambiar nada
+  > 2026-12-13, sobre `c6c5d25`. Igual a la línea base: `clean verify` con 57 pruebas, 0 fallos, 0 `[WARNING]` y jar de 65.367.595 bytes; `lint` con 0 errores y 9 avisos; `build` de 402,56 kB. `git status --short` limpio.
+  > Búsquedas de CA5 en `frontend/src`: `href="#`, 1 (el salto de `app.component.ts`); `\$[0-9]`, 1 (`'$0'` de `formatCurrency` en `core/utils/format.ts`, que usa Tarifas); `wa.me/57`, testimonios y reservas, 0; `✕`, 1 (`modal.component.ts`). RNF-28 (D47): la carpeta `core/utils/` (nombre genérico, de antes de I2), «todos» en un comentario del login (falso positivo de `TODO`) y el `✕`.
+  > Usos: `glow`, `btn-blue` y `badge-blue` solo están definidas en `styles.css`; ningún componente las usa. `success`, 12 usos en 5 archivos; `danger`, 20 en 7; `white`, 13 en 9; `transition-all`, 1 (`.btn`); `uppercase`, 3 (encabezados de tabla, el menú y Vehículos).
+  > Contraste sobre `ink-950` e `ink-900`: en el tema oscuro todo pasa AA salvo `neutral-500` (4,12 y 3,82). En el claro fallan `neutral-500` (2,41), `primary-400` (3,41), `accent-300` (1,84), `success-500` (2,18) y `danger-500` (3,60); los badges tienen color propio en claro. El texto blanco de los botones da 3,56 sobre `primary-600` y 3,30 sobre `success-600`, en los dos temas.
+  > `dist/` servido con las cabeceras y la reescritura de `vercel.json`, a 360 px y en escritorio: 0 «Refused to», las hojas en `all`. Salto: Tab enfoca «Saltar al contenido»; Enter desde `/#/login` lleva a `#/` (la landing) con el foco en `BODY`, y desde la landing deja el foco en `BODY`. Es el defecto que corrige D52.
+  > 28 capturas (landing, login, Usuarios, Vehículos, Tarifas, Configuración y el modal; a 360 px y en escritorio; en los dos temas), sin desborde, fuera del repositorio. Consola de desarrollo: NG0100 y NG0955 al entrar desde el login y en Usuarios, Vehículos y Tarifas; Configuración, ninguno. Es la línea base del paso 2: no puede sumar errores.
 - [ ] 2. Rehacer el sistema de diseño
 - [ ] 3. Construir la landing
 - [ ] 4. Rehacer el login
