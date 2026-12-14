@@ -116,8 +116,9 @@ export class LoginComponent implements OnInit {
 
     this.api.login(this.email, this.password).pipe(finalize(() => this.terminarEspera())).subscribe({
       next: (data: AuthResponse) => {
+        // Desde I1 las credenciales malas responden 401; un 200 sin token sería una falla del servidor.
         if (!data.token) {
-          this.error = 'Credenciales incorrectas.';
+          this.error = 'No se pudo iniciar sesión.';
           this.isLoading = false;
           return;
         }
@@ -143,7 +144,7 @@ export class LoginComponent implements OnInit {
 
   // RNF-13: desde el sexto intento fallido en un minuto la API responde 429 y dice en Retry-After cuánto esperar (CS-01).
   private mensajeDeError(err: HttpErrorResponse): string {
-    if (err.status === 0) return 'Error de conexión con el servidor.';
+    if (err.status === 0) return 'No hay conexión con el servidor. Intente de nuevo.';
     if (err.status === 429) {
       const segundos = Number(err.headers.get('Retry-After'));
       return segundos > 0
