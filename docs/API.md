@@ -2,7 +2,7 @@
 
 Base URL (local): `http://localhost:8080`
 
-Todas las rutas, salvo el login, requieren la cabecera:
+Todas las rutas, salvo el login y las de `/api/public/` con `GET`, requieren la cabecera:
 
 ```
 Authorization: Bearer <jwt>
@@ -75,6 +75,15 @@ Formato de cuerpo y respuestas: `application/json`.
 | GET | `/api/subscriptions/user/{idCard}` | `planes:VER` | Suscripciones de un usuario. |
 | POST | `/api/subscriptions` | `planes:CREAR` | Crea una suscripción. |
 | PATCH | `/api/subscriptions/{id}/state?estado={estado}` | `planes:ACTUALIZAR` | Cambia el estado (`ACTIVO`, `VENCIDO`, `CANCELADO`). |
+
+## Negocio
+
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/public/negocio` | ninguno | Devuelve `{ nombre, whatsapp, direccion }` para la página pública (RF-37, CS-11). Sin token; un token vencido no cambia la respuesta. Los dos últimos pueden venir en `null`. |
+| PUT | `/api/negocio` | `configuracion:ACTUALIZAR` | Cambia los tres datos y devuelve lo guardado. `nombre` obligatorio, hasta 80 caracteres; `whatsapp`, 10 dígitos que empiezan por 3, sin el 57; `direccion`, hasta 160. Un texto vacío se guarda como `null`. Solo el `ADMIN` (D50(5)). |
+
+Sobre `/api/public/negocio`, `POST`, `PUT` y `DELETE` piden sesión y responden `401` sin token.
 
 ## Rutas técnicas
 

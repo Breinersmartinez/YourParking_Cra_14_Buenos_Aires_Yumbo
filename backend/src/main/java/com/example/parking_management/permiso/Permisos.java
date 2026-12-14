@@ -20,7 +20,7 @@ import static com.example.parking_management.permiso.Accion.VER;
 public class Permisos {
 
     // D48(1): el OPERATOR registra motos y consulta tarifas y planes; no desactiva ni anula nada, y en usuarios
-    // solo maneja su propio perfil, que no pasa por aquí.
+    // solo maneja su propio perfil, que no pasa por aquí. En configuración no tiene nada (D50(5)).
     private static final Map<Modulo, Set<Accion>> OPERATOR = Map.of(
             Modulo.MOTOS, EnumSet.of(VER, CREAR, ACTUALIZAR),
             Modulo.TARIFAS, EnumSet.of(VER),

@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import {
   MenuIconComponent, VehiclesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
+  ConfiguracionIconComponent,
 } from '../shared/icons/icons';
 
 import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
@@ -13,7 +14,7 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
   standalone: true,
   imports: [RouterOutlet, RouterLink, NgTemplateOutlet,
     MenuIconComponent, VehiclesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
-    ThemeToggleComponent],
+    ConfiguracionIconComponent, ThemeToggleComponent],
   template: `
     <div class="min-h-screen bg-ink-950">
       <!-- Sidebar desktop -->
@@ -70,6 +71,10 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
             <li><a routerLink="/admin/vehiculos" [class]="navClass('/admin/vehiculos')" (click)="open = false"><span class="shrink-0"><app-icon-vehicles></app-icon-vehicles></span>Vehículos</a></li>
             <li><a routerLink="/admin/clientes" [class]="navClass('/admin/clientes')" (click)="open = false"><span class="shrink-0"><app-icon-users></app-icon-users></span>Usuarios</a></li>
             <li><a routerLink="/admin/tarifas" [class]="navClass('/admin/tarifas')" (click)="open = false"><span class="shrink-0"><app-icon-rates></app-icon-rates></span>Tarifas</a></li>
+            <!-- D50(5): solo el ADMIN cambia la configuración; ocultarlo evita un 403 seguro, la protección está en la API. -->
+            @if (auth.isAdmin()) {
+              <li><a routerLink="/admin/configuracion" [class]="navClass('/admin/configuracion')" (click)="open = false"><span class="shrink-0"><app-icon-configuracion></app-icon-configuracion></span>Configuración</a></li>
+            }
           </ul>
         </div>
       </nav>

@@ -1862,3 +1862,105 @@ Spec en `specs/01-acceso-seguridad.md`, sobre `fb4ad3d`, en la rama `feat/BSM_17
 - `DEPLOYMENT.md` y el cuerpo del PR: la consola se revisa también por «Refused to connect»; si la vista previa está protegida en Vercel, las cabeceras se miran en la pestaña Red; el preflight esperado no lleva `Access-Control-Allow-Credentials`; cambiar `VITE_API_URL` obliga a cambiar `connect-src`.
 - Decidido por la IA sin preguntar: la prueba vieja de 5 rutas se reemplaza, no se suma; en D49 el motivo cita `git grep` sobre `develop` y no supone de dónde salió la cifra de 13.
 - CA9 (capturas): el veredicto no pudo verlas. Siguen en el espacio temporal de la sesión, fuera del repositorio.
+
+**Cierre de I1 (2026-12-11).** El PR #129 se fusionó en `develop` y la release #130 en `main`; el CD desplegó el backend en Heroku tras el CI en verde y Vercel publicó el frontend. Antes de la release, el dueño puso `CORS_ORIGENES` (dominio de producción de Vercel) y `SPRING_PROFILES_ACTIVE=prod` en Heroku, y confirmó que en Neon solo hay usuarios `ADMIN`.
+- CA10, sí, comprobado por el dueño en producción: la API envía HSTS y `nosniff`; `/swagger-ui.html` y `/v3/api-docs` dan 404, `/actuator/prometheus` 401 y `/actuator/health` solo `{"status":"UP"}` (CS-08); el preflight desde el dominio de producción da 200 sin `Access-Control-Allow-Credentials`, y desde otro origen, 403 (CS-04; el «otro origen» hace las veces de la vista previa, que D48(3) deja fuera del CORS). Vercel envía la CSP, `Referrer-Policy` y `nosniff`, y la consola de producción no muestra «Refused to». Con esto, los 11 criterios de la spec se cumplen.
+- Bloqueo: el CI de `main` de la release no corrió porque se agotó la cuota de minutos de GitHub Actions del repositorio privado. Solución del dueño: hizo público el repositorio, donde los minutos de los ejecutores alojados no cuentan, y los reruns pasaron. Consecuencia: desde ahora nada de lo que se versiona (código, documentos, commits, PR) puede llevar claves, datos reales ni direcciones del negocio; ya era la regla (AGENTS.md, D29), ahora sin margen.
+
+## I2
+
+### BSM-18 · Configuración del negocio (I2, primera parte)
+
+Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO`. La segunda parte de I2 (diseño, landing e inicio de sesión) es BSM-19, con su spec `specs/02-base-visual-landing.md` en su propia rama. Antes de escribirlas, la sesión entregó la tabla «hay hoy / falta» de RF-35 a RF-37, RNF-01, RNF-21, RNF-22, RNF-28, el Anexo C y CS-11, leyendo el código de `develop` en `45a34f4`.
+
+**Hallazgos del inventario (2026-12-11)**
+- La landing es el aviso de una frase de D44(4); `index.html` sigue diciendo «Muy pronto» en la descripción.
+- No hay tabla, endpoint ni pantalla de Configuración; `Modulo` no tiene un módulo de configuración y no hay rutas `/api/public/**`. El login escribe «YourParking» a mano.
+- Restos de plantilla para RNF-21: manchas difuminadas en el login, sombra `glow`, etiquetas pequeñas en mayúsculas, `btn-blue` y `badge-blue` fuera del sistema, `success` y `danger` sin tema, y `--white` que en tema claro es oscuro.
+- Animación: solo el hundido de los botones, con `transition-all` y escala de 0,98; el desplazamiento suave no respeta `prefers-reduced-motion`. Ninguna de A1 a A5 existe; el error del login no tiene `aria-live`.
+- `btn-sm` y el cambio de tema miden unos 30 px de alto, por debajo de los 44 de RNF-01.
+- El logo es un PNG con un carro (el negocio es de motos) y el texto «BY BM TECHNOLOGICAL SOLUT ONS», al que le falta una letra.
+- El Anexo C no deja lugar para la animación del logo: los 8 momentos están asignados.
+- El plan conecta las tarifas en I3, pero A1 y A2 hablaban de las tarjetas de tarifas.
+
+**Decisiones del dueño (2026-12-11)**, en el análisis v0.36 como D50: (1) sin cifras en I2 y A1 y A2 sobre los datos del negocio; (2) WhatsApp y Nequi en un solo campo; (3) sin horarios; (4) la migración crea la fila con el nombre público; (5) el `OPERATOR` sin permisos en configuración; (6) logo SVG nuevo, aprobado en el boceto; (7) el logo dentro de A1 y A3; (8) «Abrir en el mapa» sin mapa incrustado; (9) las pantallas privadas solo heredan el sistema; (10) partir la spec si pasa de una página. Descartó adelantar `/api/public/tarifas` sobre la tabla `TARIFA`, un campo de Nequi aparte, dar `VER` al `OPERATOR`, animar el PNG y rediseñar Usuarios, Tarifas y Vehículos.
+- La (10) se aplicó: la spec única midió 1.188 palabras. La rama, que aún no estaba en el remoto, pasó de `feat/BSM_18_BASE_VISUAL_Y_LANDING` a `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO`.
+
+**Ajustes del dueño al aprobar las specs (2026-12-11).** Spec de BSM-18 v0.2 (897 palabras) y de BSM-19 v0.1 (898).
+- La base garantiza la fila única: `ID` fijo en 1 con `CHECK (ID = 1)`, y el `PUT` actualiza esa fila sin insertar.
+- La spec de BSM-19 suma CA12: el dueño revisó el texto final de la landing y del login (RF-36).
+- El borrador de BSM-19 no se queda en el espacio temporal de la sesión: ya se perdió uno así. Se commitea en una rama local `feat/BSM_19_BASE_VISUAL_Y_LANDING`, creada desde la de BSM-18, y se rebasa sobre `develop` cuando BSM-18 se fusione.
+
+**Decidido por la IA sin preguntar**
+- El WhatsApp se guarda como los 10 dígitos de un celular colombiano, que empiezan por 3, sin el 57. El nombre tiene 80 caracteres o menos y la dirección 160 o menos.
+- La ruta pública solo admite `GET`. La edición va en `PUT /api/negocio`, fuera de `/api/public/`. No lleva caché ni bloqueo (RNF-26).
+- El error de guardar sale dentro del formulario, por la lección del modal de Usuarios en BSM-17. El aviso de guardado no se anima: no es un momento del Anexo C.
+- En BSM-19, las variables del sistema de diseño conservan sus nombres y solo cambian sus valores (AGENTS.md: sin renombrar en masa). La búsqueda de `href="#"` exceptúa el salto al contenido de `app.component.ts`. El script del tema de `index.html` no se toca, para que su hash de la CSP siga valiendo.
+- Las dos specs llevan el prefijo `02-`, porque son del mismo incremento.
+
+**Boceto (tramo B, 2026-12-11).** HTML estático con datos ficticios, que el dueño guarda fuera del repositorio, capturado con Chrome sin ventana y emulación de dispositivo (360 × 780 móvil y 1366 × 800), en los dos temas. Ninguna pantalla desborda.
+- Skills: de `design-taste-frontend` se toman el texto claro, un solo sistema, bordes parejos, un h1 que dice qué es y dónde, y 44 px en lo que se toca. No se usa su kit ni sus scripts: pide fotos de stock (RF-36 pide que todo sea verdadero), tarjetas que suben al pasar el cursor (RNF-21 las retira), una sección por pantalla y un gancho de Node al terminar. De `animate` se toman la curva `cubic-bezier(0.23, 1, 0.32, 1)`, las duraciones y que nunca se anime `transition: all`. Donde la skill dice «con movimiento reducido, más suave y no cero», manda el Anexo C: todo se apaga.
+- Hallazgo: el botón principal de hoy (blanco sobre `primary-600`, `#ea580c`) tiene un contraste de 3,56:1 y no cumple AA. El boceto usa `#c2410c` (5,18:1). Los demás pares del boceto miden 4,96:1 o más en los dos temas.
+- Hallazgo del primer boceto: la cabecera de la landing repetía WhatsApp y el mapa, y tenía un dato inventado («efectivo al dejar o recoger la moto»). Se quitó. Cada acción aparece una vez: WhatsApp en el título y el mapa en «Dónde queda».
+- Decidido por la IA sin preguntar, a revisar en el boceto: el h1 dice «Parqueadero de motos en Yumbo» (la ciudad ya está en el nombre del repositorio, D41) y el nombre configurado va debajo. A 360 px la cabecera muestra solo la marca, sin la palabra YourParking, para que «Ingreso del personal» quepa en una línea. En escritorio, la dirección ocupa el lado derecho del título, sin foto. En Configuración, la dirección es un campo de dos líneas.
+
+**Boceto aprobado (2026-12-11)**, con tres cambios del dueño:
+- La frase de la landing dice «Parqueadero de motos cubierto y vigilado. Por mes, por días o por una visita.», y no «patio de una casa de familia».
+- «Ingreso del personal» va solo en la cabecera; el pie lleva solo el nombre.
+- En pruebas, datos de ejemplo y documentos, la dirección ficticia no se parece a la real: ni la calle ni el barrio del nombre del repositorio. El plan usa `Diagonal 23 # 7-45, Los Almendros` y el WhatsApp `3105550142`.
+- El resto del texto queda aprobado; CA12 de BSM-19 lo vuelve a revisar al final. El dueño cambia el nombre público en Configuración después del despliegue.
+
+**Plan (2026-12-11).** `specs/02-configuracion-negocio-plan.md`, cinco pasos. Piden aprobación el 2 (contenido de `V2__negocio.sql`) y el 3 (la regla pública de `SecurityConfig` y el módulo en `Modulo` y `Permisos`). Ninguno trae dependencias nuevas.
+- Decidido por la IA sin preguntar: la regla pública nombra el método `GET` y no todo `/api/public/**`. Un `400` va bajo su campo y un `403` muestra un aviso en la pantalla, sin guard nuevo en el frontend (RNF-26: la protección real es la API). Los nombres ficticios: `3105550142` (con el 555 de los números de prueba) y una dirección inventada con calle y barrio que no son los reales. El paso 2 comprueba en PostgreSQL, y no solo en H2, que `app` puede leer y actualizar la fila.
+
+**Paso 1 (2026-12-11, sobre `98cebda`).** Línea base igual a la del cierre de BSM-17: 46 pruebas, 0 `[WARNING]`, jar de 65.357.896 bytes; `lint` con 10 avisos; `build` de 396,42 kB.
+- H2 en modo PostgreSQL respeta `CHECK (ID = 1)`: rechaza otra fila, el cambio del `ID` y un nombre más largo que su `varchar`. La prueba de la fila única del paso 2 no pasará por la razón equivocada; aun así, el paso 2 la repite en PostgreSQL.
+- Una ruta pública con un token inválido responde 200 (medido en `/actuator/health`): el filtro JWT descarta el token y sigue sin sesión, como dice la spec de I1 (4.1).
+- La prueba de 401 de todas las rutas excluye por patrón y no por método; el paso 3 agrega solo `/api/public/negocio`.
+- Hallazgo: `DICCIONARIO_DATOS.md` sigue describiendo las tablas que salieron en la poda (`PISO`, `ZONA`, `ESPACIO`, `TICKET`, `RESERVA`, `PAGO`, `INCIDENTE`), dice PostgreSQL 17 y lleva un emoji en el título. CA11 pide ponerlo al día con `NEGOCIO`; quitar las tablas viejas se pregunta en el paso 5.
+- Decidido por la IA sin preguntar: la sonda corrió en `src/test` con `-Dtest` y se borró al terminar (como en el paso 1 de BSM-17), y la medición de la ruta pública usó `/actuator/health`, porque todavía no hay un `GET` público en `/api/`.
+
+**Paso 2 (2026-12-12, sobre `333b13e`).** Tabla `NEGOCIO` y su entidad. 48 pruebas en verde, 0 `[WARNING]`, jar de 65.360.653 bytes; `lint` y `build` sin cambios.
+- Decisión del dueño al aprobar `V2`: la tabla lleva las cuatro columnas de auditoría de `V1`, con los mismos tipos, y la entidad extiende `Auditable`. Guardan quién hizo el último cambio y cuándo, no un historial. La fila inicial las deja vacías. Spec v0.3.
+- Decisión del dueño para el paso 5: `DICCIONARIO_DATOS.md` queda con las tablas de `V1` y `V2`, sin las siete viejas, sin el emoji y con PostgreSQL 18.
+- Hallazgo: `JdbcTemplate` no usa `hibernate.default_schema`; una consulta SQL directa en las pruebas lleva `parqueadero.` delante. La primera versión de la prueba de la fila única fallaba por un error de sintaxis, no por el `CHECK`; esperar la excepción exacta lo destapó.
+- Comprobado en PostgreSQL 18 y no solo en H2: `app` lee y actualiza la fila por los privilegios por omisión (D43(1)), no puede borrarla (RN-10), y el `CHECK` rechaza otra fila.
+- Decidido por la IA sin preguntar:
+  - La entidad no usa `@Builder` ni `@AllArgsConstructor`, que nadie usaría. El `ID` es asignado (`Negocio.ID_UNICO`) y sin `@GeneratedValue`, porque la fila la crea `V2`.
+  - El formato del WhatsApp no va en un `CHECK`: una expresión regular no se escribe igual en H2 y en PostgreSQL. La valida el DTO del paso 3.
+  - Para recortar la spec v0.3 a 900 palabras, 4.3 dice «Usa `shared/ui`; BSM-19 la cambia por herencia (D50(9)).», sin cambiar lo que pide.
+
+**Paso 3 (2026-12-12, sobre `398ba49`).** Lectura pública y edición del `ADMIN`. 56 pruebas en verde, 0 `[WARNING]`, jar de 65.367.595 bytes; `lint` y `build` sin cambios.
+- Aprobado por el dueño: la regla `permitAll` de `SecurityConfig` solo para `GET /api/public/**`, y `Modulo.CONFIGURACION` sin celdas para el `OPERATOR`. Condición: en `sinTokenCadaRutaDeLaApiResponde401` la excepción nueva es exacta, por ruta y método (`GET /api/public/negocio`), nunca por prefijo, para que cualquier ruta pública nueva haga fallar la prueba y haya que justificarla.
+- Prueba de la prueba: quitar la excepción hace fallar la prueba de 401 (`GET /api/public/negocio -> 200`), y abrir la regla a todos los métodos hace que un `POST` sin token dé 405 y no 401. Por eso la regla nombra el método.
+- `PermisosTest` falla con un `NullPointerException` si `Modulo` suma un valor sin su celda en `OPERATOR_ESPERADO`: obliga a decidir cada módulo nuevo. Se agregó `CONFIGURACION` sin acciones.
+- Decidido por la IA sin preguntar:
+  - El WhatsApp acepta vacío (`(3[0-9]{9})?`) y el servicio guarda `null`, para que el `ADMIN` pueda borrar el número desde el formulario; lo mismo la dirección. El nombre y los demás datos pierden los espacios de los extremos.
+  - El mensaje del 400 del WhatsApp es «escriba los 10 dígitos del celular, sin el 57 ni espacios», en minúscula como los mensajes de Bean Validation en español.
+  - Si falta la fila, el servicio lanza `IllegalStateException` («Falta la fila de NEGOCIO que crea V2»), que da 500: no es un error del usuario sino del despliegue. No se agrega una excepción propia (RNF-26).
+  - `NegocioResponse` tiene solo los tres campos y la usan el `GET` y el `PUT`; la auditoría no sale por la API.
+  - Las pruebas devuelven la fila a como la deja `V2` (auditoría incluida) después de cada caso, porque la base H2 se comparte entre clases de prueba.
+
+**Paso 4 (2026-12-12, sobre `5e1b0b1`).** Pantalla de Configuración. 57 pruebas en verde, 0 `[WARNING]`; `lint` con 9 avisos (antes 10); `build` de 402,55 kB (antes 396,42), sin aviso de presupuesto.
+- Pedido del dueño: una prueba MockMvc del CORS del `GET` público (`laLecturaPublicaSigueElCors`). Con un origen fuera de la lista, la respuesta es 403 sin `Access-Control-Allow-Origin`; con `-Dcors.origenes` cambiado, la prueba falla.
+- Pedido del dueño para la spec de BSM-19, en su rama: agregar a los casos borde que en la vista previa de Vercel el CORS rechaza el `GET` público (D48(3)) y la landing muestra el aviso sin datos; la landing completa se comprueba en local y en producción.
+- Hallazgo: la app usa rutas con `#` (`withHashLocation` en `app.config.ts`). El primer recorrido abrió `/login` y vio la landing, en blanco al ir a `/admin`: hay que abrir `/#/login`.
+- Hallazgo: `ng serve` lanzado con `npx` deja un proceso hijo que sigue escuchando en el 4200 cuando se detiene el `npx`. Se detiene por el PID que da `lsof -t -iTCP:4200`.
+- Decidido por la IA sin preguntar:
+  - La descripción de la pantalla dice «Datos de contacto para la página pública.», y el aviso solo «Datos guardados.»: hasta BSM-19 la landing todavía no los muestra, y el boceto decía «Ya se ven en la página pública».
+  - Los motivos del 400 se muestran con la primera letra en mayúscula; la API los da en minúscula, como Bean Validation.
+  - El `OPERATOR` que abre la ruta ve el formulario (la lectura es pública) y el 403 al guardar; no se agrega un guard (RNF-26).
+  - El ícono de Configuración es de deslizadores, del mismo trazo que los demás. Al tocar `icons.ts` salen `baseAttrs` y `FeatureIconComponent`, que nadie usaba (RNF-28).
+  - Los botones y campos de la pantalla siguen con los tamaños actuales de `shared/ui` (unos 38 px); los 44 px de RNF-01 llegan con el sistema de diseño de BSM-19, que la pantalla hereda (D50(9)).
+
+**Paso 5 (2026-12-12, sobre `bf2760e`).** Criterios y documentos. Sin cambios de código: `API.md`, `DICCIONARIO_DATOS.md` y `EXPLICACION_SISTEMA.md`. CA1 a CA11 cumplen; 57 pruebas en verde, 0 `[WARNING]`, el jar no cambia; `lint` con 9 avisos y `build` de 402,55 kB, como en el paso 4.
+- `DICCIONARIO_DATOS.md` reescrito con lo que crean `V1` y `V2`: `USUARIO`, `VEHICULO`, `TARIFA`, `ABONO` y `NEGOCIO`, PostgreSQL 18 y el esquema `parqueadero`, sin las siete tablas del sistema genérico ni el emoji (pedido del dueño). Apunta a `core/enums.ts`, porque `frontend/src/services/index.js` ya no existe.
+- `API.md`: la sección «Negocio» con las dos rutas y su permiso, y la frase de la cabecera, que decía que solo el login va sin token.
+- `EXPLICACION_SISTEMA.md` v0.5: cuenta dónde viven los datos del negocio y que la Configuración funciona desde I2. Ya tenía 918 palabras antes del cambio; queda en 900 con la línea de versión, después de recortar §1, la viñeta de §5 que repetía el dibujo y los paréntesis de §6 que explica `DEPLOYMENT.md`.
+- RNF-28 (D47) sobre `backend/` y `frontend/`: nada en los 20 archivos del diff. Fuera del diff quedan comentarios que repiten el código en `AuthResponse`, `UserResponse`, `User` y `UserService`: se limpian cuando se toque cada archivo. El `✕` de `modal.component.ts` es de BSM-19 (CA5).
+- CA9: en lo agregado, el único celular es `3105550142`, con sus variantes mal formadas de las pruebas de 400 (`1105550142`, `3105550`, `573105550142`). La calle y el barrio del nombre del repositorio aparecen solo en ese nombre, que trae `V2` (D41), y en frases que los describen sin escribirlos.
+- Pedido del dueño para la spec de BSM-19, en su rama: con `withHashLocation`, el salto `<a href="#main-content">` de `app.component.ts` ya está roto. El router toma `#main-content` como la ruta `/main-content`, y `'**'` (línea 27 de `app.routes.ts`) lleva a la raíz. Los enlaces internos de RNF-22 tampoco funcionarían. En BSM-19 hay que elegir entre quitar `withHashLocation` (`vercel.json` ya reescribe `/(.*)` a `/index.html`; falta comprobarlo sirviendo `dist/`) o hacer el salto y los enlaces internos con foco y scroll desde el código. Con esa elección se revisa la excepción de `href="#"` de su CA5. Comprobado en el código; no se probó en el navegador.
+- Decidido por la IA sin preguntar:
+  - El diccionario no repite la tabla de enum: cada valor queda en su columna. Dice que `TIPO_VEHICULO` es texto sin `CHECK` en `VEHICULO` y `TARIFA`, como está en `V1`, y que `ROL` admite cinco valores aunque el código escriba dos (D48(4)).
+  - `EXPLICACION_SISTEMA.md` dice que la página pública lee los datos sin entrar: es lo que hace el `GET` público, aunque la landing los muestre desde BSM-19.
+  - Las 900 palabras de `EXPLICACION_SISTEMA.md` se cuentan con `wc -w` sobre el archivo entero, línea de versión incluida.
