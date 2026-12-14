@@ -1,0 +1,32 @@
+package com.example.parking_management.model.negocio;
+
+import com.example.parking_management.audit.Auditable;
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+// La única fila de la Configuración del negocio (RF-37). La base solo admite ID = 1 (V2), así que se edita y nunca se crea.
+@Entity
+@Getter
+@Setter
+@NoArgsConstructor
+@Table(name = "NEGOCIO")
+public class Negocio extends Auditable {
+
+    public static final int ID_UNICO = 1;
+
+    @Id
+    @Column(name = "ID")
+    private Integer id;
+
+    @Column(name = "NOMBRE", nullable = false, length = 80)
+    private String nombre;
+
+    // El mismo número sirve para WhatsApp y Nequi (D50(2)).
+    @Column(name = "WHATSAPP", length = 10)
+    private String whatsapp;
+
+    @Column(name = "DIRECCION", length = 160)
+    private String direccion;
+}

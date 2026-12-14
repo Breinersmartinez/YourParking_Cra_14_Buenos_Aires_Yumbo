@@ -1,265 +1,117 @@
-# 🗄️ Diccionario de Datos — YourParking
+# Diccionario de datos
 
-Diccionario de datos de la base de datos del sistema de gestión de parqueaderos **YourParking**.
+Las tablas que existen hoy en la base, tal como las crean las migraciones de Flyway (`backend/src/main/resources/db/migration/`).
 
-- Motor: **PostgreSQL 17**
-- Replica el modelo definido por las entidades JPA del backend (`com.example.parking_management.model`).
-- Esquema de referencia: [`docs/legado/parking_management.sql`](./legado/parking_management.sql), del sistema anterior; las tablas actuales salen de las migraciones de Flyway.
-- Convención de nombres: `PhysicalNamingStrategyStandardImpl` → los nombres de tablas y columnas se usan **tal cual** se declaran en `@Table` / `@Column` (en mayúsculas).
-- Modelo conceptual y decisiones de diseño: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md).
+- Motor: PostgreSQL 18, esquema `parqueadero`. El rol `migrador` es su dueño y crea las tablas; el rol `app` lee, inserta y actualiza, pero no borra (RN-10, D43).
+- Las tablas y columnas se llaman como en `@Table` y `@Column`, en mayúsculas (`PhysicalNamingStrategyStandardImpl`).
+- Los enum se guardan como texto (`@Enumerated(EnumType.STRING)`) y un `CHECK` repite sus valores. Espejo en el frontend: `frontend/src/app/core/enums.ts`.
+- `V1` deja las tablas del sistema genérico que quedaron tras la poda de I0. I3 reemplaza `VEHICULO` y `TARIFA`, e I4 reemplaza `ABONO`, cada uno con su migración (D44(1)).
+- Modelo del negocio y decisiones: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md). El esquema del sistema anterior queda en [`legado/parking_management.sql`](./legado/parking_management.sql) solo como referencia.
 
----
+## Resumen
 
-## Resumen de tablas
+| Tabla | Migración | Entidad | Qué guarda |
+| ----- | --------- | ------- | ---------- |
+| `USUARIO` | `V1` | `User` | Las personas que entran a la app. |
+| `VEHICULO` | `V1` | `Vehicle` | Vehículos y su dueño. |
+| `TARIFA` | `V1` | `Rate` | Tarifas por tipo de vehículo. |
+| `ABONO` | `V1` | `Subscription` | Abonos de un usuario. |
+| `NEGOCIO` | `V2` | `Negocio` | Nombre y contacto del negocio, en una sola fila (RF-37). |
 
-| Tabla | Entidad | Descripción |
-| ----- | ------- | ----------- |
-| `USUARIO` | `User` | Usuarios del sistema (clientes y personal). |
-| `PISO` | `Level` | Niveles/pisos del parqueadero. |
-| `ZONA` | `Zone` | Zonas o sectores dentro de un piso. |
-| `ESPACIO` | `Space` | Espacios de parqueo. |
-| `VEHICULO` | `Vehicle` | Vehículos registrados. |
-| `TICKET` | `Ticket` | Registro de entrada/salida de vehículos. |
-| `RESERVA` | `Reservation` | Reservas de espacios. |
-| `TARIFA` | `Rate` | Tarifas de parqueo por tipo de vehículo. |
-| `PAGO` | `Payment` | Pagos asociados a tickets. |
-| `ABONO` | `Subscription` | Abonos / mensualidades de usuarios. |
-| `INCIDENTE` | `Incident` | Incidentes reportados. |
+## Columnas de auditoría
 
----
+Todas las tablas heredan de `Auditable` y llevan estas cuatro columnas. Guardan quién creó la fila, quién hizo el último cambio y cuándo; no son un historial.
 
-## Campos comunes de auditoría
+| Columna | Tipo | Qué guarda |
+| ------- | ---- | ---------- |
+| `CREADO_POR` | varchar(255) | Correo de quien creó la fila. |
+| `FECHA_CREACION` | timestamp(6) | Cuándo se creó. |
+| `ULTIMA_MODIFICACION_POR` | varchar(255) | Correo de quien hizo el último cambio. |
+| `ULTIMA_MODIFICACION_DATE` | timestamp(6) | Cuándo se hizo. |
 
-Todas las tablas heredan de la clase `Auditable` y por tanto incluyen estas columnas:
+Las tablas siguientes no las repiten.
 
-| Columna | Tipo | Descripción |
-| ------- | ---- | ----------- |
-| `CREADO_POR` | VARCHAR(255) | Usuario que creó el registro. |
-| `FECHA_CREACION` | TIMESTAMP | Fecha/hora de creación. |
-| `ULTIMA_MODIFICACION_POR` | VARCHAR(255) | Último usuario que modificó. |
-| `ULTIMA_MODIFICACION_DATE` | TIMESTAMP | Fecha/hora de la última modificación. |
+## `USUARIO`
 
-> En las tablas siguientes se omiten estos campos por brevedad, pero **están presentes en todas**.
+PK: `IDENTIFICACION`. El correo es el nombre de usuario del login.
 
----
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `IDENTIFICACION` | integer | No | **PK**. Número del documento. |
+| `TIPO_IDENTIFICACION` | varchar(255) | No | `TI`, `CC`, `NUIP`, `CE` o `P`. |
+| `NOMBRE` | varchar(255) | No | Nombre. |
+| `APELLIDO` | varchar(255) | No | Apellido. |
+| `CONTRASEÑA` | varchar(255) | No | Clave cifrada con BCrypt. |
+| `CORREO` | varchar(255) | No | Correo, único. |
+| `NUMERO_TELEFONO` | varchar(255) | Sí | Teléfono. |
+| `DIRECCION` | varchar(255) | Sí | Dirección. |
+| `FECHA_REGISTRO` | timestamp(6) | Sí | Cuándo se registró. |
+| `ROL` | varchar(255) | No | `ADMIN` u `OPERATOR`. El `CHECK` de `V1` todavía admite cinco valores; solo el código escribe el rol (D48(4)). |
+| `ACTIVO` | boolean | Sí | Si puede entrar. |
 
-## 1. `USUARIO`
+## `VEHICULO`
 
-Usuarios del sistema. PK: `IDENTIFICACION`. `.getUsername()` usa el email.
+PK: `PLACA_VEHICULO`.
 
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `IDENTIFICACION` | INT | No | **PK**. Número de documento de identidad (cédula). |
-| `TIPO_IDENTIFICACION` | VARCHAR(20) | No | Tipo de documento. Enum: `TI`, `CC`, `NUIP`, `CE`, `P`. |
-| `NOMBRE` | VARCHAR(255) | No | Nombre del usuario. |
-| `APELLIDO` | VARCHAR(255) | No | Apellido del usuario. |
-| `CONTRASEÑA` | VARCHAR(255) | No | Contraseña **cifrada con BCrypt**. |
-| `CORREO` | VARCHAR(255) | No | Correo electrónico (único). Se usa como username. |
-| `NUMERO_TELEFONO` | VARCHAR(255) | Sí | Número telefónico. |
-| `DIRECCION` | VARCHAR(255) | Sí | Dirección residencial. |
-| `FECHA_REGISTRO` | TIMESTAMP | Sí | Fecha de registro. |
-| `ROL` | VARCHAR(20) | No | Rol. Enum: `ADMIN`, `OPERATOR`, `VIGILANTE`, `SUPERVISOR`, `USER`. |
-| `ACTIVO` | BOOLEAN | Sí | Indica si la cuenta está activa (por defecto `true`). |
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `PLACA_VEHICULO` | varchar(255) | No | **PK**. Placa. |
+| `TIPO_VEHICULO` | varchar(255) | Sí | Tipo, como texto y sin `CHECK`. |
+| `MARCA_VEHICULO` | varchar(255) | Sí | Marca. |
+| `COLOR_VEHICULO` | varchar(255) | Sí | Color. |
+| `TARJETA_PROPIEDAD` | varchar(255) | Sí | Tarjeta de propiedad. |
+| `HORA_ENTRADA` | timestamp(6) | Sí | Entrada. |
+| `HORA_SALIDA` | timestamp(6) | Sí | Salida. |
+| `ID_USUARIO` | integer | Sí | **FK** a `USUARIO.IDENTIFICACION`. Dueño. |
 
----
+## `TARIFA`
 
-## 2. `PISO`
+PK: `ID_TARIFA`, generada por la base.
 
-Niveles / pisos del parqueadero.
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_TARIFA` | bigint | No | **PK**. |
+| `TIPO_VEHICULO` | varchar(255) | No | Tipo, como texto y sin `CHECK`. |
+| `PRECIO_HORA` | numeric(12,2) | Sí | Precio por hora. |
+| `PRECIO_FRACCION` | numeric(12,2) | Sí | Precio por fracción. |
+| `PRECIO_DIA` | numeric(12,2) | Sí | Precio por día. |
+| `PRECIO_MES` | numeric(12,2) | Sí | Precio por mes. |
+| `PRECIO_ANIO` | numeric(12,2) | Sí | Precio por año. |
+| `FECHA_VIGENCIA_INICIO` | date | Sí | Desde cuándo vale. |
+| `FECHA_VIGENCIA_FIN` | date | Sí | Hasta cuándo vale. |
 
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_PISO` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `NUMERO_PISO` | INT | No | Número del piso (único). |
-| `CAPACIDAD_TOTAL` | INT | Sí | Capacidad total de espacios del piso. |
-| `ESPACIOS_DISponibles` | INT | Sí | Espacios disponibles actualmente. |
+## `ABONO`
 
-> Se relaciona con `ESPACIO` (1:N) y con `ZONA` (1:N).
+PK: `ID_ABONO`, generada por la base.
 
----
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_ABONO` | bigint | No | **PK**. |
+| `ID_USUARIO` | integer | No | **FK** a `USUARIO.IDENTIFICACION`. |
+| `PLACA_VEHICULO` | varchar(255) | Sí | **FK** a `VEHICULO.PLACA_VEHICULO`. |
+| `TIPO_ABONO` | varchar(255) | No | `MENSUAL`, `TRIMESTRAL` o `ANUAL`. |
+| `FECHA_INICIO` | date | No | Inicio. |
+| `FECHA_FIN` | date | No | Fin. |
+| `MONTO` | numeric(12,2) | Sí | Valor. |
+| `ESTADO` | varchar(255) | No | `ACTIVO`, `VENCIDO` o `CANCELADO`. |
 
-## 3. `ZONA`
+## `NEGOCIO`
 
-Zonas o sectores dentro de un piso.
+Una sola fila: `CHECK (ID = 1)` impide otra, y la API solo la actualiza (D50(4)). La página pública la lee sin token y solo el `ADMIN` la cambia (CS-11). `V2` la crea con el nombre público del repositorio (D41); el WhatsApp y la dirección los escribe el `ADMIN` en la pantalla de Configuración (D29).
 
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_ZONA` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `NOMBRE_ZONA` | VARCHAR(255) | No | Nombre de la zona. |
-| `DESCRIPCION` | VARCHAR(255) | Sí | Descripción de la zona. |
-| `ID_PISO` | BIGINT | Sí | **FK** → `PISO.ID_PISO`. Piso al que pertenece. |
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID` | integer | No | **PK**. Siempre `1`. |
+| `NOMBRE` | varchar(80) | No | Nombre que ve el público. |
+| `WHATSAPP` | varchar(10) | Sí | Celular de WhatsApp y Nequi: 10 dígitos que empiezan por 3, sin el 57. La API lo valida. |
+| `DIRECCION` | varchar(160) | Sí | Dirección, como la escribe el `ADMIN`. |
 
----
-
-## 4. `ESPACIO`
-
-Espacios de parqueo.
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_ESPACIO` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `NUMERO_ESPACIO` | INT | No | Número del espacio. |
-| `ESTADO` | VARCHAR(20) | No | Enum: `DISPONIBLE`, `OCUPADO`, `RESERVADO`, `MANTENIMIENTO`. |
-| `TIPO_ESPACIO` | VARCHAR(20) | No | Enum: `ESTANDAR`, `DISCAPACIDAD`, `FAMILIA`, `ELECTRICO`. |
-| `DIMENSIONES` | VARCHAR(255) | Sí | Dimensiones del espacio. |
-| `ID_PISO` | BIGINT | Sí | **FK** → `PISO.ID_PISO`. |
-| `ID_ZONA` | BIGINT | Sí | **FK** → `ZONA.ID_ZONA`. |
-
----
-
-## 5. `VEHICULO`
-
-Vehículos registrados. PK: `PLACA_VEHICULO` (String).
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `PLACA_VEHICULO` | VARCHAR(255) | No | **PK**. Placa del vehículo. |
-| `TIPO_VEHICULO` | VARCHAR(20) | Sí | Enum: `AUTO`, `MOTO`, `CAMIONETA`, `CAMION`, `BUS`, `BICICLETA`. |
-| `MARCA_VEHICULO` | VARCHAR(255) | Sí | Marca del vehículo. |
-| `COLOR_VEHICULO` | VARCHAR(255) | Sí | Color del vehículo. |
-| `TARJETA_PROPIEDAD` | VARCHAR(255) | Sí | Tarjeta de propiedad. |
-| `HORA_ENTRADA` | TIMESTAMP | Sí | Fecha/hora de entrada. |
-| `HORA_SALIDA` | TIMESTAMP | Sí | Fecha/hora de salida. |
-| `ID_USUARIO` | INT | Sí | **FK** → `USUARIO.IDENTIFICACION`. Dueño del vehículo. |
-
----
-
-## 6. `TICKET`
-
-Registro de entrada/salida de un vehículo en un espacio.
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_TICKET` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `PLACA_VEHICULO` | VARCHAR(255) | Sí | **FK** → `VEHICULO.PLACA_VEHICULO`. |
-| `ID_ESPACIO` | BIGINT | Sí | **FK** → `ESPACIO.ID_ESPACIO`. |
-| `FECHA_HORA_ENTRADA` | TIMESTAMP | No | Fecha/hora de ingreso. |
-| `FECHA_HORA_SALIDA` | TIMESTAMP | Sí | Fecha/hora de salida. |
-| `TIEMPO_TOTAL_MINUTOS` | BIGINT | Sí | Duración total en minutos (se calcula al cerrar). |
-| `VALOR_TOTAL` | NUMERIC(12,2) | Sí | Monto total a pagar. |
-| `ESTADO` | VARCHAR(20) | No | Enum: `ACTIVO`, `FINALIZADO`, `CANCELADO`. |
-
----
-
-## 7. `RESERVA`
-
-Reservas de espacios realizadas por usuarios.
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_RESERVA` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `ID_USUARIO` | INT | No | **FK** → `USUARIO.IDENTIFICACION`. |
-| `ID_ESPACIO` | BIGINT | No | **FK** → `ESPACIO.ID_ESPACIO`. |
-| `FECHA_HORA_INICIO` | TIMESTAMP | No | Inicio de la reserva. |
-| `FECHA_HORA_FIN` | TIMESTAMP | No | Fin de la reserva. |
-| `ESTADO` | VARCHAR(20) | No | Enum: `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `CUMPLIDA`. |
-| `MONTO_RESERVA` | NUMERIC(12,2) | Sí | Monto de la reserva. |
-
----
-
-## 8. `TARIFA`
-
-Tarifas configurables por tipo de vehículo.
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_TARIFA` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `TIPO_VEHICULO` | VARCHAR(20) | No | Tipo de vehículo (enum `VehicleType`). |
-| `PRECIO_HORA` | NUMERIC(12,2) | Sí | Precio por hora. |
-| `PRECIO_FRACCION` | NUMERIC(12,2) | Sí | Precio por fracción. |
-| `PRECIO_DIA` | NUMERIC(12,2) | Sí | Precio por día. |
-| `PRECIO_MES` | NUMERIC(12,2) | Sí | Precio por mes. |
-| `PRECIO_ANIO` | NUMERIC(12,2) | Sí | Precio por año. |
-| `FECHA_VIGENCIA_INICIO` | DATE | Sí | Inicio de vigencia de la tarifa. |
-| `FECHA_VIGENCIA_FIN` | DATE | Sí | Fin de vigencia de la tarifa. |
-
----
-
-## 9. `PAGO`
-
-Pagos asociados a tickets. Relación **1:1** con `TICKET` (`ID_TICKET` único).
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_PAGO` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `ID_TICKET` | BIGINT | Sí | **FK** → `TICKET.ID_TICKET` (único). |
-| `MONTO_TOTAL` | NUMERIC(12,2) | No | Monto del pago. |
-| `METODO_PAGO` | VARCHAR(20) | No | Enum: `EFECTIVO`, `TARJETA`, `APP`, `QR`. |
-| `FECHA_HORA_PAGO` | TIMESTAMP | Sí | Fecha/hora del pago. |
-| `ESTADO_PAGO` | VARCHAR(20) | No | Enum: `PENDIENTE`, `PAGADO`, `CANCELADO`. |
-| `REFERENCIA_TRANSACCION` | VARCHAR(255) | Sí | Referencia de la transacción (p. ej. Mercado Pago). |
-
----
-
-## 10. `ABONO`
-
-Abonos / mensualidades / suscripciones de usuarios.
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_ABONO` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `ID_USUARIO` | INT | No | **FK** → `USUARIO.IDENTIFICACION`. |
-| `PLACA_VEHICULO` | VARCHAR(255) | Sí | **FK** → `VEHICULO.PLACA_VEHICULO`. |
-| `TIPO_ABONO` | VARCHAR(20) | No | Enum: `MENSUAL`, `TRIMESTRAL`, `ANUAL`. |
-| `FECHA_INICIO` | DATE | No | Inicio del abono. |
-| `FECHA_FIN` | DATE | No | Fin del abono. |
-| `MONTO` | NUMERIC(12,2) | Sí | Monto del abono. |
-| `ESTADO` | VARCHAR(20) | No | Enum: `ACTIVO`, `VENCIDO`, `CANCELADO`. |
-
----
-
-## 11. `INCIDENTE`
-
-Incidentes reportados en el parqueadero.
-
-| Columna | Tipo | Nulo | Descripción |
-| ------- | ---- | ---- | ----------- |
-| `ID_INCIDENTE` | BIGSERIAL | No | **PK**. Identificador autogenerado. |
-| `ID_ESPACIO` | BIGINT | Sí | **FK** → `ESPACIO.ID_ESPACIO`. |
-| `PLACA_VEHICULO` | VARCHAR(255) | Sí | **FK** → `VEHICULO.PLACA_VEHICULO`. |
-| `FECHA_HORA` | TIMESTAMP | No | Fecha/hora del incidente. |
-| `TIPO_INCIDENTE` | VARCHAR(20) | No | Enum: `DANIO`, `ROBO`, `ACCIDENTE`, `OTRO`. |
-| `DESCRIPCION` | VARCHAR(1000) | Sí | Descripción del incidente. |
-| `ESTADO` | VARCHAR(20) | No | Enum: `REPORTADO`, `EN_PROCESO`, `RESUELTO`. |
-
----
-
-## Relaciones principales
+## Relaciones
 
 | Origen | Cardinalidad | Destino | Clave foránea |
 | ------ | ------------ | ------- | ------------- |
-| `USUARIO` | 1 → N | `VEHICULO` | `VEHICULO.ID_USUARIO` |
-| `PISO` | 1 → N | `ZONA` | `ZONA.ID_PISO` |
-| `PISO` | 1 → N | `ESPACIO` | `ESPACIO.ID_PISO` |
-| `ZONA` | 1 → N | `ESPACIO` | `ESPACIO.ID_ZONA` |
-| `VEHICULO` | 1 → N | `TICKET` | `TICKET.PLACA_VEHICULO` |
-| `ESPACIO` | 1 → N | `TICKET` | `TICKET.ID_ESPACIO` |
-| `USUARIO` | 1 → N | `RESERVA` | `RESERVA.ID_USUARIO` |
-| `ESPACIO` | 1 → N | `RESERVA` | `RESERVA.ID_ESPACIO` |
-| `TICKET` | 1 → 1 | `PAGO` | `PAGO.ID_TICKET` (único) |
-| `USUARIO` | 1 → N | `ABONO` | `ABONO.ID_USUARIO` |
-| `VEHICULO` | 1 → N | `ABONO` | `ABONO.PLACA_VEHICULO` |
-| `ESPACIO` | 1 → N | `INCIDENTE` | `INCIDENTE.ID_ESPACIO` |
-| `VEHICULO` | 1 → N | `INCIDENTE` | `INCIDENTE.PLACA_VEHICULO` |
+| `USUARIO` | 1 a N | `VEHICULO` | `VEHICULO.ID_USUARIO` |
+| `USUARIO` | 1 a N | `ABONO` | `ABONO.ID_USUARIO` |
+| `VEHICULO` | 1 a N | `ABONO` | `ABONO.PLACA_VEHICULO` |
 
----
-
-## Enums de referencia
-
-| Enum | Valores |
-| ---- | ------- |
-| `Role` | `ADMIN`, `OPERATOR`, `VIGILANTE`, `SUPERVISOR`, `USER` |
-| `IdentificationType` | `TI`, `CC`, `NUIP`, `CE`, `P` |
-| `SpaceState` | `DISPONIBLE`, `OCUPADO`, `RESERVADO`, `MANTENIMIENTO` |
-| `SpaceType` | `ESTANDAR`, `DISCAPACIDAD`, `FAMILIA`, `ELECTRICO` |
-| `VehicleType` | `AUTO`, `MOTO`, `CAMIONETA`, `CAMION`, `BUS`, `BICICLETA` |
-| `TicketState` | `ACTIVO`, `FINALIZADO`, `CANCELADO` |
-| `ReservationState` | `PENDIENTE`, `CONFIRMADA`, `CANCELADA`, `CUMPLIDA` |
-| `PaymentState` | `PENDIENTE`, `PAGADO`, `CANCELADO` |
-| `PaymentMethod` | `EFECTIVO`, `TARJETA`, `APP`, `QR` |
-| `SubscriptionState` | `ACTIVO`, `VENCIDO`, `CANCELADO` |
-| `SubscriptionType` | `MENSUAL`, `TRIMESTRAL`, `ANUAL` |
-| `IncidentState` | `REPORTADO`, `EN_PROCESO`, `RESUELTO` |
-| `IncidentType` | `DANIO`, `ROBO`, `ACCIDENTE`, `OTRO` |
-
-> Los enums se persisten como **cadena** (`@Enumerated(EnumType.STRING)`). Espejo en frontend: `frontend/src/services/index.js` → `ENUMS`.
+`TARIFA` y `NEGOCIO` no se relacionan con otras tablas.
