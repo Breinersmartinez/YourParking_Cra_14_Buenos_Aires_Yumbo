@@ -2080,3 +2080,10 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Además: CA7 pide nombre accesible en cada enlace y botón a 360 px; 4.2 dice «la marca» en la cabecera; 4.1 deja el motivo del salto a D52.
 - Recortes de redacción, sin quitar reglas: «El logo cuenta dentro de A1 y de A3», que ahora dicen las filas con D50(7); «sin «Muy pronto»», que ya excluye la descripción fija; «Aprobado en el boceto», que exige CA4; y «escala de» pasa a «escala». Medida desde la raíz, sin la línea de estado: 899 palabras.
 
+**Validación 2 (2026-12-13, sesión nueva, `valida-resultado`).** Veredicto: «sirve con reservas». CA2 a CA12 sí: CA5, CA6, CA7, CA8 (sin datos) y CA10 los reprodujo sobre `dist/`; CA9 y la parte de CA8 y CA10 que necesita datos descansan en el registro de los pasos 3 a 6. CA1 no en la v0.2 y sí en la v0.3 (`efa2fd7`), sin aflojar el criterio. RNF-28 de los dos archivos nuevos, sí.
+- Corregido: el plan citaba la spec v0.2 en el estado, en «Depende de» y en «Qué se entrega». Ahora cita la v0.3 y aclara que los pasos se ejecutaron con la v0.2 y que la v0.3 solo agrega citas, el nombre accesible de CA7 y «la marca» en 4.2. «Qué se entrega» también nombra los commits que se sumaron después del paso 7.
+- Anotado, sin cambio:
+  - La spec v0.3 mide 899 palabras y `EXPLICACION_SISTEMA.md`, 900: lo que I3 agregue a esta spec o a la explicación tiene que recortar otro tanto.
+  - El agujero del pin se pinta con `ink-950`, el fondo de la página; sobre la tarjeta del login (`ink-900`) se ve de otro tono. Es estético y ningún criterio lo mide.
+  - El h1 dice «Yumbo»: es la ciudad, no la dirección, y D41 la permite.
+

@@ -1,7 +1,7 @@
 # Plan de la base visual, la landing y el inicio de sesión (I2, BSM-19)
 
-**Estado:** v0.1 · 2026-12-13 · plan de [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2 · rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` · pasos 1 a 7 hechos
-**Depende de:** [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.38 (RF-36, RF-37, RNF-01, RNF-10, RNF-21, RNF-22, RNF-26 a RNF-28, Anexo C, D47, D48(3), D50 y D52), la Configuración del negocio de BSM-18 y el boceto aprobado el 2026-12-11.
+**Estado:** v0.2 · 2026-12-13 · plan de [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.3 (los pasos se ejecutaron con la v0.2; la v0.3 solo agrega citas, el nombre accesible de CA7 y «la marca» en 4.2) · rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` · pasos 1 a 7 hechos
+**Depende de:** [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.38 (RF-36, RF-37, RNF-01, RNF-10, RNF-21, RNF-22, RNF-26 a RNF-28, Anexo C, D47, D48(3), D50 y D52), la Configuración del negocio de BSM-18 y el boceto aprobado el 2026-12-11.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-19. Después, la sesión propone el commit y el dueño lo corre: `feat(frontend)` en los pasos 2 a 6 y `docs(docs)` en el 1 y el 7, sin firma y sin push.
 
@@ -68,6 +68,7 @@ Se mide en el paso 1. La última conocida es la de `develop` al fusionar #132 (`
   > CA1 a CA11 con evidencia (informe al dueño). RNF-28 (D47) en `backend/` y `frontend/`, sin lo generado: `AuthorityUtils` (clase de Spring), `importHelpers` (opción de TypeScript) y los banners de `mvnw` (script generado, fuera por D47); nada más. CA5 en `frontend/src`: `href="#`, 1 (`#main-content`); `\$[0-9]`, 1 (`'$0'` de `format.ts`, que corrige I3); lo demás, 0. Spec en 900 palabras sin la línea de estado (CA3).
   > CA12: el dueño aprobó el texto final de la landing y del login con dos cambios del login, en su propio commit: la respuesta sin token dice «No se pudo iniciar sesión.» y el estado 0, «No hay conexión con el servidor. Intente de nuevo.». Visto a 360 px y en escritorio, en los dos temas, sin desborde. `clean verify`: 57 pruebas, jar igual; `lint` con 0 errores y 9 avisos; `build` de 411,60 kB. Queda la validación en una sesión nueva antes de fusionar.
   > Validación (2026-12-13): «sirve con reservas». Corregidos en la rama: la entrada `cae` sin uso del logo, el nombre accesible del enlace de la cabecera a 360 px, las fechas y el commit citado en el paso 6. CA1 espera la decisión del dueño sobre qué es una «pieza».
+  > Validación 2 (2026-12-13): «sirve con reservas». CA2 a CA12 sí, varios reproducidos sobre `dist/`; CA1 no en la v0.2 y sí en la v0.3 (`efa2fd7`), con «pieza» como viñeta, fila o caso borde. Corregido: este plan cita la v0.3.
 
 ## El paso más riesgoso
 
@@ -88,7 +89,7 @@ El 2, porque toca todas las pantallas. `glow`, `btn-blue`, `badge-blue`, `succes
 
 ## Qué se entrega al final
 
-- La rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` con la spec v0.2, este plan y un commit por cada paso de 2 a 6, más uno de documentos en el 7, todos a nombre del dueño.
+- La rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` con la spec v0.3, este plan y un commit por cada paso de 2 a 6, más los del pie, los textos del login, las correcciones de la validación y los documentos, todos a nombre del dueño.
 - `styles.css` y `tailwind.config.js` con un solo sistema de diseño, la landing nueva, el login nuevo, el logo SVG, el ícono que reemplaza el `✕` y el salto al contenido de D52.
 - Capturas a 360 px y en escritorio, en los dos temas, fuera del repositorio.
 - `EXPLICACION_SISTEMA.md` y `FRONTEND.md` al día.
