@@ -59,7 +59,7 @@ import type { Negocio } from '../../core/models';
             @if (campos['direccion']) {
               <p id="direccion-ayuda" class="mt-1 text-xs text-danger-500">{{ campos['direccion'] }}</p>
             } @else {
-              <p id="direccion-ayuda" class="mt-1 text-xs text-neutral-400">Si la deja vacía, la página pública no muestra la dirección ni el mapa.</p>
+              <p id="direccion-ayuda" class="mt-1 text-xs text-neutral-400">Si la deja vacía, la página pública no muestra la dirección ni el enlace al mapa.</p>
             }
           </div>
 

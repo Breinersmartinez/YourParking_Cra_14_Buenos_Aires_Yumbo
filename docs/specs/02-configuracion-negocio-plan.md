@@ -1,6 +1,6 @@
 # Plan de la Configuración del negocio (I2, BSM-18)
 
-**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · pasos 1 a 4 hechos
+**Estado:** v0.1 · 2026-12-11 · plan de [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.4 · rama `feat/BSM_18_CONFIGURACION_DEL_NEGOCIO` · pasos 1 a 5 hechos
 **Depende de:** [`02-configuracion-negocio.md`](./02-configuracion-negocio.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.36 (RF-37, RN-20, RNF-13 a RNF-19, RNF-23, RNF-26, CS-11, D29, D41, D43(1), D48(1) y D50) y el boceto aprobado el 2026-12-11.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-18. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` en los pasos 2 y 3, `feat(frontend)` en el 4 y `docs(docs)` en el 5. Si un paso choca con algo que la spec no dice, se detiene y pregunta; un plan no afloja un criterio de la spec sin cambiar la spec (lección de BSM-17). La IA no se conecta a Neon, Heroku ni Vercel.

@@ -1909,6 +1909,7 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - «Ingreso del personal» va solo en la cabecera; el pie lleva solo el nombre.
 - En pruebas, datos de ejemplo y documentos, la dirección ficticia no se parece a la real: ni la calle ni el barrio del nombre del repositorio. El plan usa `Diagonal 23 # 7-45, Los Almendros` y el WhatsApp `3105550142`.
 - El resto del texto queda aprobado; CA12 de BSM-19 lo vuelve a revisar al final. El dueño cambia el nombre público en Configuración después del despliegue.
+- El boceto aprobado incluía las cuatro pantallas: Configuración, landing, login y logo (CA4; confirmado por el dueño el 2026-12-12, a raíz de la validación).
 
 **Plan (2026-12-11).** `specs/02-configuracion-negocio-plan.md`, cinco pasos. Piden aprobación el 2 (contenido de `V2__negocio.sql`) y el 3 (la regla pública de `SecurityConfig` y el módulo en `Modulo` y `Permisos`). Ninguno trae dependencias nuevas.
 - Decidido por la IA sin preguntar: la regla pública nombra el método `GET` y no todo `/api/public/**`. Un `400` va bajo su campo y un `403` muestra un aviso en la pantalla, sin guard nuevo en el frontend (RNF-26: la protección real es la API). Los nombres ficticios: `3105550142` (con el 555 de los números de prueba) y una dirección inventada con calle y barrio que no son los reales. El paso 2 comprueba en PostgreSQL, y no solo en H2, que `app` puede leer y actualizar la fila.
@@ -1964,3 +1965,12 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - El diccionario no repite la tabla de enum: cada valor queda en su columna. Dice que `TIPO_VEHICULO` es texto sin `CHECK` en `VEHICULO` y `TARIFA`, como está en `V1`, y que `ROL` admite cinco valores aunque el código escriba dos (D48(4)).
   - `EXPLICACION_SISTEMA.md` dice que la página pública lee los datos sin entrar: es lo que hace el `GET` público, aunque la landing los muestre desde BSM-19.
   - Las 900 palabras de `EXPLICACION_SISTEMA.md` se cuentan con `wc -w` sobre el archivo entero, línea de versión incluida.
+
+**Validación (2026-12-12, sobre `0c49d2e`).** Veredicto: «Sirve con reservas». El código cumple; las reservas eran de documentos y de evidencia.
+- CA1 no cumplía leído al pie de la letra: varias viñetas de la spec no citaban requisito, y dos citaban «ajustes del dueño». Decisión del dueño: el análisis v0.37 agrega D51, con lo que confirmó durante BSM-18: (1) la fila única con `CHECK (ID = 1)`; (2) la auditoría de `Auditable`, sin historial; (3) el diccionario solo con `V1` y `V2`. La spec v0.4 cita D51(1), D51(2), D50(4), D50(5), RN-20 y RF-37, y quita dos frases para seguir en una página: 897 palabras sin la línea de estado.
+- CA4: el registro del boceto no nombraba el login. El dueño confirmó que el boceto aprobado lo incluía, y se anotó bajo «Boceto aprobado».
+- CA10: el dueño copió las 8 capturas del paso 4 a una carpeta suya fuera del repositorio (`~/yourparking-capturas-BSM-18-paso4`) y las revisó el 2026-12-12.
+- Encabezado del plan: decía «pasos 1 a 4 hechos»; ahora dice 1 a 5.
+- Opcionales que pidió el dueño: la ayuda de la dirección dice «Si la deja vacía, la página pública no muestra la dirección ni el enlace al mapa», porque D50(8) pide un enlace y no un mapa incrustado; y `laRutaPublicaNoAceptaEscrituras` también manda `PUT`, que `API.md` promete y ninguna prueba comprobaba.
+- Decidido por la IA, sin objeción del dueño: queda sin cambiar el SQL de las pruebas usa parámetros `?` con `JdbcTemplate`. No concatena texto y es código de prueba (RNF-26).
+- Después de las correcciones: `clean verify` con 57 pruebas en verde y 0 `[WARNING]`; `lint` con 0 errores y 9 avisos; `build` de 402,56 kB (antes 402,55).
