@@ -2075,3 +2075,8 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Anotado, sin cambio: el pin del logo da 2,81:1 sobre el fondo claro; es decorativo y WCAG no lo exige.
 - Espera la decisión del dueño (tramo especificar): qué es una «pieza» en CA1, si CA7 suma el nombre accesible y si 4.2 dice «la marca» en la cabecera.
 
+**Spec v0.3 (2026-12-13), decisión del dueño sobre la validación.**
+- CA1 se mantuvo como en BSM-18: «pieza» es cada viñeta, fila y caso borde, y no se cambió por «sección», porque eso sería ajustar el criterio para aprobar. Se agregaron las citas que faltaban: la página y su cabecera (RF-36), el contacto por WhatsApp y el pie (RF-37), la descripción de `index.html` (RF-36) y su script (RNF-17), el nombre en el login (RF-37, RNF-10), las filas A1 (D50(1), D50(7)), A3 (D50(7)) y A5 (Anexo C), el hundido (RNF-22), la CSP (RNF-17), y los casos «sin WhatsApp o sin dirección» (D50(4)) y «comillas» (D50(8)).
+- Además: CA7 pide nombre accesible en cada enlace y botón a 360 px; 4.2 dice «la marca» en la cabecera; 4.1 deja el motivo del salto a D52.
+- Recortes de redacción, sin quitar reglas: «El logo cuenta dentro de A1 y de A3», que ahora dicen las filas con D50(7); «sin «Muy pronto»», que ya excluye la descripción fija; «Aprobado en el boceto», que exige CA4; y «escala de» pasa a «escala». Medida desde la raíz, sin la línea de estado: 899 palabras.
+
