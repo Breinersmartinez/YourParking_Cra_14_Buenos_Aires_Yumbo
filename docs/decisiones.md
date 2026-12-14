@@ -2034,3 +2034,14 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - El agujero del pin se pinta con `ink-950`, el fondo de la página, en los dos temas.
   - La descripción de `index.html` lleva punto final.
 
+**Paso 4 (2026-12-14, sobre `ee8364e`).** Login; las cifras están en el plan.
+- Hallazgo: `.btn` apaga los botones deshabilitados con `opacity-50`. En el login el botón está deshabilitado mientras espera, y con cualquier opacidad el texto blanco sobre el naranja cae bajo AA en el tema claro (con 0,85 da 4,06). Mientras espera conserva su color y el indicador dice que está ocupado.
+- Hallazgo: el primer intento de entrada después de arrancar el backend tarda más de 400 ms (BCrypt en frío). Al medir A5, el recorrido espera la llegada del error y no un tiempo fijo.
+- Decidido por la IA sin preguntar:
+  - «Volver al inicio» pasa de botón con `router.navigate` a enlace (`routerLink`): lleva a otra página, y así se abre también en otra pestaña. Sale `goHome()`.
+  - Si el `GET` público falla, el login no dice nada: el nombre es un adorno y el acceso sigue (RNF-10). La línea del nombre guarda su alto para que la tarjeta no salte cuando llega.
+  - El aviso de A4 va en su propia región `aria-live`, como el error, para que el lector de pantalla también lo diga.
+  - Los campos llevan `autocomplete` (`username` y `current-password`) para que el celular ofrezca la clave guardada.
+  - El indicador que gira usa `animate-spin` de Tailwind: solo anima `transform`, y con movimiento reducido se detiene.
+  - `public/assets/YourParking.png` queda sin uso tras este paso. No se borra sin la aprobación del dueño.
+

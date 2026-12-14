@@ -229,6 +229,13 @@
   .funde {
     animation: funde 150ms ease-out both;
   }
+  /* A3: la tarjeta del login entra con fundido y subida de 8 px en 300 ms. A5: el error, igual en 150 ms. */
+  .sube {
+    animation: sube 300ms theme('transitionTimingFunction.out') both;
+  }
+  .sube-rapido {
+    animation-duration: 150ms;
+  }
   /* El pin del logo cae sobre la P (A1 y A3, D50(7)). */
   .logo-cae .pin {
     transform-box: fill-box;
@@ -249,6 +256,10 @@
 @keyframes funde {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes sube {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
 @keyframes pin-cae {
   from { opacity: 0; transform: translateY(-14px); }
