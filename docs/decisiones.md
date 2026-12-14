@@ -1988,3 +1988,11 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - la salida del logo vectorial, porque el logo ya está aprobado;
   - palabras sueltas en 4.1, 4.4, la CSP, CA4, CA8 y CA9.
 - La spec depende del análisis v0.38 y de la spec de BSM-18 v0.4.
+
+**Plan (tramo C, 2026-12-13).** `docs/specs/02-base-visual-landing-plan.md` v0.1, siete pasos: medir; sistema de diseño; landing; login; salto al contenido; recorrido local y servido como en producción; criterios y PR.
+- Hallazgo del inventario: `glow`, `btn-blue`, `badge-blue`, `success` y `danger` se usan también en el login, el menú y las pantallas privadas (Usuarios, Tarifas, Vehículos y Configuración). Por eso el paso 2 es el más riesgoso: el paso 1 lista cada uso y captura esas pantallas para compararlas después.
+- El boceto aprobado está en `~/yourparking-boceto-I2`, fuera del repositorio. Se usa como referencia y no se copia: tiene un perfil de Chrome y scripts de captura.
+- Decidido por la IA sin preguntar, a revisar con el plan:
+  - La fuente Outfit se sigue cargando como hoy, con el `@import` que el build pone en línea, igual que el boceto. Así la CSP no debería cambiar.
+  - El salto al contenido va en un paso propio (el 5), junto con la comprobación de `prefers-reduced-motion` (CA8), porque los dos se prueban con teclado y emulación y no con capturas.
+  - El paso 7 también pone al día `FRONTEND.md`: hoy dice que la app usa «HashRouter» y no habla del sistema de diseño.
