@@ -115,6 +115,8 @@ class NegocioApiTest {
     void laRutaPublicaNoAceptaEscrituras() throws Exception {
         mvc.perform(post("/api/public/negocio").contentType(MediaType.APPLICATION_JSON).content(DATOS))
                 .andExpect(status().isUnauthorized());
+        mvc.perform(put("/api/public/negocio").contentType(MediaType.APPLICATION_JSON).content(DATOS))
+                .andExpect(status().isUnauthorized());
         mvc.perform(delete("/api/public/negocio"))
                 .andExpect(status().isUnauthorized());
     }
