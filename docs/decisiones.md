@@ -2045,3 +2045,17 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - El indicador que gira usa `animate-spin` de Tailwind: solo anima `transform`, y con movimiento reducido se detiene.
   - `public/assets/YourParking.png` queda sin uso tras este paso. No se borra sin la aprobación del dueño.
 
+**Paso 5 (2026-12-14, sobre `2ada183`).** Salto al contenido; las cifras están en el plan.
+- Hallazgo: el `<main id="main-content">` de `app.component` envolvía toda la página, cabecera incluida, así que aun con el foco bien puesto el salto no se saltaba nada. El panel tenía además un segundo `<main>` dentro del primero, y HTML admite uno solo visible.
+- Hallazgo: `scrollIntoView()` sin opciones sigue el `scroll-behavior` del documento. Basta el bloque de `prefers-reduced-motion` de `styles.css` para que el salto llegue sin animación; el código no pregunta por la preferencia.
+- Pedido del dueño: borrar `public/assets/YourParking.png`, que tras el paso 4 no usaba nada; la carpeta `assets` se va con él. Queda en la historia de git.
+- Decidido por la IA sin preguntar:
+  - Cada página tiene su propio `<main id="main-content" tabindex="-1">` justo después de su cabecera (landing, login y panel). En el panel solo cambian el `id`, el `tabindex` y el contorno: no es un rediseño (D50(9)).
+  - El contorno del foco del `<main>` se oculta (`outline-none`): el contenido ya está a la vista y el siguiente Tab muestra el foco del primer control.
+  - El enlace «Saltar al contenido» sube a 44 px de alto (`focus:py-2.5`), aunque solo se llega a él con el teclado.
+
+**Paso 6 (2026-12-14).** App completa servida como en producción; las cifras están en el plan.
+- Hallazgo: desde que la landing llama a la API, `dist/` servido con la CSP literal de `vercel.json` rechaza la llamada a la API local (`connect-src` solo nombra Heroku). No es un defecto: en Vercel el build pone `VITE_API_URL` en `apiUrl`, y esa URL es la de `connect-src`. Para probar en local, el servidor de prueba cambia solo `connect-src`. En el paso 1 no se vio porque la landing aún no pedía datos.
+- Hallazgo: con la API caída o desde un origen ajeno, el pie de la landing queda como una franja vacía con su borde, porque solo lleva el nombre. Se le propone al dueño mostrar el pie solo cuando hay nombre.
+- Decidido por la IA sin preguntar: el nombre de prueba de CA9 es `Motos La Diagonal`, ficticio, en una base desechable.
+
