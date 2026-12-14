@@ -91,13 +91,14 @@ import { ApareceDirective } from './aparece.directive';
       </section>
     </main>
 
-    <footer class="border-t border-neutral-800 py-6 text-sm text-neutral-400">
-      <div class="mx-auto w-full max-w-[1080px] px-5">
-        @if (negocio) {
-          <span class="funde break-all">{{ negocio.nombre }}</span>
-        }
-      </div>
-    </footer>
+    <!-- D50(4): lo vacío no se muestra; sin nombre (cargando o con la API caída) no queda una franja vacía. -->
+    @if (negocio?.nombre) {
+      <footer class="funde border-t border-neutral-800 py-6 text-sm text-neutral-400">
+        <div class="mx-auto w-full max-w-[1080px] px-5">
+          <span class="break-all">{{ negocio?.nombre }}</span>
+        </div>
+      </footer>
+    }
   `,
 })
 export class LandingComponent implements OnInit {
