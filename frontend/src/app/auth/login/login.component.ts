@@ -23,7 +23,7 @@ import type { AuthResponse } from '../../core/models';
       <main id="main-content" tabindex="-1" class="flex flex-1 items-center justify-center px-4 pb-12 pt-4 outline-none">
         <div class="card sube w-full max-w-[400px] p-7">
           <div class="mb-6 flex flex-col items-center text-center">
-            <app-logo [tamano]="64" [cae]="true"></app-logo>
+            <app-logo [tamano]="64"></app-logo>
             <h1 class="mt-3.5 text-2xl font-bold tracking-tight text-white">Ingreso del personal</h1>
             <!-- RF-37: el nombre llega del GET público sin detener el formulario; si falla, no se muestra (RNF-10). -->
             <p class="mt-1 min-h-5 break-all text-sm text-neutral-400">

@@ -16,8 +16,9 @@ import { ApareceDirective } from './aparece.directive';
     <header class="border-b border-neutral-800">
       <div class="mx-auto flex h-16 w-full max-w-[1080px] items-center justify-between gap-2 px-5">
         <a routerLink="/" class="flex min-h-11 min-w-11 items-center gap-2.5 text-lg font-bold tracking-tight">
-          <app-logo [tamano]="36" [cae]="true"></app-logo>
-          <span class="max-[400px]:hidden">YourParking</span>
+          <app-logo></app-logo>
+          <!-- A 360 px la palabra se ve oculta pero sigue siendo el nombre del enlace para el lector de pantalla. -->
+          <span class="max-[400px]:sr-only">YourParking</span>
         </a>
         <div class="flex items-center gap-1">
           <app-theme-toggle boton="btn-ghost h-11 w-11 p-0"></app-theme-toggle>
