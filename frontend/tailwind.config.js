@@ -46,21 +46,17 @@ module.exports = {
           900: "rgb(var(--neutral-900) / <alpha-value>)",
         },
         success: {
-          DEFAULT: "#16a34a",
-          50: "#f0fdf4",
-          100: "#dcfce7",
-          500: "#22c55e",
-          600: "#16a34a",
-          700: "#15803d",
+          500: "rgb(var(--success-500) / <alpha-value>)",
+          600: "rgb(var(--success-600) / <alpha-value>)",
+          700: "rgb(var(--success-700) / <alpha-value>)",
         },
         danger: {
-          DEFAULT: "#dc2626",
-          50: "#fef2f2",
-          100: "#fee2e2",
-          500: "#ef4444",
-          600: "#dc2626",
-          700: "#b91c1c",
+          500: "rgb(var(--danger-500) / <alpha-value>)",
+          600: "rgb(var(--danger-600) / <alpha-value>)",
+          700: "rgb(var(--danger-700) / <alpha-value>)",
         },
+        // Texto sobre los rellenos de color (botones, menú activo): blanco en los dos temas.
+        "sobre-relleno": "#fff",
       },
       fontFamily: {
         sans: ["Outfit", "ui-sans-serif", "system-ui", "sans-serif"],
@@ -68,10 +64,9 @@ module.exports = {
       boxShadow: {
         card: "0 1px 2px 0 rgb(var(--shadow-card) / 0.4)",
         cardHover: "0 12px 32px -8px rgb(var(--shadow-hover) / 0.35)",
-        glow: "0 0 24px rgb(var(--shadow-glow) / 0.35)",
       },
-      borderRadius: {
-        xl2: "1rem",
+      transitionTimingFunction: {
+        out: "cubic-bezier(0.23, 1, 0.32, 1)",
       },
     },
   },

@@ -2006,3 +2006,20 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Comprobado en el navegador lo que dice D52: desde `/#/login`, el salto lleva a la landing.
 - Entorno: `bsm19-paso1-db` en el 5437 con `db/roles.sql`, el jar en el 8080 contra esa base, `ng serve` en el 4200 y `dist/` en el 8090. Usuarios `ADMIN` y `OPERATOR` ficticios y datos ficticios, insertados por SQL. Claves al azar, sin mostrar. Al terminar, cada proceso se detuvo por su PID (`ng serve` deja un hijo en el 4200) y el contenedor se borró con su volumen.
 - Decidido por la IA sin preguntar: `dist/` se sirvió con un servidor propio de 20 líneas, que aplica las cabeceras de `vercel.json` y reescribe a `index.html` las rutas que no existen. `python3 -m http.server` no manda cabeceras y no hubiera probado la CSP.
+
+**Tareas para la spec de I3** (decisión del dueño, 2026-12-13, a raíz del paso 1 de BSM-19):
+- `formatCurrency` (`core/utils/format.ts`) rompe la regla de pesos enteros: admite dos decimales. Además, cuando falta el precio muestra `'$0'`, que se lee como gratis. I3 la corrige: sin decimales, y sin cifra cuando no hay precio.
+- La carpeta `core/utils/` desaparece cuando I3 toque `format.ts` (RNF-28: nombre genérico).
+- Mientras tanto, el informe de CA5 de BSM-19 justifica el `'$0'` como valor por omisión del formato, y el de RNF-28 justifica `core/utils/` porque AGENTS.md pide no renombrar en masa.
+
+**Paso 2 (2026-12-14, sobre `1174f39`).** Sistema de diseño; las cifras están en el plan.
+- Pedido del dueño: el verde de los botones (`success-600`) también cumple AA con texto blanco. Queda en `21 128 61` (5,02:1), igual que el naranja pasa a `#c2410c` (5,18:1).
+- Hallazgo: el texto de tres badges del tema claro no alcanzaba AA sobre su fondo tenue (naranja 4,15, amarillo 4,24, verde 4,09), ni en el rojo del oscuro (4,18). Antes ya fallaban con sus colores propios. En el claro toman el tono 700 de su escala (5,8 a 5,9) y el `danger-500` del oscuro pasa al del boceto (5,33). El texto verde sobre su fondo tenue daba 4,38 en el claro: `success-500` del claro pasa al tono oscuro (4,71).
+- Hallazgo: en una captura, el botón oscuro se veía del naranja de antes. El color calculado en el navegador es `rgb(194, 65, 12)`: era el reflejo de la sombra.
+- Decidido por la IA sin preguntar:
+  - El blanco de los rellenos (botones y menú activo) se escribía `text-[#fff]` en tres sitios de `styles.css`, en el menú y en el salto. Pasa a un color con nombre, `sobre-relleno`, en `tailwind.config.js`, para que los colores vivan solo ahí y en `styles.css` (spec 4.1). `--white` no se toca: en el tema claro es oscuro y funciona como «texto fuerte»; cambiarle el nombre sería renombrar en masa.
+  - Las variables se ajustan sin cambiar sus nombres. `primary-600` y `primary-700` del oscuro bajan un tono (el 700 queda para el `hover`), y `neutral-700` y `neutral-800` del claro toman el borde del boceto.
+  - Los radios del boceto (10 y 14 px) no se copian: las pantallas privadas siguen con `rounded-lg` y `rounded-xl` (8 y 12 px), una diferencia que no cambia la lectura (D50(9)). Sale `xl2`, que nadie usaba.
+  - También sale `transition-colors` (campos, filas de tabla y menú), porque RNF-22 solo admite animar `transform` y `opacity`, y el cambio de tema no se anima (Anexo C).
+  - Las mayúsculas salen de los encabezados de tabla y de «Gestión» (las «etiquetas pequeñas en mayúsculas» de la spec). Se quedan en el campo de la placa, donde escriben la placa en mayúsculas.
+  - Los bordes de los campos del tema claro (`214 211 209` sobre blanco) dan 1,47:1. El boceto aprobado los tiene igual y CA6 mide texto. Se anota para revisarlo si hace falta 3:1 en controles (WCAG 1.4.11).
