@@ -2023,3 +2023,14 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - También sale `transition-colors` (campos, filas de tabla y menú), porque RNF-22 solo admite animar `transform` y `opacity`, y el cambio de tema no se anima (Anexo C).
   - Las mayúsculas salen de los encabezados de tabla y de «Gestión» (las «etiquetas pequeñas en mayúsculas» de la spec). Se quedan en el campo de la placa, donde escriben la placa en mayúsculas.
   - Los bordes de los campos del tema claro (`214 211 209` sobre blanco) dan 1,47:1. El boceto aprobado los tiene igual y CA6 mide texto. Se anota para revisarlo si hace falta 3:1 en controles (WCAG 1.4.11).
+
+**Paso 3 (2026-12-14, sobre `b074436`).** Landing; las cifras están en el plan.
+- Hallazgo: `IntersectionObserver` puede entregar varias entradas en una sola llamada. Si la respuesta de la API cambia la altura de la página, llegan juntas «fuera de vista» y «en vista», y quien lee solo la primera deja el bloque invisible para siempre. Se vio con la API caída a 360 px. La directiva mira todas las entradas.
+- Hallazgo: con `ng serve` arriba, editar un archivo recarga la página a mitad de un recorrido. La primera corrida después de un cambio no cuenta.
+- Decidido por la IA sin preguntar:
+  - `appAparece` vive en `landing/` y no en `shared/ui`: solo la usa la landing (RNF-26). El logo sí va en `shared/ui`, porque el paso 4 lo pone en el login.
+  - `app-theme-toggle` recibe su clase como entrada (por defecto la de antes) para tener 44 × 44 en la cabecera sin cambiar las pantallas privadas.
+  - Sin WhatsApp, la tarjeta de Tarifas deja solo la primera línea. Con la API caída, «Cómo se paga» dice solo «Efectivo», porque el Nequi es el número del WhatsApp.
+  - El agujero del pin se pinta con `ink-950`, el fondo de la página, en los dos temas.
+  - La descripción de `index.html` lleva punto final.
+

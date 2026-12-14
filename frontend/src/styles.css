@@ -211,6 +211,54 @@
   }
 }
 
+/* Animaciones de la landing y el login (RNF-22, Anexo C): solo transform y opacity, en CSS.
+   El bloque de prefers-reduced-motion de la capa base las apaga todas. */
+@layer components {
+  /* A1: el bloque espera en pausa y corre una vez cuando entra en la vista (directiva appAparece). */
+  .aparece {
+    animation: aparece 500ms theme('transitionTimingFunction.out') both;
+    animation-play-state: paused;
+  }
+  .aparece.visible {
+    animation-play-state: running;
+  }
+  /* A2: esqueleto mientras llegan los datos del negocio y fundido de 150 ms al valor real. */
+  .esqueleto {
+    @apply block rounded-lg bg-ink-850;
+  }
+  .funde {
+    animation: funde 150ms ease-out both;
+  }
+  /* El pin del logo cae sobre la P (A1 y A3, D50(7)). */
+  .logo-cae .pin {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: pin-cae 500ms theme('transitionTimingFunction.out') both;
+  }
+  .logo-cae .sombra {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sombra 500ms theme('transitionTimingFunction.out') both;
+  }
+}
+
+@keyframes aparece {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes funde {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pin-cae {
+  from { opacity: 0; transform: translateY(-14px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes sombra {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+
 @layer utilities {
   .tracking-tightest {
     letter-spacing: -0.04em;
