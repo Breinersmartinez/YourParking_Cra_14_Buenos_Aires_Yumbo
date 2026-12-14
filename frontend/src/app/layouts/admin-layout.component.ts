@@ -52,7 +52,7 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
           </div>
         </header>
 
-        <main class="p-4 sm:p-6 lg:p-8">
+        <main id="main-content" tabindex="-1" class="p-4 outline-none sm:p-6 lg:p-8">
           <router-outlet></router-outlet>
         </main>
       </div>

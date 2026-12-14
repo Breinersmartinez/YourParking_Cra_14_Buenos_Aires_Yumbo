@@ -26,7 +26,7 @@ import { ApareceDirective } from './aparece.directive';
       </div>
     </header>
 
-    <div class="mx-auto w-full max-w-[1080px] px-5">
+    <main id="main-content" tabindex="-1" class="mx-auto w-full max-w-[1080px] px-5 outline-none">
       <section class="grid items-end gap-6 pb-4 pt-12 min-[820px]:grid-cols-[1.25fr_1fr] min-[820px]:gap-12 min-[820px]:pt-24">
         <div appAparece>
           <h1 class="display-lg max-w-[14ch]">Parqueadero de motos en Yumbo</h1>
@@ -89,7 +89,7 @@ import { ApareceDirective } from './aparece.directive';
           }
         </div>
       </section>
-    </div>
+    </main>
 
     <footer class="border-t border-neutral-800 py-6 text-sm text-neutral-400">
       <div class="mx-auto w-full max-w-[1080px] px-5">

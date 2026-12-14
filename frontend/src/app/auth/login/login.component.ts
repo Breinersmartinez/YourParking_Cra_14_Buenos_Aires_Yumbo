@@ -20,7 +20,7 @@ import type { AuthResponse } from '../../core/models';
         <app-theme-toggle boton="btn-ghost h-11 w-11 p-0"></app-theme-toggle>
       </div>
 
-      <div class="flex flex-1 items-center justify-center px-4 pb-12 pt-4">
+      <main id="main-content" tabindex="-1" class="flex flex-1 items-center justify-center px-4 pb-12 pt-4 outline-none">
         <div class="card sube w-full max-w-[400px] p-7">
           <div class="mb-6 flex flex-col items-center text-center">
             <app-logo [tamano]="64" [cae]="true"></app-logo>
@@ -85,7 +85,7 @@ import type { AuthResponse } from '../../core/models';
             </p>
           </form>
         </div>
-      </div>
+      </main>
     </div>
   `,
 })
