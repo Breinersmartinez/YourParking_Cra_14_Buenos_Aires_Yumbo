@@ -33,7 +33,7 @@ Partió de un sistema genérico de parqueaderos; se adapta por incrementos. Regl
 - Landing y diseño: antes de tocar `frontend/src/app/landing/` o los estilos lee RF-35 a RF-37, RNF-21, RNF-22 y el Anexo C del análisis. Las tarifas salen del endpoint público; nunca escribas un precio en el frontend.
 - El dyno de Heroku puede dormir: ninguna regla depende de una tarea programada a hora exacta. Los cargos se generan al abrir la app, calculando todo lo omitido hasta hoy y sin duplicar.
 - Pagar tarde no mueve el día de pago: el siguiente vencimiento sigue en el mismo día del mes. El atraso se muestra, sin recargo.
-- Placa y cédula son opcionales. Un cliente puede tener varias motos.
+- La placa es opcional y el cliente no lleva cédula (D53(9)). Un cliente puede tener varias motos.
 - Una regla de cobro nueva o cambiada empieza como caso en el Anexo A del análisis y como prueba; después se programa.
 - Sencillez (RNF-26): ninguna protección, capa o dependencia sin un caso (CD-xx, CS-xx) o requisito que la justifique. Cada incremento deja una explicación de una página.
 

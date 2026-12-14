@@ -2095,3 +2095,30 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Quedan para otros encargos, fuera de I2: el error de guardar detrás del fondo del modal en Tarifas y Vehículos, `NG0100` y `NG0955` en Usuarios, y `./run.sh stop`.
 - `DEPLOYMENT.md` explica cómo crear el primer administrador local y que `make restart` no vuelve a leer `.env`. Salió de la base local del dueño: la clave de `migrador` no coincidía, la API no arrancó, Flyway no creó las tablas y el `INSERT` daba `relation "usuario" does not exist`. El bloque se probó con zsh y con bash en una base desechable: `INSERT 0 1` y un hash `$2y$` de 60 caracteres.
 - `PLAN_DESARROLLO.md` v0.33 marca I1 e I2 como terminados y deja como siguiente paso la spec de I3. I1 no se había marcado al cerrarlo.
+
+## I3
+
+### BSM-20 · Clientes y motos (I3, primera parte)
+
+Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM_20_CLIENTES_Y_MOTOS`. Antes de escribirla, la sesión entregó la tabla «hay hoy / falta» de RF-01 a RF-04, RF-16, RF-17, RF-35 y RNF-23, leyendo el código de `develop` en `268c1c1`.
+
+**Hallazgos del inventario (2026-12-13)**
+- La nota de BSM-07 que dice que la placa puede quedar vacía ya no es cierta: desde I1, `VehicleRequest` la marca `@NotBlank`. Hoy pasa lo contrario: la placa es obligatoria y es la llave primaria, y RF-02 la pide opcional.
+- `/admin/clientes` abre la pantalla de Usuarios; el menú dice «Usuarios».
+- CD-15, CD-16 y CD-20 hablan de días cargados, pero los días de cliente llegan en I7 (RF-11) y los cargos en I4. El criterio de RF-16 pide CD-09, que el plan asignaba a I4.
+- La tabla nueva de precios no puede llamarse `TARIFA` mientras exista la vieja; BSM-21 usará `PRECIO` y `PRECIO_PROPIO`.
+- `GET /api/public/**` ya es público por BSM-18: las tarifas públicas de BSM-21 no cambian `SecurityConfig`, solo suman una excepción exacta en la prueba de 401.
+- `ABONO` tiene llave foránea hacia `VEHICULO`: ninguna de las dos se puede borrar sola.
+
+**Decisiones del dueño (2026-12-13)**, en el análisis v0.39 como D53, las once con su letra: partir I3 en BSM-20, BSM-21 y BSM-22; el `OPERATOR` ve, crea y edita clientes, y el plan y la baja son del `ADMIN`; vigencia de precios desde hoy o después, salvo el primer precio de cada concepto y el primer precio propio de un plan, que pueden empezar en cualquier fecha; la migración no inserta precios; historia del plan con fecha «desde»; día de pago = día de inicio del plan mensual; un cliente inactivo deja sin cargos a sus motos sin cambiarlas; `USUARIO` no se toca hasta I9; el cliente sin cédula; `Subscription` sale en BSM-20; CD-09, CD-15, CD-16 y CD-20 en I3 solo en su parte de precio.
+- El dueño pidió además: la (11) corrige la fila de I3 de `PLAN_DESARROLLO.md` (v0.34), no solo la spec; la (9) corrige la línea de `AGENTS.md` que decía «Placa y cédula son opcionales»; antes de fusionar BSM-22, el dueño cuenta en Neon las filas de `ABONO`, `VEHICULO` y `TARIFA` en producción y, si alguna tiene datos, se detiene y se decide. La sesión le pasa la consulta cuando toque.
+- Aprobó lo que la IA propuso decidir sola: caché de las tarifas públicas con `Cache-Control: max-age=60`, sin caché en el servidor; placa única comprobada en el servicio; `format.ts` a `shared/formato.ts`; recortar `EXPLICACION_SISTEMA.md` para seguir en 900 palabras.
+
+**Decidido por la IA sin preguntar, a revisar con la spec**
+- Un cambio de plan rige desde hoy o después, con la misma regla de D53(3) para los precios, y el primer plan de la moto puede empezar en cualquier fecha (D53(6)). Dos cambios en la misma fecha dan `409`; anular un cambio de plan futuro queda fuera de BSM-20.
+- Reactivar un cliente o una moto queda fuera de BSM-20: RF-04 solo pide desactivar, y qué pasa con el tiempo de baja se decide con los cargos de I4. La baja guarda `FECHA_BAJA`, nula mientras está activo.
+- El teléfono del cliente usa la regla del WhatsApp de BSM-18 (10 dígitos que empiezan por 3). La placa, 5 o 6 letras y números sin espacios y en mayúsculas (`ABC12` o `ABC12D`). Alias de 80 caracteres o menos y nota de 500 o menos.
+- El alta del cliente trae sus motos en la misma petición, con su plan inicial (RN-01: un cliente tiene una o más motos).
+- Un cliente de baja no recibe motos nuevas (`409`), y dar de baja dos veces da `409`.
+- BSM-20 corrige también `formatCurrency` al mover `format.ts`: quitar `formatDateTime`, que deja de usarse con Vehículos, obliga a tocar el archivo, y la bitácora de BSM-19 dice que `core/utils/` desaparece al tocarlo.
+- La spec mide 900 palabras sin la línea de estado (D40); la primera versión midió 1.191 y se recortó sin quitar reglas.
