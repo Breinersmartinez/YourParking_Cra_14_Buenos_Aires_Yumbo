@@ -2087,3 +2087,11 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - El agujero del pin se pinta con `ink-950`, el fondo de la página; sobre la tarjeta del login (`ink-900`) se ve de otro tono. Es estético y ningún criterio lo mide.
   - El h1 dice «Yumbo»: es la ciudad, no la dirección, y D41 la permite.
 
+
+**Cierre de I2 (2026-12-13).** El PR #133 se fusionó en `develop` y la release #134 en `main` (`1886d82`). El CI de `main` pasó y el CD desplegó la API en Heroku como v25: health 200 a los 6 s y dyno arriba a los 7 s, así que Flyway aplicó `V2__negocio.sql` en Neon. Vercel publicó el frontend. Qodana terminó en verde en el PR y en `main`. El dueño puso el nombre, el WhatsApp y la dirección reales en Configuración, en producción: no están en el repositorio (CS-11).
+- Comprobado por el dueño en producción, sin mostrar los datos: `GET /api/public/negocio` trae los tres campos con valor; desde el dominio de producción de Vercel responde 200 y desde la vista previa de la release, 403 (D48(3)); Vercel envía la CSP con `connect-src` solo hacia la API.
+- En el navegador, comprobado por el dueño: la landing de producción muestra los datos y el pie con el nombre, en escritorio y a 360 px con emulación; el login entra al panel como `ADMIN`; al recargar, la consola no muestra errores. La primera carga marcó 1 error que no se leyó y no volvió a salir: si se repite, se lee con «Preserve log» antes de recargar. En la vista previa, la landing muestra el aviso sin datos y el login no entra (D48(3)).
+- Anotado, sin cambio: Heroku sigue instalando OpenJDK 25 porque `backend/` no tiene `system.properties`, como se decidió en BSM-17.
+- Quedan para otros encargos, fuera de I2: el error de guardar detrás del fondo del modal en Tarifas y Vehículos, `NG0100` y `NG0955` en Usuarios, y `./run.sh stop`.
+- `DEPLOYMENT.md` explica cómo crear el primer administrador local y que `make restart` no vuelve a leer `.env`. Salió de la base local del dueño: la clave de `migrador` no coincidía, la API no arrancó, Flyway no creó las tablas y el `INSERT` daba `relation "usuario" does not exist`. El bloque se probó con zsh y con bash en una base desechable: `INSERT 0 1` y un hash `$2y$` de 60 caracteres.
+- `PLAN_DESARROLLO.md` v0.33 marca I1 e I2 como terminados y deja como siguiente paso la spec de I3. I1 no se había marcado al cerrarlo.
