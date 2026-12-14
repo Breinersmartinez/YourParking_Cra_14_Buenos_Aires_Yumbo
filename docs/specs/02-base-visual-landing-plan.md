@@ -1,6 +1,6 @@
 # Plan de la base visual, la landing y el inicio de sesión (I2, BSM-19)
 
-**Estado:** v0.1 · 2026-12-13 · plan de [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2 · rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` · pasos 1 a 6 hechos
+**Estado:** v0.1 · 2026-12-13 · plan de [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2 · rama `feat/BSM_19_BASE_VISUAL_Y_LANDING` · pasos 1 a 7 hechos
 **Depende de:** [`02-base-visual-landing.md`](./02-base-visual-landing.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.38 (RF-36, RF-37, RNF-01, RNF-10, RNF-21, RNF-22, RNF-26 a RNF-28, Anexo C, D47, D48(3), D50 y D52), la Configuración del negocio de BSM-18 y el boceto aprobado el 2026-12-11.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-19. Después, la sesión propone el commit y el dueño lo corre: `feat(frontend)` en los pasos 2 a 6 y `docs(docs)` en el 1 y el 7, sin firma y sin push.
@@ -63,7 +63,10 @@ Se mide en el paso 1. La última conocida es la de `develop` al fusionar #132 (`
   > 2026-12-14, sobre `c9291b8` más los cambios del paso 5. `dist/` del `build` de producción, servido con las cabeceras de `vercel.json` y la reescritura a `index.html`, en dos orígenes: `127.0.0.1:4300`, el único de `CORS_ORIGENES`, y `127.0.0.1:4301`, como la vista previa de Vercel. La CSP va tal cual salvo `connect-src`, que nombra la API local (`http://localhost:8080`) en vez de Heroku: en Vercel, `VITE_API_URL` y `connect-src` cambian juntos. `vercel.json` no cambia.
   > CA9: como ADMIN, el nombre de Configuración pasa de `YourParking_Cra_14_Buenos_Aires_Yumbo` a `Motos La Diagonal` («Datos guardados.»); sin reconstruir, la landing lo muestra bajo el título y en el pie, y el login bajo su título, a 360 px y en escritorio. CA10: 0 «Refused to» en todo el recorrido, sin desborde. Origen ajeno: la API responde 403 sin `Access-Control-Allow-Origin`; la landing muestra «No se pudieron cargar los datos» y el login funciona sin el nombre. Consola: solo el rechazo de CORS del origen ajeno. 13 capturas, fuera del repositorio.
   > Sin cambios de código. `clean verify`: 57 pruebas, jar igual; `lint` con 0 errores y 9 avisos; `build` de 411,54 kB.
-- [ ] 7. Comprobar los criterios y proponer el PR
+- [x] 7. Comprobar los criterios y proponer el PR
+  > 2026-12-14, sobre `1c9f02f`. Antes, a pedido del dueño y en su propio commit: el pie de la landing sale solo cuando hay nombre (con la API caída ya no queda una franja vacía), comprobado a 360 px y en escritorio con datos y con la API caída. `EXPLICACION_SISTEMA.md` v0.6 cuenta I2 completo en 900 palabras; `FRONTEND.md` suma el sistema de diseño, el salto al contenido, los datos del negocio, la ruta de Configuración y el vínculo entre `VITE_API_URL` y `connect-src`.
+  > CA1 a CA11 con evidencia (informe al dueño). RNF-28 (D47) en `backend/` y `frontend/`, sin lo generado: `AuthorityUtils` (clase de Spring), `importHelpers` (opción de TypeScript) y los banners de `mvnw` (script generado, fuera por D47); nada más. CA5 en `frontend/src`: `href="#`, 1 (`#main-content`); `\$[0-9]`, 1 (`'$0'` de `format.ts`, que corrige I3); lo demás, 0. Spec en 900 palabras sin la línea de estado (CA3).
+  > CA12: el dueño aprobó el texto final de la landing y del login con dos cambios del login, en su propio commit: la respuesta sin token dice «No se pudo iniciar sesión.» y el estado 0, «No hay conexión con el servidor. Intente de nuevo.». Visto a 360 px y en escritorio, en los dos temas, sin desborde. `clean verify`: 57 pruebas, jar igual; `lint` con 0 errores y 9 avisos; `build` de 411,60 kB. Queda la validación en una sesión nueva antes de fusionar.
 
 ## El paso más riesgoso
 

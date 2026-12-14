@@ -1,6 +1,6 @@
-# 🎨 Frontend — Angular 19
+# Frontend — Angular 19
 
-SPA de **YourParking** construida con **Angular 19**, **Angular CLI**, **TypeScript** y **Tailwind CSS**, estilizada con una paleta corporativa de parqueadero (naranja, negro, grises y amarillo). Se sirve estáticamente con **Nginx** y usa **HashRouter**.
+SPA de **YourParking** construida con **Angular 19**, **Angular CLI**, **TypeScript** y **Tailwind CSS**, con el sistema de diseño que se describe abajo. Se sirve estáticamente con **Nginx** y usa **HashRouter**.
 
 ---
 
@@ -24,7 +24,7 @@ Ejecuta `npx ng build` o `npx ng serve` si no tienes el CLI de Angular global.
 frontend/
 ├── angular.json                 # Configuración de Angular CLI (build, fileReplacements)
 ├── tsconfig*.json               # Configuración de TypeScript
-├── public/                      # Assets estáticos
+├── public/                      # favicon
 └── src/
     ├── index.html               # Punto de entrada
     ├── main.ts                  # Bootstrap de la aplicación
@@ -35,7 +35,7 @@ frontend/
     └── app/
         ├── app.config.ts        # Providers de la app (router con HashRouter, HTTP)
         ├── app.routes.ts        # Sistema de rutas
-        ├── landing/             # Landing pública
+        ├── landing/             # Landing pública y directiva appAparece
         ├── auth/                # login
         ├── layouts/             # AdminLayoutComponent
         ├── pages/               # Páginas del panel admin
@@ -63,7 +63,26 @@ Usa **HashRouter** (configurado en `app.config.ts` con `withHashLocation()`). El
 | `/admin/vehiculos` | `VehiclesComponent` | Autenticado |
 | `/admin/clientes` | `UsersComponent` | Autenticado |
 | `/admin/tarifas` | `RatesComponent` | Autenticado |
+| `/admin/configuracion` | `ConfiguracionComponent` | Autenticado; guardar exige el permiso en el backend |
 | `**` | Redirige a `/` | — |
+
+---
+
+## Sistema de diseño
+
+- Colores, radios, sombras y tipografía viven solo en `src/styles.css` y `tailwind.config.js` (RNF-21). `styles.css` define variables CSS: tema oscuro en `:root` y claro en `:root[data-theme='light']`; Tailwind nombra esas variables. Los nombres no cambian; sus valores cumplen AA en los dos temas. En el tema claro `--white` es oscuro: es el «texto fuerte». El blanco sobre botones y rellenos es `text-sobre-relleno`.
+- Clases de `styles.css`: `.btn-*`, `.card`, `.input`, `.label`, `.badge-*`. En la landing y el login, lo que se toca mide 44 px o más (RNF-01).
+- Logo: `shared/ui/logo.component.ts` (`app-logo`), SVG en línea; con `cae`, el pin cae sobre la P (D50(6)).
+- Animaciones (RNF-22, Anexo C): solo `transform` y `opacity`, en CSS. A1: `.aparece` con la directiva `appAparece` (`IntersectionObserver`, una vez); A2: `.esqueleto` y `.funde`; A3 y A5: `.sube` y `.sube-rapido`; el hundido de `.btn` (escala 0,97 en 100 ms). El bloque `prefers-reduced-motion` de la capa base apaga animaciones, transiciones y desplazamiento suave. El cambio de tema no se anima.
+- Usuarios, Vehículos, Tarifas y Configuración solo heredan las variables y `shared/ui` (D50(9)).
+
+## Salto al contenido
+
+`app.component.ts` tiene el enlace «Saltar al contenido» (`href="#main-content"`), lo primero que recibe el foco. Con `withHashLocation`, el router tomaría `#main-content` como una ruta, así que el clic cancela la navegación, enfoca el `<main id="main-content" tabindex="-1">` de la página y lo desplaza con `scrollIntoView()`, que sigue el `scroll-behavior` de `styles.css` (D52). La landing, el login y el panel tienen un solo `<main>`, después de su cabecera; una pantalla nueva fuera del panel lleva el suyo.
+
+## Datos del negocio
+
+La landing y el login leen `GET /api/public/negocio` (`api.getNegocio()`): nombre, WhatsApp (también el Nequi) y dirección. Lo vacío no se muestra. Mientras carga, la landing muestra esqueletos; si falla, un aviso sin datos, y el login sigue sin el nombre (RNF-10). Ningún dato del negocio ni precio se escribe en el frontend (RF-36, RF-37).
 
 ---
 
@@ -83,6 +102,8 @@ Angular **no** tiene `.env` en tiempo de ejecución; la configuración se declar
 | Variable | Descripción |
 | -------- | ----------- |
 | `apiUrl` | URL base de la API backend (ej. `http://localhost:8080`). |
+
+En Vercel, `VITE_API_URL` reemplaza `apiUrl` al construir; la misma URL va en `connect-src` de la CSP de `vercel.json`, o el navegador rechaza la llamada.
 
 En Docker, la URL de la API se configura en tiempo de build con el build-arg `API_URL`, que reemplaza `apiUrl` en `environment.prod.ts` (`frontend/Dockerfile`).
 

@@ -2059,3 +2059,11 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Hallazgo: con la API caída o desde un origen ajeno, el pie de la landing queda como una franja vacía con su borde, porque solo lleva el nombre. Se le propone al dueño mostrar el pie solo cuando hay nombre.
 - Decidido por la IA sin preguntar: el nombre de prueba de CA9 es `Motos La Diagonal`, ficticio, en una base desechable.
 
+**Paso 7 (2026-12-14, sobre `1c9f02f`).** Criterios y documentos; las cifras están en el plan.
+- Pedido del dueño: el pie de la landing sale solo cuando hay nombre, igual que los demás bloques vacíos (D50(4)), en un commit `feat(frontend)` aparte y antes de revisar los criterios.
+- Hallazgo: en zsh, una variable sin comillas no se parte en palabras. Una búsqueda con `grep $EXC` no aplicó las exclusiones y mostró `target/`. Las exclusiones van escritas una por una.
+- Decidido por la IA sin preguntar:
+  - `EXPLICACION_SISTEMA.md`: para contar I2 en 900 palabras se acortaron frases de la sección 6 sin quitar ideas, y la sección 2 deja de listar el contenido de la página pública, que ya está en la tabla de la sección 4.
+  - `FRONTEND.md`: al tocarlo se quitó el emoji del título y la «paleta corporativa», y `public/` ya solo tiene el favicon. Lo demás que está viejo (Nginx, `subscriptions`) no se toca: se limpia cuando un incremento cambie esa parte.
+- CA12, decisión del dueño: aprueba el texto final. «Cubierto y vigilado» es verdad y queda. En el login, un `200` sin token dice «No se pudo iniciar sesión.» y no «Credenciales incorrectas.», porque desde I1 las credenciales malas responden 401 y ese caso sería una falla del servidor; sin conexión dice «No hay conexión con el servidor. Intente de nuevo.».
+
