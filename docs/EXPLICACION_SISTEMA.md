@@ -1,6 +1,6 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.5 · 2026-12-12 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
+> Versión 0.6 · 2026-12-13 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
@@ -8,7 +8,7 @@ Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25�
 ## 2. Quién la usa
 - **Administrador:** define precios, ve quién debe, anula errores, registra pagos.
 - **Operador (segunda persona de la familia):** pantalla mínima para registrar pagos y consultar saldos.
-- **Clientes y visitantes:** no entran. Solo ven la página pública (nombre, tarifas, formas de pago, ubicación).
+- **Clientes y visitantes:** no entran. Solo ven la página pública.
 
 ## 3. Cómo se maneja el dinero (la idea central)
 Cada cliente tiene una **cuenta** con dos columnas:
@@ -33,7 +33,7 @@ Reglas que lo hacen confiable:
 | Deudores y comprobante | Quién debe y recibo en PDF |
 | Días y visitantes | Cobro rápido por noche, día o 24 h |
 | Configuración | Nombre y contacto del negocio; precios desde I3 |
-| Página pública | Tarifas (salen de los mismos precios) y contacto |
+| Página pública | Contacto, dirección y formas de pago; tarifas desde I3 |
 
 ## 5. Cómo está construido (3 piezas)
 ```
@@ -49,10 +49,10 @@ Navegador ──► Frontend (Vercel): las pantallas
 
 ## 6. Dónde viven los datos y cómo se publica
 - **Datos:** en Neon, en un esquema propio: un apartado de la base solo para el parqueadero.
-- **Dos llaves:** «migrador» construye y cambia las tablas; «app», la del día a día, lee, anota y corrige, pero no puede borrar. Aunque el programa falle, la base no deja borrar.
+- **Dos llaves:** «migrador» construye y cambia las tablas; «app», la del día a día, lee, anota y corrige, pero no borra: aunque el programa falle, la base no lo deja.
 - **Datos del negocio:** el nombre, el WhatsApp (también el Nequi) y la dirección viven en la base, nunca en el código. El administrador los cambia en Configuración; la página pública los lee sin entrar (RF-37).
-- **Las tablas se crean solas** al arrancar: Flyway aplica en orden los cambios numerados que falten, sin repetir.
-- **Publicar el backend es automático** cuando un cambio se aprueba y pasan las pruebas automáticas. Si la nueva versión no responde en 4 minutos, vuelve sola la anterior (rollback) y avisa.
+- **Las tablas se crean solas** al arrancar, en orden y sin repetir (Flyway).
+- **Publicar el backend es automático** cuando un cambio aprobado pasa las pruebas; si la versión nueva no responde en 4 minutos, vuelve sola la anterior y avisa.
 
 ## 7. Seguridad y resistencia
 **Desde I1:**
@@ -61,10 +61,12 @@ Navegador ──► Frontend (Vercel): las pantallas
 - Solo la página del negocio llama al servidor; en producción solo queda abierta la página técnica que dice si vive, y todo dato que entra se revisa.
 - Sin claves ni datos reales en el código.
 
-**Más adelante:** aviso de espera si el servidor duerme y copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
+**Desde I2:** si el servidor duerme, la página pública no salta y el ingreso avisa «Despertando el servidor…».
+
+**Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan los cimientos (I0), el acceso (I1) y la Configuración del negocio (I2):** las tres piezas, la base con sus dos llaves, la publicación automática con vuelta atrás, la entrada con roles y los datos de contacto.
+**Hoy funcionan los cimientos (I0), el acceso (I1) y la página pública (I2):** las tres piezas, la base con sus dos llaves, la publicación automática con vuelta atrás, la entrada con roles y los datos del negocio en la página y el ingreso.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 

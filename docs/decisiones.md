@@ -1974,3 +1974,116 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Opcionales que pidió el dueño: la ayuda de la dirección dice «Si la deja vacía, la página pública no muestra la dirección ni el enlace al mapa», porque D50(8) pide un enlace y no un mapa incrustado; y `laRutaPublicaNoAceptaEscrituras` también manda `PUT`, que `API.md` promete y ninguna prueba comprobaba.
 - Decidido por la IA, sin objeción del dueño: queda sin cambiar el SQL de las pruebas usa parámetros `?` con `JdbcTemplate`. No concatena texto y es código de prueba (RNF-26).
 - Después de las correcciones: `clean verify` con 57 pruebas en verde y 0 `[WARNING]`; `lint` con 0 errores y 9 avisos; `build` de 402,56 kB (antes 402,55).
+
+### BSM-19 · Base visual, landing e inicio de sesión (I2, segunda parte)
+
+**Spec v0.2 (2026-12-13).** La rama se creó desde BSM-18 con la spec v0.1 y se rebasó sobre `develop` después de fusionar #131 y #132.
+- Decisión del dueño (D52, análisis v0.38): la app sigue con `withHashLocation`. El salto al contenido lo hace el código: el clic cancela la navegación, da el foco a `<main tabindex="-1">` y lo desplaza a la vista, sin animación con `prefers-reduced-motion`. Motivo: hoy el router toma `#main-content` como la ruta `/main-content` y `'**'` lleva a la raíz; sin hash, Angular pide `<base href="/">` (hoy `index.html` no lo tiene), y el navegador resolvería `#main-content` contra la raíz y no contra la página, así que desde `/#/login` el salto recargaría la landing.
+- CA7 suma la prueba manual del salto con Tab y Enter, desde `/#/login` y desde la landing. CA5 busca `href="#` (con cualquier fragmento) y solo admite `#main-content`.
+- Caso borde nuevo, pedido del dueño en el paso 4 de BSM-18: en la vista previa de Vercel el CORS rechaza el `GET` público (D48(3)) y la landing muestra el aviso sin datos; la landing completa se comprueba en local y en producción.
+- Para seguir en 900 palabras, el dueño aprobó estos recortes:
+  - el resumen, en una línea;
+  - «Sin enlaces `#`, testimonios, reservas ni cifras», que CA5 ya busca;
+  - la mención de `design-taste-frontend`: RNF-21 ya pide diseñar la landing con `taste-skill`, de donde sale esa skill;
+  - la salida del logo vectorial, porque el logo ya está aprobado;
+  - palabras sueltas en 4.1, 4.4, la CSP, CA4, CA8 y CA9.
+- La spec depende del análisis v0.38 y de la spec de BSM-18 v0.4.
+
+**Plan (tramo C, 2026-12-13).** `docs/specs/02-base-visual-landing-plan.md` v0.1, siete pasos: medir; sistema de diseño; landing; login; salto al contenido; recorrido local y servido como en producción; criterios y PR.
+- Hallazgo del inventario: `glow`, `btn-blue`, `badge-blue`, `success` y `danger` se usan también en el login, el menú y las pantallas privadas (Usuarios, Tarifas, Vehículos y Configuración). Por eso el paso 2 es el más riesgoso: el paso 1 lista cada uso y captura esas pantallas para compararlas después.
+- El boceto aprobado está en `~/yourparking-boceto-I2`, fuera del repositorio. Se usa como referencia y no se copia: tiene un perfil de Chrome y scripts de captura.
+- Decidido por la IA sin preguntar, a revisar con el plan:
+  - La fuente Outfit se sigue cargando como hoy, con el `@import` que el build pone en línea, igual que el boceto. Así la CSP no debería cambiar.
+  - El salto al contenido va en un paso propio (el 5), junto con la comprobación de `prefers-reduced-motion` (CA8), porque los dos se prueban con teclado y emulación y no con capturas.
+  - El paso 7 también pone al día `FRONTEND.md`: hoy dice que la app usa «HashRouter» y no habla del sistema de diseño.
+
+**Paso 1 (2026-12-13, sobre `c6c5d25`).** Punto de partida sin cambios; las cifras están en el plan.
+- Hallazgo: `glow`, `btn-blue` y `badge-blue` no las usa ningún componente; solo están definidas en `styles.css`. El riesgo del paso 2 queda en `success`, `danger` y `white`, que sí usan las pantallas privadas.
+- Hallazgo: en el tema claro no cumplen AA `neutral-500`, `primary-400`, `accent-300`, `success-500` y `danger-500`. Tampoco el texto blanco de los botones sobre `primary-600` (3,56) y `success-600` (3,30), en los dos temas. Los cambia el paso 2 (CA6).
+- Hallazgo: CA5 busca precios con `\$[0-9]` y encuentra `'$0'` en `formatCurrency` (`core/utils/format.ts`), que usa Tarifas. No es un precio escrito en el frontend, sino el valor por omisión del formato. `formatCurrency` además admite dos decimales, contra la regla de pesos sin decimales; Tarifas se rehace en I3 (RF-35).
+- Hallazgo: RNF-28 encuentra la carpeta `core/utils/`, un nombre genérico de antes de I2. AGENTS.md pide no renombrar en masa.
+- Hallazgo: NG0100 y NG0955, del encargo aparte de Usuarios, también salen al entrar desde el login y en Vehículos y Tarifas. Se suman a ese encargo; no son de BSM-19.
+- Comprobado en el navegador lo que dice D52: desde `/#/login`, el salto lleva a la landing.
+- Entorno: `bsm19-paso1-db` en el 5437 con `db/roles.sql`, el jar en el 8080 contra esa base, `ng serve` en el 4200 y `dist/` en el 8090. Usuarios `ADMIN` y `OPERATOR` ficticios y datos ficticios, insertados por SQL. Claves al azar, sin mostrar. Al terminar, cada proceso se detuvo por su PID (`ng serve` deja un hijo en el 4200) y el contenedor se borró con su volumen.
+- Decidido por la IA sin preguntar: `dist/` se sirvió con un servidor propio de 20 líneas, que aplica las cabeceras de `vercel.json` y reescribe a `index.html` las rutas que no existen. `python3 -m http.server` no manda cabeceras y no hubiera probado la CSP.
+
+**Tareas para la spec de I3** (decisión del dueño, 2026-12-13, a raíz del paso 1 de BSM-19):
+- `formatCurrency` (`core/utils/format.ts`) rompe la regla de pesos enteros: admite dos decimales. Además, cuando falta el precio muestra `'$0'`, que se lee como gratis. I3 la corrige: sin decimales, y sin cifra cuando no hay precio.
+- La carpeta `core/utils/` desaparece cuando I3 toque `format.ts` (RNF-28: nombre genérico).
+- Mientras tanto, el informe de CA5 de BSM-19 justifica el `'$0'` como valor por omisión del formato, y el de RNF-28 justifica `core/utils/` porque AGENTS.md pide no renombrar en masa.
+
+**Paso 2 (2026-12-13, sobre `1174f39`).** Sistema de diseño; las cifras están en el plan.
+- Pedido del dueño: el verde de los botones (`success-600`) también cumple AA con texto blanco. Queda en `21 128 61` (5,02:1), igual que el naranja pasa a `#c2410c` (5,18:1).
+- Hallazgo: el texto de tres badges del tema claro no alcanzaba AA sobre su fondo tenue (naranja 4,15, amarillo 4,24, verde 4,09), ni en el rojo del oscuro (4,18). Antes ya fallaban con sus colores propios. En el claro toman el tono 700 de su escala (5,8 a 5,9) y el `danger-500` del oscuro pasa al del boceto (5,33). El texto verde sobre su fondo tenue daba 4,38 en el claro: `success-500` del claro pasa al tono oscuro (4,71).
+- Hallazgo: en una captura, el botón oscuro se veía del naranja de antes. El color calculado en el navegador es `rgb(194, 65, 12)`: era el reflejo de la sombra.
+- Decidido por la IA sin preguntar:
+  - El blanco de los rellenos (botones y menú activo) se escribía `text-[#fff]` en tres sitios de `styles.css`, en el menú y en el salto. Pasa a un color con nombre, `sobre-relleno`, en `tailwind.config.js`, para que los colores vivan solo ahí y en `styles.css` (spec 4.1). `--white` no se toca: en el tema claro es oscuro y funciona como «texto fuerte»; cambiarle el nombre sería renombrar en masa.
+  - Las variables se ajustan sin cambiar sus nombres. `primary-600` y `primary-700` del oscuro bajan un tono (el 700 queda para el `hover`), y `neutral-700` y `neutral-800` del claro toman el borde del boceto.
+  - Los radios del boceto (10 y 14 px) no se copian: las pantallas privadas siguen con `rounded-lg` y `rounded-xl` (8 y 12 px), una diferencia que no cambia la lectura (D50(9)). Sale `xl2`, que nadie usaba.
+  - También sale `transition-colors` (campos, filas de tabla y menú), porque RNF-22 solo admite animar `transform` y `opacity`, y el cambio de tema no se anima (Anexo C).
+  - Las mayúsculas salen de los encabezados de tabla y de «Gestión» (las «etiquetas pequeñas en mayúsculas» de la spec). Se quedan en el campo de la placa, donde escriben la placa en mayúsculas.
+  - Los bordes de los campos del tema claro (`214 211 209` sobre blanco) dan 1,47:1. El boceto aprobado los tiene igual y CA6 mide texto. Se anota para revisarlo si hace falta 3:1 en controles (WCAG 1.4.11).
+
+**Paso 3 (2026-12-13, sobre `b074436`).** Landing; las cifras están en el plan.
+- Hallazgo: `IntersectionObserver` puede entregar varias entradas en una sola llamada. Si la respuesta de la API cambia la altura de la página, llegan juntas «fuera de vista» y «en vista», y quien lee solo la primera deja el bloque invisible para siempre. Se vio con la API caída a 360 px. La directiva mira todas las entradas.
+- Hallazgo: con `ng serve` arriba, editar un archivo recarga la página a mitad de un recorrido. La primera corrida después de un cambio no cuenta.
+- Decidido por la IA sin preguntar:
+  - `appAparece` vive en `landing/` y no en `shared/ui`: solo la usa la landing (RNF-26). El logo sí va en `shared/ui`, porque el paso 4 lo pone en el login.
+  - `app-theme-toggle` recibe su clase como entrada (por defecto la de antes) para tener 44 × 44 en la cabecera sin cambiar las pantallas privadas.
+  - Sin WhatsApp, la tarjeta de Tarifas deja solo la primera línea. Con la API caída, «Cómo se paga» dice solo «Efectivo», porque el Nequi es el número del WhatsApp.
+  - El agujero del pin se pinta con `ink-950`, el fondo de la página, en los dos temas.
+  - La descripción de `index.html` lleva punto final.
+
+**Paso 4 (2026-12-13, sobre `ee8364e`).** Login; las cifras están en el plan.
+- Hallazgo: `.btn` apaga los botones deshabilitados con `opacity-50`. En el login el botón está deshabilitado mientras espera, y con cualquier opacidad el texto blanco sobre el naranja cae bajo AA en el tema claro (con 0,85 da 4,06). Mientras espera conserva su color y el indicador dice que está ocupado.
+- Hallazgo: el primer intento de entrada después de arrancar el backend tarda más de 400 ms (BCrypt en frío). Al medir A5, el recorrido espera la llegada del error y no un tiempo fijo.
+- Decidido por la IA sin preguntar:
+  - «Volver al inicio» pasa de botón con `router.navigate` a enlace (`routerLink`): lleva a otra página, y así se abre también en otra pestaña. Sale `goHome()`.
+  - Si el `GET` público falla, el login no dice nada: el nombre es un adorno y el acceso sigue (RNF-10). La línea del nombre guarda su alto para que la tarjeta no salte cuando llega.
+  - El aviso de A4 va en su propia región `aria-live`, como el error, para que el lector de pantalla también lo diga.
+  - Los campos llevan `autocomplete` (`username` y `current-password`) para que el celular ofrezca la clave guardada.
+  - El indicador que gira usa `animate-spin` de Tailwind: solo anima `transform`, y con movimiento reducido se detiene.
+  - `public/assets/YourParking.png` queda sin uso tras este paso. No se borra sin la aprobación del dueño.
+
+**Paso 5 (2026-12-13, sobre `2ada183`).** Salto al contenido; las cifras están en el plan.
+- Hallazgo: el `<main id="main-content">` de `app.component` envolvía toda la página, cabecera incluida, así que aun con el foco bien puesto el salto no se saltaba nada. El panel tenía además un segundo `<main>` dentro del primero, y HTML admite uno solo visible.
+- Hallazgo: `scrollIntoView()` sin opciones sigue el `scroll-behavior` del documento. Basta el bloque de `prefers-reduced-motion` de `styles.css` para que el salto llegue sin animación; el código no pregunta por la preferencia.
+- Pedido del dueño: borrar `public/assets/YourParking.png`, que tras el paso 4 no usaba nada; la carpeta `assets` se va con él. Queda en la historia de git.
+- Decidido por la IA sin preguntar:
+  - Cada página tiene su propio `<main id="main-content" tabindex="-1">` justo después de su cabecera (landing, login y panel). En el panel solo cambian el `id`, el `tabindex` y el contorno: no es un rediseño (D50(9)).
+  - El contorno del foco del `<main>` se oculta (`outline-none`): el contenido ya está a la vista y el siguiente Tab muestra el foco del primer control.
+  - El enlace «Saltar al contenido» sube a 44 px de alto (`focus:py-2.5`), aunque solo se llega a él con el teclado.
+
+**Paso 6 (2026-12-13, sobre `9dc72d7`).** App completa servida como en producción; las cifras están en el plan.
+- Hallazgo: desde que la landing llama a la API, `dist/` servido con la CSP literal de `vercel.json` rechaza la llamada a la API local (`connect-src` solo nombra Heroku). No es un defecto: en Vercel el build pone `VITE_API_URL` en `apiUrl`, y esa URL es la de `connect-src`. Para probar en local, el servidor de prueba cambia solo `connect-src`. En el paso 1 no se vio porque la landing aún no pedía datos.
+- Hallazgo: con la API caída o desde un origen ajeno, el pie de la landing queda como una franja vacía con su borde, porque solo lleva el nombre. Se le propone al dueño mostrar el pie solo cuando hay nombre.
+- Decidido por la IA sin preguntar: el nombre de prueba de CA9 es `Motos La Diagonal`, ficticio, en una base desechable.
+
+**Paso 7 (2026-12-13, sobre `1c9f02f`).** Criterios y documentos; las cifras están en el plan.
+- Pedido del dueño: el pie de la landing sale solo cuando hay nombre, igual que los demás bloques vacíos (D50(4)), en un commit `feat(frontend)` aparte y antes de revisar los criterios.
+- Hallazgo: en zsh, una variable sin comillas no se parte en palabras. Una búsqueda con `grep $EXC` no aplicó las exclusiones y mostró `target/`. Las exclusiones van escritas una por una.
+- Decidido por la IA sin preguntar:
+  - `EXPLICACION_SISTEMA.md`: para contar I2 en 900 palabras se acortaron frases de la sección 6 sin quitar ideas, y la sección 2 deja de listar el contenido de la página pública, que ya está en la tabla de la sección 4.
+  - `FRONTEND.md`: al tocarlo se quitó el emoji del título y la «paleta corporativa», y `public/` ya solo tiene el favicon. Lo demás que está viejo (Nginx, `subscriptions`) no se toca: se limpia cuando un incremento cambie esa parte.
+- CA12, decisión del dueño: aprueba el texto final. «Cubierto y vigilado» es verdad y queda. En el login, un `200` sin token dice «No se pudo iniciar sesión.» y no «Credenciales incorrectas.», porque desde I1 las credenciales malas responden 401 y ese caso sería una falla del servidor; sin conexión dice «No hay conexión con el servidor. Intente de nuevo.».
+
+**Validación (2026-12-13, sesión nueva, `valida-resultado`).** Veredicto: «sirve con reservas». CA2 a CA12 sí; CA1, «no se puede saber»: la spec no dice si una «pieza» es una sección o una viñeta.
+- Corregido en la rama del PR #133:
+  - RNF-28: la entrada `cae` de `app-logo` valía `false` y los dos usos pasaban `true`. Sale: el logo siempre anima el pin. Sale también el `[tamano]="36"` de la landing, que repetía el valor por omisión.
+  - A 360 px el enlace de la cabecera de la landing quedaba sin nombre accesible: el SVG es `aria-hidden` y la palabra se ocultaba con `display: none`. Ahora se oculta solo a la vista (`sr-only`). En el navegador, cada enlace y botón de la landing y del login tiene nombre, a 360 px y en escritorio.
+  - Fechas: los pasos 2 a 7 decían 2026-12-14, la fecha UTC; los commits son del 2026-12-13 en hora de Bogotá. Se corrigió en el plan, aquí y en `EXPLICACION_SISTEMA.md`. El paso 6 citaba `c9291b8`, que el `--amend` reemplazó por `9dc72d7`.
+- Anotado, sin cambio: el pin del logo da 2,81:1 sobre el fondo claro; es decorativo y WCAG no lo exige.
+- Espera la decisión del dueño (tramo especificar): qué es una «pieza» en CA1, si CA7 suma el nombre accesible y si 4.2 dice «la marca» en la cabecera.
+
+**Spec v0.3 (2026-12-13), decisión del dueño sobre la validación.**
+- CA1 se mantuvo como en BSM-18: «pieza» es cada viñeta, fila y caso borde, y no se cambió por «sección», porque eso sería ajustar el criterio para aprobar. Se agregaron las citas que faltaban: la página y su cabecera (RF-36), el contacto por WhatsApp y el pie (RF-37), la descripción de `index.html` (RF-36) y su script (RNF-17), el nombre en el login (RF-37, RNF-10), las filas A1 (D50(1), D50(7)), A3 (D50(7)) y A5 (Anexo C), el hundido (RNF-22), la CSP (RNF-17), y los casos «sin WhatsApp o sin dirección» (D50(4)) y «comillas» (D50(8)).
+- Además: CA7 pide nombre accesible en cada enlace y botón a 360 px; 4.2 dice «la marca» en la cabecera; 4.1 deja el motivo del salto a D52.
+- Recortes de redacción, sin quitar reglas: «El logo cuenta dentro de A1 y de A3», que ahora dicen las filas con D50(7); «sin «Muy pronto»», que ya excluye la descripción fija; «Aprobado en el boceto», que exige CA4; y «escala de» pasa a «escala». Medida desde la raíz, sin la línea de estado: 899 palabras.
+
+**Validación 2 (2026-12-13, sesión nueva, `valida-resultado`).** Veredicto: «sirve con reservas». CA2 a CA12 sí: CA5, CA6, CA7, CA8 (sin datos) y CA10 los reprodujo sobre `dist/`; CA9 y la parte de CA8 y CA10 que necesita datos descansan en el registro de los pasos 3 a 6. CA1 no en la v0.2 y sí en la v0.3 (`efa2fd7`), sin aflojar el criterio. RNF-28 de los dos archivos nuevos, sí.
+- Corregido: el plan citaba la spec v0.2 en el estado, en «Depende de» y en «Qué se entrega». Ahora cita la v0.3 y aclara que los pasos se ejecutaron con la v0.2 y que la v0.3 solo agrega citas, el nombre accesible de CA7 y «la marca» en 4.2. «Qué se entrega» también nombra los commits que se sumaron después del paso 7.
+- Anotado, sin cambio:
+  - La spec v0.3 mide 899 palabras y `EXPLICACION_SISTEMA.md`, 900: lo que I3 agregue a esta spec o a la explicación tiene que recortar otro tanto.
+  - El agujero del pin se pinta con `ink-950`, el fondo de la página; sobre la tarjeta del login (`ink-900`) se ve de otro tono. Es estético y ningún criterio lo mide.
+  - El h1 dice «Yumbo»: es la ciudad, no la dirección, y D41 la permite.
+
