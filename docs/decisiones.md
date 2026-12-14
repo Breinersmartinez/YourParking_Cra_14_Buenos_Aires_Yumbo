@@ -1974,3 +1974,17 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Opcionales que pidió el dueño: la ayuda de la dirección dice «Si la deja vacía, la página pública no muestra la dirección ni el enlace al mapa», porque D50(8) pide un enlace y no un mapa incrustado; y `laRutaPublicaNoAceptaEscrituras` también manda `PUT`, que `API.md` promete y ninguna prueba comprobaba.
 - Decidido por la IA, sin objeción del dueño: queda sin cambiar el SQL de las pruebas usa parámetros `?` con `JdbcTemplate`. No concatena texto y es código de prueba (RNF-26).
 - Después de las correcciones: `clean verify` con 57 pruebas en verde y 0 `[WARNING]`; `lint` con 0 errores y 9 avisos; `build` de 402,56 kB (antes 402,55).
+
+### BSM-19 · Base visual, landing e inicio de sesión (I2, segunda parte)
+
+**Spec v0.2 (2026-12-13).** La rama se creó desde BSM-18 con la spec v0.1 y se rebasó sobre `develop` después de fusionar #131 y #132.
+- Decisión del dueño (D52, análisis v0.38): la app sigue con `withHashLocation`. El salto al contenido lo hace el código: el clic cancela la navegación, da el foco a `<main tabindex="-1">` y lo desplaza a la vista, sin animación con `prefers-reduced-motion`. Motivo: hoy el router toma `#main-content` como la ruta `/main-content` y `'**'` lleva a la raíz; sin hash, Angular pide `<base href="/">` (hoy `index.html` no lo tiene), y el navegador resolvería `#main-content` contra la raíz y no contra la página, así que desde `/#/login` el salto recargaría la landing.
+- CA7 suma la prueba manual del salto con Tab y Enter, desde `/#/login` y desde la landing. CA5 busca `href="#` (con cualquier fragmento) y solo admite `#main-content`.
+- Caso borde nuevo, pedido del dueño en el paso 4 de BSM-18: en la vista previa de Vercel el CORS rechaza el `GET` público (D48(3)) y la landing muestra el aviso sin datos; la landing completa se comprueba en local y en producción.
+- Para seguir en 900 palabras, el dueño aprobó estos recortes:
+  - el resumen, en una línea;
+  - «Sin enlaces `#`, testimonios, reservas ni cifras», que CA5 ya busca;
+  - la mención de `design-taste-frontend`: RNF-21 ya pide diseñar la landing con `taste-skill`, de donde sale esa skill;
+  - la salida del logo vectorial, porque el logo ya está aprobado;
+  - palabras sueltas en 4.1, 4.4, la CSP, CA4, CA8 y CA9.
+- La spec depende del análisis v0.38 y de la spec de BSM-18 v0.4.
