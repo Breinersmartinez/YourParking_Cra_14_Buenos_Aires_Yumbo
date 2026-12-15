@@ -2169,3 +2169,14 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 - Comprobado con el borrador corregido, en H2 con una prueba temporal ya borrada y en una PostgreSQL 18 desechable ya detenida: las dos bases aceptan programar, anular y volver a programar la misma fecha (la fila anulada se conserva) y rechazan un `TIPO` fuera de la lista, la anulación a medias en los dos sentidos y una moto sin cliente.
 - Hallazgo: en la PostgreSQL desechable, `pg_isready` responde antes del reinicio que hace la imagen al terminar de crear la base, y el primer `psql` falló con «the database system is starting up». La espera ahora pide tres consultas seguidas que respondan.
 - Decidido por la IA sin preguntar: la spec volvió a 900 palabras recortando redacción, sin quitar reglas; el caso borde «dos motos sin placa» salió porque CA6 lo prueba.
+
+**Paso 2 (2026-12-14, sobre `106872e`).** Tablas y entidades de clientes y motos; las cifras están en el plan.
+- Aprobado por el dueño: `V3__clientes_y_motos.sql` tal como se mostró, con la anulación de D53(14).
+- Comprobado: el jar de `main` en `1886d82`, el que está en Heroku, arranca y trabaja sobre la base migrada a `V3`; Flyway solo avisa que la versión de la base es más nueva que la última que conoce. Un rollback de Heroku después de esta release no deja la API caída (4.4, CA10).
+- Hallazgo: el jar se llama `parking_management-0.0.1-SNAPSHOT.jar`, con guion bajo; el primer intento de arrancarlo usó un patrón con guion y no arrancó nada.
+- Decidido por la IA sin preguntar:
+  - `Cliente` y `Moto` tienen sus listas (`motos` y `planes`) con `CascadeType.PERSIST`, para que el alta guarde cliente, motos y planes de una vez (RN-01). Sin `REMOVE`: nada se borra (RN-10).
+  - `PlanMoto` no tiene repositorio en este paso, porque nadie lo usaría todavía (RNF-28).
+  - `TipoPlan` va en `model/moto/`, junto a `PlanMoto`, y no en una carpeta `enums` aparte: es el único enum del módulo.
+  - La prueba de tablas usa `@Transactional` para deshacer cada caso, porque la base H2 se comparte entre clases de prueba.
+  - El `ADMIN` de la comprobación en PostgreSQL se creó por SQL con un hash de `htpasswd`, como en `DEPLOYMENT.md`, con clave al azar que no se mostró.
