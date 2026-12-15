@@ -2157,3 +2157,15 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 - Hallazgo: `ManejoDeErrores` no tiene forma de dar un 400 con campo fuera de Bean Validation, y el 409 no dice campo. Se le pregunta al dueño antes del paso 3.
 - Hallazgo: dos pruebas de I1 usan las rutas de vehículos y abonos (la de inyección y la de permisos del `OPERATOR`). El paso 4 las pasa a las rutas de clientes y motos sin perder lo que prueban.
 - Decidido por la IA sin preguntar: la sonda de H2 usó una base propia en memoria y JDBC directo, sin Spring, para medir solo las restricciones, y se borró al terminar.
+
+**Paso 2, antes de escribir `V3` (2026-12-14).** El dueño revisó el primer borrador y pidió poder anular un cambio de plan futuro: sin eso, un cambio puesto por error entraría en vigor solo, porque `app` no borra filas. Queda en el análisis como D53(14), en la spec v0.3 y en el plan v0.3.
+- `PLAN_MOTO` suma `FECHA_ANULACION` y `ANULADO_POR`, nulas mientras el cambio vale, con un `CHECK` que exige las dos o ninguna.
+- Decidido por la IA sin preguntar:
+  - El choque con `UNIQUE (ID_MOTO, DESDE)` se resuelve quitando el `UNIQUE` y comprobando en el servicio que no haya otro cambio sin anular en esa fecha, como la placa (D43(5)). Reutilizar la fila borraría quién anuló y cuándo. Queda un índice común en `(ID_MOTO, DESDE)` para leer la historia.
+  - La anulación es `POST /api/motos/{id}/planes/{idPlan}/anulacion` con `PLANES` `ELIMINAR`, porque en AGENTS.md `ELIMINAR` significa anular o desactivar; el `OPERATOR` no tiene `ELIMINAR` en ningún módulo (D48(1)).
+  - Un cambio que dejaría la moto sin ningún plan sin anular no se anula (`409`), porque toda moto tiene plan (RN-01). Solo pasa si el primer plan de la moto empieza en el futuro.
+  - Anular no pide motivo: D53(14) pide fecha y usuario, y el motivo es una regla de cargos y pagos.
+  - En el boceto, «Anular cambio» aparece en la tarjeta solo cuando la moto tiene un cambio que aún no rige, y no para el `OPERATOR`. Capturado a 360 px en tema claro, en escritorio y como `OPERATOR`.
+- Comprobado con el borrador corregido, en H2 con una prueba temporal ya borrada y en una PostgreSQL 18 desechable ya detenida: las dos bases aceptan programar, anular y volver a programar la misma fecha (la fila anulada se conserva) y rechazan un `TIPO` fuera de la lista, la anulación a medias en los dos sentidos y una moto sin cliente.
+- Hallazgo: en la PostgreSQL desechable, `pg_isready` responde antes del reinicio que hace la imagen al terminar de crear la base, y el primer `psql` falló con «the database system is starting up». La espera ahora pide tres consultas seguidas que respondan.
+- Decidido por la IA sin preguntar: la spec volvió a 900 palabras recortando redacción, sin quitar reglas; el caso borde «dos motos sin placa» salió porque CA6 lo prueba.
