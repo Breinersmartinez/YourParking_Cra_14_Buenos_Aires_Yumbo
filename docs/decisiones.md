@@ -2134,3 +2134,15 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - La ayuda de la fecha dice el día de pago que resulta («Paga el 14 de cada mes») y cómo registrar a un cliente del cuaderno (D53(6)).
   - El `409` de la placa nombra al cliente que ya la tiene, porque quien registra necesita saber dónde está la otra moto; es una pantalla privada.
   - El menú queda Clientes, Tarifas, Usuarios y Configuración, y la palabra «Gestión» no se dibuja.
+
+**Boceto aprobado (2026-12-14)**, con dos ajustes del dueño, ya hechos en el boceto y vueltos a capturar:
+- Mientras reactivar quede fuera de BSM-20 (D53(13)), la confirmación de la baja, de la moto y del cliente, dice que por ahora no se puede deshacer desde la app.
+- En la lista, cada moto lleva su plan en la misma línea, también cuando el cliente tiene varias. A 360 px, una descripción larga se corta con «…» para que el plan quepa; la descripción completa se ve en el detalle.
+- Hallazgo al aplicar el segundo ajuste: con el plan en la misma línea, los chips se salían de la tarjeta, porque las columnas de la fila no se encogían. Corregido en el boceto (`min-width: 0`); el paso 6 del plan lo vuelve a mirar en la pantalla real.
+
+**Plan (tramo C, 2026-12-14).** `specs/03-clientes-motos-plan.md` v0.1, siete pasos: medir; tablas y entidades; API; quitar `Vehicle` y `Subscription`; pantalla; recorrido local; criterios y PR. Piden aprobación el 2 (contenido de `V3`), el 3 (`Modulo` y `Permisos`) y el 4 (la lista de archivos que se borran). Ninguno trae dependencias ni toca `SecurityConfig`.
+- Decidido por la IA sin preguntar, a revisar con el plan:
+  - Quitar `Vehicle` y `Subscription` va en un paso propio (el 4), después de la API nueva y antes de la pantalla: así el borrado se revisa solo y la pantalla de Clientes no convive con la de Vehículos.
+  - La compatibilidad de `V3` (4.4) se prueba arrancando el jar de `main` en `1886d82`, el que está en Heroku, sobre la base migrada en PostgreSQL.
+  - Las pruebas que dependen de «hoy» fijan el reloj en el 2026-12-14 de Bogotá.
+  - El recorrido en local con los dos roles es un paso aparte (el 6), con sus capturas comparadas con el boceto.
