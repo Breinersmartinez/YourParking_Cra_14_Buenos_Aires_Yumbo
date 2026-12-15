@@ -2180,3 +2180,18 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - `TipoPlan` va en `model/moto/`, junto a `PlanMoto`, y no en una carpeta `enums` aparte: es el único enum del módulo.
   - La prueba de tablas usa `@Transactional` para deshacer cada caso, porque la base H2 se comparte entre clases de prueba.
   - El `ADMIN` de la comprobación en PostgreSQL se creó por SQL con un hash de `htpasswd`, como en `DEPLOYMENT.md`, con clave al azar que no se mostró.
+
+**Paso 3 (2026-12-14, sobre `a3ca5d3`).** API de clientes, motos y planes; las cifras están en el plan.
+- Aprobado por el dueño: `Modulo.CLIENTES` y la fila del `OPERATOR` (`VER`, `CREAR`, `ACTUALIZAR`; en `PLANES` solo `VER`). El alta pide `CLIENTES` y `MOTOS` `CREAR` y nunca `PLANES` `CREAR`, con la prueba positiva del `OPERATOR` (alta con dos motos, una sin placa, y una moto con su plan agregada a un cliente que ya existe). La spec pasa a v0.4 con esa fila.
+- Las dos decisiones del paso 1, como se le propusieron al dueño: la fecha pasada del cambio de plan sale como `400` de Bean Validation (`@FutureOrPresent`), con el `Clock` de Bogotá como `ClockProvider` del validador; el `409` de la placa trae el campo en `campos` (`motos[1].placa` en el alta, `placa` en una moto), y la pantalla lo pone junto a la casilla.
+- Comprobado: con el reloj de la prueba movido al 2026-12-20, la baja toma ese día y el cambio del 14 da `400`. El validador y los servicios leen el mismo reloj, y la prueba no depende del día en que corre.
+- Hallazgo: con un token válido, `@Valid` corre antes que `@PreAuthorize`, así que un `OPERATOR` que manda un cuerpo inválido a `/planes` recibe `400` y no `403`. No expone nada (el `400` solo describe la forma del cuerpo) y sin token sigue saliendo `401` antes de la validación, como prueba `sinTokenUnCuerpoInvalidoResponde401`. Se anota para no confundirlo en el paso 6.
+- Decidido por la IA sin preguntar:
+  - `NoEncontradoException` da `404` con mensaje, en lugar de la `RuntimeException` genérica que usan los servicios viejos (`AGENTS.md`).
+  - `POST /api/clientes/{id}/motos` vive en `MotoController`, porque pide `MOTOS` `CREAR`; la ruta sigue la tabla de 4.3.
+  - La respuesta de una moto trae `planVigente` y `cambiosProgramados` (sin los anulados): la pantalla necesita el id del cambio para «Anular cambio». Por eso `cambiarPlan` hace `flush` antes de responder; sigue sin `PlanMotoRepository`.
+  - El primer plan de una moto acepta cualquier fecha, también futura (D53(12)); si es futura, la moto no tiene plan vigente hasta ese día y ese plan no se anula, porque es el único.
+  - Un cambio de plan con el mismo tipo que el vigente se acepta: en el plan mensual mueve el día de pago (D53(6)).
+  - La placa se normaliza en el `setter` del DTO (sin espacios y en mayúsculas) antes de validar el patrón, y una placa vacía queda nula. Dos motos del mismo alta con la misma placa dan `409` con el campo de la segunda.
+  - Los mensajes de validación van en español y dicen qué hacer («escriba el alias», «agregue al menos una moto», «el cambio rige desde hoy o después»), porque la pantalla los muestra bajo la casilla.
+  - La spec volvió a 900 palabras recortando dos frases, sin quitar reglas.

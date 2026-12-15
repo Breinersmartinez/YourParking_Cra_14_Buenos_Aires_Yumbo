@@ -1,6 +1,6 @@
 # Clientes y motos: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.3 · 2026-12-14 · con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
+**Estado:** v0.4 · 2026-12-14 · el alta pide `CLIENTES` y `MOTOS` (paso 3 del plan); con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.39, [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -25,7 +25,7 @@ Precios (BSM-21); cargos, pagos y pago inicial (I4); días de cliente (I7); borr
   - `CLIENTE`: `ALIAS` obligatorio (80); `TELEFONO` y `NOTA` (500) opcionales; `FECHA_BAJA`, nula si está activo. Sin cédula (D53(9)).
   - `MOTO`: `ID_CLIENTE`, `PLACA` y `DESCRIPCION` opcionales y `FECHA_BAJA` (RF-02).
   - `PLAN_MOTO`: `ID_MOTO`, `TIPO` (`MENSUAL` o `POR_DIAS`), `DESDE` y la anulación (fecha y usuario). Rige el de mayor `DESDE` hasta hoy sin anular (D53(5), D53(14)).
-- El día de pago es el día de `DESDE` del plan mensual y no se guarda (RN-02, D53(6)).
+- El día de pago es el de `DESDE` del plan mensual y no se guarda (RN-02, D53(6)).
 - «Hoy» sale del `Clock` de `America/Bogota` (RN-14); `app`, con permisos por omisión (D43(1)).
 
 ### 4.2 Reglas
@@ -39,12 +39,12 @@ Precios (BSM-21); cargos, pagos y pago inicial (I4); días de cliente (I7); borr
 ### 4.3 API y permisos
 
 - Capas simples (RNF-23, D32). `@Valid` en cada entrada; el `400` dice el campo (RNF-16).
-- `Modulo` suma `CLIENTES`. El `OPERATOR` ve, crea y edita clientes y motos; cambiar o anular el plan y dar de baja son del `ADMIN` (D53(2), D53(14), D48(1)).
+- `Modulo` suma `CLIENTES`. El `OPERATOR` ve, crea y edita clientes y motos; cambiar o anular el plan y las bajas son del `ADMIN` (D53(2), D53(14), D48(1)).
 
 | Ruta | Permiso (D53(2)) |
 |---|---|
 | `GET /api/clientes` y `/{id}`, con motos y plan vigente | `CLIENTES` `VER` |
-| `POST /api/clientes`, con sus motos | `CLIENTES` `CREAR` |
+| `POST /api/clientes`, con sus motos | `CLIENTES` y `MOTOS` `CREAR` |
 | `PUT /api/clientes/{id}` | `CLIENTES` `ACTUALIZAR` |
 | `POST /api/clientes/{id}/motos` | `MOTOS` `CREAR` |
 | `PUT /api/motos/{id}` | `MOTOS` `ACTUALIZAR` |

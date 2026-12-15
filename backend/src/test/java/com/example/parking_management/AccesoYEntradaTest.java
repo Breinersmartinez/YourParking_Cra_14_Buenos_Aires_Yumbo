@@ -64,7 +64,10 @@ class AccesoYEntradaTest {
             }
         }
         assertThat(probadas).hasSizeGreaterThanOrEqualTo(24)
-                .contains("PUT /api/rates/{id}", "POST /api/auth/register", "PUT /api/vehicles/{plate}", "PUT /api/negocio");
+                .contains("PUT /api/rates/{id}", "POST /api/auth/register", "PUT /api/vehicles/{plate}", "PUT /api/negocio",
+                        "GET /api/clientes", "POST /api/clientes", "POST /api/clientes/{idCliente}/motos",
+                        "POST /api/motos/{id}/planes", "POST /api/motos/{id}/planes/{idPlan}/anulacion",
+                        "POST /api/motos/{id}/baja", "POST /api/clientes/{id}/baja");
         assertThat(sin401).isEmpty();
     }
 
