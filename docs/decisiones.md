@@ -2114,7 +2114,7 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 - El dueño pidió además: la (11) corrige la fila de I3 de `PLAN_DESARROLLO.md` (v0.34), no solo la spec; la (9) corrige la línea de `AGENTS.md` que decía «Placa y cédula son opcionales»; antes de fusionar BSM-22, el dueño cuenta en Neon las filas de `ABONO`, `VEHICULO` y `TARIFA` en producción y, si alguna tiene datos, se detiene y se decide. La sesión le pasa la consulta cuando toque.
 - Aprobó lo que la IA propuso decidir sola: caché de las tarifas públicas con `Cache-Control: max-age=60`, sin caché en el servidor; placa única comprobada en el servicio; `format.ts` a `shared/formato.ts`; recortar `EXPLICACION_SISTEMA.md` para seguir en 900 palabras.
 
-**Decidido por la IA sin preguntar, a revisar con la spec**
+**Decidido por la IA sin preguntar, a revisar con la spec** (las dos primeras las confirmó el dueño el 2026-12-14 y pasaron al análisis v0.39 como D53(12) y D53(13); la spec v0.2 las cita)
 - Un cambio de plan rige desde hoy o después, con la misma regla de D53(3) para los precios, y el primer plan de la moto puede empezar en cualquier fecha (D53(6)). Dos cambios en la misma fecha dan `409`; anular un cambio de plan futuro queda fuera de BSM-20.
 - Reactivar un cliente o una moto queda fuera de BSM-20: RF-04 solo pide desactivar, y qué pasa con el tiempo de baja se decide con los cargos de I4. La baja guarda `FECHA_BAJA`, nula mientras está activo.
 - El teléfono del cliente usa la regla del WhatsApp de BSM-18 (10 dígitos que empiezan por 3). La placa, 5 o 6 letras y números sin espacios y en mayúsculas (`ABC12` o `ABC12D`). Alias de 80 caracteres o menos y nota de 500 o menos.
@@ -2122,3 +2122,15 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 - Un cliente de baja no recibe motos nuevas (`409`), y dar de baja dos veces da `409`.
 - BSM-20 corrige también `formatCurrency` al mover `format.ts`: quitar `formatDateTime`, que deja de usarse con Vehículos, obliga a tocar el archivo, y la bitácora de BSM-19 dice que `core/utils/` desaparece al tocarlo.
 - La spec mide 900 palabras sin la línea de estado (D40); la primera versión midió 1.191 y se recortó sin quitar reglas.
+
+**Boceto (tramo B, 2026-12-14).** HTML estático con datos ficticios, que el dueño guarda fuera del repositorio (`~/yourparking-boceto-BSM-20`), sobre las variables del boceto aprobado de I2 y los radios de las pantallas privadas (8 y 12 px). Capturado con Chrome sin ventana y emulación de dispositivo (360 × 780 móvil y 1366 × 800), en los dos temas: 15 capturas, ninguna desborda.
+- Pantallas: lista de clientes (activos y de baja, búsqueda por alias o placa), alta con sus motos, detalle del cliente con cambio de plan, baja de una moto y la vista del `OPERATOR`; con un `400` (alias vacío y placa mal formada) y un `409` (placa repetida).
+- Hallazgo del primer intento: la lista salía vacía porque el script de la página redeclaraba una constante de `logo.js`, y las pestañas tomaban el estilo del menú por ser un `nav`. Corregido antes de mostrarlo.
+- Decidido por la IA sin preguntar, a revisar en el boceto:
+  - El alta y el detalle son páginas propias (`/admin/clientes/nuevo` y `/admin/clientes/{id}`), no ventanas: así el error nunca queda detrás de un fondo (hallazgo de BSM-17) y a 360 px el formulario usa todo el alto.
+  - El cambio de plan y la confirmación de baja se abren dentro de la tarjeta de la moto, sin ventana.
+  - La lista muestra el plan como «Mensual · paga el 20» o «Por días»; el detalle muestra la historia del plan en una línea y el cambio futuro ya programado.
+  - El alta abre con una moto; «Agregar otra moto» suma un bloque, y «Quitar» solo aparece desde la segunda (RN-01).
+  - La ayuda de la fecha dice el día de pago que resulta («Paga el 14 de cada mes») y cómo registrar a un cliente del cuaderno (D53(6)).
+  - El `409` de la placa nombra al cliente que ya la tiene, porque quien registra necesita saber dónde está la otra moto; es una pantalla privada.
+  - El menú queda Clientes, Tarifas, Usuarios y Configuración, y la palabra «Gestión» no se dibuja.

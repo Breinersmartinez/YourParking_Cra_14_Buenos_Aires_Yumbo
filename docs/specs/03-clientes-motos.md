@@ -1,6 +1,6 @@
 # Clientes y motos: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.1 · 2026-12-13 · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
+**Estado:** v0.2 · 2026-12-14 · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.39, [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -15,7 +15,7 @@ El cliente es una entidad propia, sin inicio de sesión, con una o más motos, c
 
 ## 3. Fuera de alcance
 
-Precios (BSM-21); cargos, pagos y pago inicial (I4); días de cliente (I7); borrar tablas viejas (BSM-22, D53(1)); reactivar, que depende de los cargos de I4; `USUARIO` (D53(8)).
+Precios (BSM-21); cargos, pagos y pago inicial (I4); días de cliente (I7); borrar tablas viejas (BSM-22, D53(1)); reactivar (D53(13)); `USUARIO` (D53(8)).
 
 ## 4. Diseño
 
@@ -33,7 +33,7 @@ Precios (BSM-21); cargos, pagos y pago inicial (I4); días de cliente (I7); borr
 - Teléfono: 10 dígitos de celular, como el WhatsApp (RF-01).
 - La placa se guarda sin espacios, en mayúsculas, con 5 o 6 letras y números (`ABC12`, `ABC12D`). Repetida entre motos activas de clientes activos: `409` con motivo, desde el servicio (RF-02, D53(7), D43(5)).
 - El alta trae una o más motos con su plan inicial, que puede empezar antes de hoy (RN-01, D53(6)).
-- Un cambio de plan rige desde hoy o después (D53(3)); en la fecha de otro cambio, `409` (D53(5)).
+- Un cambio de plan rige desde hoy o después; en la fecha de otro cambio, `409` (D53(12)).
 - Un cliente de baja no recibe motos (`409`) y sus motos no cuentan como activas; la baja repetida da `409` (D53(7), RF-04).
 
 ### 4.3 API y permisos
