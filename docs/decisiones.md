@@ -2146,3 +2146,14 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - La compatibilidad de `V3` (4.4) se prueba arrancando el jar de `main` en `1886d82`, el que está en Heroku, sobre la base migrada en PostgreSQL.
   - Las pruebas que dependen de «hoy» fijan el reloj en el 2026-12-14 de Bogotá.
   - El recorrido en local con los dos roles es un paso aparte (el 6), con sus capturas comparadas con el boceto.
+
+**Plan aprobado (2026-12-14), v0.2**, con dos condiciones del dueño:
+- En la lista a 360 px, la descripción de la moto no se corta con «…»: pasa completa a una segunda línea y el chip del plan queda a la derecha, en la misma fila. Motivo: una moto sin placa solo se reconoce por su descripción, y dos parecidas («Pulsar blanca» y «Pulsar blanca del hijo») quedarían iguales cortadas. Reemplaza el corte con «…» del boceto anterior. Hecho en el boceto (la segunda moto de «Hermanos Ruiz» pasa a «Pulsar blanca del hijo») y vuelto a capturar a 360 px en los dos temas y en escritorio, sin desborde. Se aplica en el paso 5.
+- El inventario del paso 1 dice si `Rate` o Tarifas dependen de algo de `Vehicle` (por ejemplo `VehicleType`). Si es así, el paso 4 lo deja vivo hasta BSM-21 y se le dice al dueño antes de pedirle la lista de borrado.
+
+**Paso 1 (2026-12-14, sobre `d6d7a8f`).** Punto de partida igual a la línea base, inventario del borrado y sonda de H2; las cifras están en el plan.
+- Hallazgo: `User` tiene una relación `@OneToMany` hacia `Vehicle`, sin columna propia. Quitarla toca la entidad del inicio de sesión, pero no el esquema ni `USUARIO` (D53(8)).
+- Hallazgo, condición del dueño: Tarifas depende de `Vehicle` solo en el frontend (`ENUMS.VehicleType` y el tipo `VehicleType` de `core/enums.ts`). Quedan vivos hasta BSM-21. El `VehicleType` del backend no lo usa nadie y sale en el paso 4.
+- Hallazgo: `ManejoDeErrores` no tiene forma de dar un 400 con campo fuera de Bean Validation, y el 409 no dice campo. Se le pregunta al dueño antes del paso 3.
+- Hallazgo: dos pruebas de I1 usan las rutas de vehículos y abonos (la de inyección y la de permisos del `OPERATOR`). El paso 4 las pasa a las rutas de clientes y motos sin perder lo que prueban.
+- Decidido por la IA sin preguntar: la sonda de H2 usó una base propia en memoria y JDBC directo, sin Spring, para medir solo las restricciones, y se borró al terminar.
