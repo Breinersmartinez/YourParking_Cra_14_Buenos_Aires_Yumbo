@@ -159,8 +159,88 @@ class ClientesApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.planVigente.tipo").value("POR_DIAS"))
                 .andExpect(jsonPath("$.planVigente.desde").value("2026-12-14"))
-                .andExpect(jsonPath("$.planAnterior.tipo").value("MENSUAL"))
-                .andExpect(jsonPath("$.planAnterior.desde").value("2026-11-03"));
+                .andExpect(jsonPath("$.planesAnteriores[0].tipo").value("MENSUAL"))
+                .andExpect(jsonPath("$.planesAnteriores[0].desde").value("2026-11-03"));
+    }
+
+    // D54(1): corregir anula la fila y crea otra, también la del alta cuando ya es un plan anterior; nada se borra.
+    @Test
+    void elAdminCorrigeUnPlanSinBorrarElRegistroAnterior() throws Exception {
+        JsonNode arcadio = crear(admin, DON_ARCADIO);
+        long moto = arcadio.at("/motos/0/id").asLong();
+        long delAlta = arcadio.at("/motos/0/planVigente/id").asLong();
+
+        JsonNode corregida = json.readTree(enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delAlta),
+                admin, plan("MENSUAL", "2026-10-03"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planVigente.tipo").value("MENSUAL"))
+                .andExpect(jsonPath("$.planVigente.desde").value("2026-10-03"))
+                .andExpect(jsonPath("$.planesAnteriores", hasSize(0)))
+                .andReturn().getResponse().getContentAsString());
+        assertThat(jdbc.queryForObject("SELECT ANULADO_POR FROM parqueadero.PLAN_MOTO WHERE ID_PLAN_MOTO = ?",
+                String.class, delAlta)).isNotBlank();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM parqueadero.PLAN_MOTO WHERE ID_MOTO = ?",
+                Integer.class, moto)).isEqualTo(2);
+
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2026-12-14")).andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, corregida.at("/planVigente/id").asLong()),
+                admin, plan("POR_DIAS", "2026-10-03"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planVigente.desde").value("2026-12-14"))
+                .andExpect(jsonPath("$.planesAnteriores", hasSize(1)))
+                .andExpect(jsonPath("$.planesAnteriores[0].tipo").value("POR_DIAS"))
+                .andExpect(jsonPath("$.planesAnteriores[0].desde").value("2026-10-03"));
+    }
+
+    // D54(1): la fecha de un tercer plan sigue ocupada y un plan anulado no se corrige.
+    @Test
+    void unaCorreccionQueChocaOEstaIncompletaSeRechaza() throws Exception {
+        JsonNode arcadio = crear(admin, DON_ARCADIO);
+        long moto = arcadio.at("/motos/0/id").asLong();
+        long delAlta = arcadio.at("/motos/0/planVigente/id").asLong();
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2027-01-03")).andExpect(status().isOk());
+
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delAlta), admin, plan("MENSUAL", "2027-01-03"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.campos.desde").value("Ya hay un plan desde esa fecha."));
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delAlta), admin, "{\"tipo\":\"MENSUAL\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.desde").value("escriba la fecha de inicio"));
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delAlta), admin, plan("MENSUAL", "2026-10-03"))
+                .andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delAlta), admin, plan("MENSUAL", "2026-09-03"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Ese plan está anulado."));
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, 999_999), admin, plan("MENSUAL", "2026-09-03"))
+                .andExpect(status().isNotFound());
+    }
+
+    // D54(2): de baja la moto o su cliente, el plan no se cambia, no se corrige y no se anula.
+    @Test
+    void deBajaElPlanNoSeToca() throws Exception {
+        JsonNode arcadio = crear(admin, DON_ARCADIO);
+        long deBaja = arcadio.at("/motos/0/id").asLong();
+        long otra = arcadio.at("/motos/1/id").asLong();
+        long plan = arcadio.at("/motos/0/planVigente/id").asLong();
+        long cambio = json.readTree(enviar(post("/api/motos/{id}/planes", deBaja), admin, plan("POR_DIAS", "2027-01-03"))
+                .andReturn().getResponse().getContentAsString()).at("/cambiosProgramados/0/id").asLong();
+        String motivo = "Está de baja: el plan no se cambia.";
+
+        enviar(post("/api/motos/{id}/baja", deBaja), admin).andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes", deBaja), admin, plan("POR_DIAS", "2027-02-03"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(motivo));
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", deBaja, plan), admin, plan("MENSUAL", "2026-10-03"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(motivo));
+        enviar(post("/api/motos/{id}/planes/{idPlan}/anulacion", deBaja, cambio), admin)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(motivo));
+
+        enviar(post("/api/clientes/{id}/baja", arcadio.get("id").asLong()), admin).andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes", otra), admin, plan("MENSUAL", "2027-01-03"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(motivo));
     }
 
     // CA8: cada 400 dice su campo (RNF-16).
@@ -286,7 +366,7 @@ class ClientesApiTest {
         enviar(get("/api/clientes"), operador).andExpect(status().isOk());
     }
 
-    // CA7: cambiar o anular un plan y dar de baja son del ADMIN (D53(2), D53(14)).
+    // CA7: cambiar, corregir o anular un plan y dar de baja son del ADMIN (D53(2), D54(1)).
     @Test
     void elOperadorNoCambiaNiAnulaPlanesNiDaDeBaja() throws Exception {
         JsonNode arcadio = crear(admin, DON_ARCADIO);
@@ -297,6 +377,8 @@ class ClientesApiTest {
         enviar(post("/api/motos/{id}/planes", moto), operador, plan("POR_DIAS", "2027-02-03"))
                 .andExpect(status().isForbidden());
         enviar(post("/api/motos/{id}/planes/{idPlan}/anulacion", moto, cambio), operador)
+                .andExpect(status().isForbidden());
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, cambio), operador, plan("MENSUAL", "2027-01-03"))
                 .andExpect(status().isForbidden());
         enviar(post("/api/motos/{id}/baja", moto), operador).andExpect(status().isForbidden());
         enviar(post("/api/clientes/{id}/baja", arcadio.get("id").asLong()), operador).andExpect(status().isForbidden());

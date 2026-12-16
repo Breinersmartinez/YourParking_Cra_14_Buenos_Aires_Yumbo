@@ -40,6 +40,7 @@ export class ApiService {
   actualizarMoto(id: number, data: MotoDatos): Observable<Moto> { return this.http.put<Moto>(`${BASE_URL}/api/motos/${id}`, data); }
   cambiarPlan(idMoto: number, data: PlanDatos): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes`, data); }
   anularCambioDePlan(idMoto: number, idPlan: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/anulacion`, {}); }
+  corregirPlan(idMoto: number, idPlan: number, data: PlanDatos): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/correccion`, data); }
   darDeBajaMoto(id: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${id}/baja`, {}); }
 
   // ---- Rates ----

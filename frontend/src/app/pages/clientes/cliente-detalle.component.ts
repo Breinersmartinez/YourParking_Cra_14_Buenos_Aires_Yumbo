@@ -17,12 +17,12 @@ import { TipoPlanComponent } from './tipo-plan.component';
 
 // Lo que está abierto dentro de la página: un formulario o una confirmación a la vez.
 interface Panel {
-  que: 'datos' | 'agregar' | 'baja' | 'editar' | 'plan' | 'baja-moto';
+  que: 'datos' | 'agregar' | 'baja' | 'editar' | 'plan' | 'corregir' | 'baja-moto';
   moto?: number;
 }
 
-// Un cliente con sus motos (RF-01, RF-02, RF-04). Cambiar o anular un plan y las bajas solo se ofrecen al ADMIN
-// (D53(2), D53(14)); ocultarlos no protege nada, la API responde 403 (RN-20).
+// Un cliente con sus motos (RF-01, RF-02, RF-04). Cambiar, corregir o anular un plan y las bajas solo se ofrecen al
+// ADMIN (D53(2), D54(1)); ocultarlos no protege nada, la API responde 403 (RN-20).
 @Component({
   selector: 'app-cliente-detalle',
   standalone: true,
@@ -148,6 +148,33 @@ interface Panel {
                       <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
                     </div>
                   </form>
+                } @else if (panel?.moto === m.id && panel?.que === 'corregir') {
+                  <form class="grid gap-3.5 border-t border-neutral-800 pt-3.5" (ngSubmit)="guardarCorreccion(m)" novalidate aria-label="Corregir plan">
+                    <p class="text-sm text-neutral-400">Solo para un plan que se anotó mal. Si el plan cambia de ahora en adelante, use «Cambiar plan».</p>
+                    @if (corregibles(m).length > 1) {
+                      <div class="max-w-[280px]">
+                        <label class="label" [for]="'corregido' + m.id">Plan que se corrige</label>
+                        <select class="input min-h-11" [id]="'corregido' + m.id" name="corregido" [ngModel]="correccion.idPlan" (ngModelChange)="elegirPlan(m, $event)">
+                          @for (p of corregibles(m); track p.id) {
+                            <option [ngValue]="p.id">{{ descripcionDelPlan(p) }}</option>
+                          }
+                        </select>
+                      </div>
+                    }
+                    <app-tipo-plan titulo="Plan correcto" [nombre]="'correccion' + m.id" [(valor)]="correccion.tipo"></app-tipo-plan>
+                    <div class="max-w-[280px]">
+                      <label class="label" [for]="'inicio' + m.id">Desde</label>
+                      <input type="date" class="input min-h-11" [id]="'inicio' + m.id" name="desde" [(ngModel)]="correccion.desde"
+                        [attr.aria-invalid]="!!campos['desde']" [attr.aria-describedby]="'inicio-ayuda' + m.id" />
+                      <p class="mt-1 text-xs" [id]="'inicio-ayuda' + m.id" [class]="campos['desde'] ? 'text-danger-500' : 'text-neutral-400'">
+                        {{ campos['desde'] || 'El día en que de verdad empezó. Lo anotado antes queda anulado, no se borra.' }}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="submit" class="btn-primary min-h-11" [disabled]="guardando">Guardar corrección</button>
+                      <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+                    </div>
+                  </form>
                 } @else if (panel?.moto === m.id && panel?.que === 'baja-moto') {
                   <div class="rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" [attr.aria-labelledby]="'baja' + m.id">
                     <p class="font-semibold" [id]="'baja' + m.id">¿Dar de baja la moto {{ m.placa || 'sin placa' }}{{ !m.placa && m.descripcion ? ' (' + m.descripcion + ')' : '' }}?</p>
@@ -162,6 +189,7 @@ interface Panel {
                     <button type="button" class="btn-ghost min-h-11" (click)="abrirEditar(m)">Editar moto</button>
                     @if (esAdmin) {
                       <button type="button" class="btn-ghost min-h-11" (click)="abrirPlan(m)">Cambiar plan</button>
+                      <button type="button" class="btn-ghost min-h-11" (click)="abrirCorreccion(m)">Corregir plan</button>
                       <button type="button" class="btn-ghost min-h-11" (click)="abrir({ que: 'baja-moto', moto: m.id })">Dar de baja</button>
                       @if (m.planVigente || m.cambiosProgramados.length > 1) {
                         @for (cambio of m.cambiosProgramados; track cambio.id) {
@@ -214,6 +242,7 @@ export class ClienteDetalleComponent implements OnInit {
   datos: ClienteDatos = { alias: '', telefono: '', nota: '' };
   moto: MotoForm = motoEnBlanco();
   nuevoPlan: { tipo: TipoPlan; desde: string } = { tipo: 'MENSUAL', desde: '' };
+  correccion: { idPlan: number; tipo: TipoPlan; desde: string } = { idPlan: 0, tipo: 'MENSUAL', desde: '' };
 
   readonly esAdmin: boolean;
   readonly hoy = hoyEnBogota();
@@ -235,12 +264,23 @@ export class ClienteDetalleComponent implements OnInit {
 
   // El plan que rige y el anterior; los que todavía no rigen van aparte.
   historia(moto: Moto): string {
-    const { planVigente, planAnterior } = moto;
+    const { planVigente, planesAnteriores } = moto;
     if (!planVigente) return '';
-    const antes = planAnterior
-      ? ` Antes: ${nombreDelPlan(planAnterior.tipo).toLowerCase()} desde el ${fechaCorta(planAnterior.desde)}.`
+    const anterior = planesAnteriores.at(-1);
+    const antes = anterior
+      ? ` Antes: ${nombreDelPlan(anterior.tipo).toLowerCase()} desde el ${fechaCorta(anterior.desde)}.`
       : '';
-    return `${nombreDelPlan(planVigente.tipo)} desde el ${fechaCorta(planVigente.desde)}.${antes}`;
+    return `${this.descripcionDelPlan(planVigente)}.${antes}`;
+  }
+
+  descripcionDelPlan(plan: Plan): string {
+    return `${nombreDelPlan(plan.tipo)} desde el ${fechaCorta(plan.desde)}`;
+  }
+
+  // Todos los que se pueden corregir, del más antiguo al programado más lejano (D54(1)).
+  corregibles(moto: Moto): Plan[] {
+    const vigente = moto.planVigente ? [moto.planVigente] : [];
+    return [...moto.planesAnteriores, ...vigente, ...moto.cambiosProgramados];
   }
 
   programado(moto: Moto, cambio: Plan): string {
@@ -283,6 +323,18 @@ export class ClienteDetalleComponent implements OnInit {
     this.abrir({ que: 'plan', moto: moto.id });
   }
 
+  // Se abre sobre el plan que rige o, si aún no empieza, sobre el primero programado.
+  abrirCorreccion(moto: Moto): void {
+    this.elegirPlan(moto, (moto.planVigente ?? moto.cambiosProgramados[0]).id);
+    this.abrir({ que: 'corregir', moto: moto.id });
+  }
+
+  elegirPlan(moto: Moto, idPlan: number): void {
+    const { tipo, desde } = this.corregibles(moto).find((p) => p.id === idPlan)!;
+    this.correccion = { idPlan, tipo, desde };
+    this.campos = {};
+  }
+
   guardarDatos(): void {
     this.enviar(this.api.actualizarCliente(this.id, this.datos), 'Datos guardados.');
   }
@@ -297,6 +349,11 @@ export class ClienteDetalleComponent implements OnInit {
 
   guardarPlan(moto: Moto): void {
     this.enviar(this.api.cambiarPlan(moto.id, { tipo: this.nuevoPlan.tipo, desde: this.nuevoPlan.desde || null }), 'Cambio guardado.');
+  }
+
+  guardarCorreccion(moto: Moto): void {
+    const { idPlan, tipo, desde } = this.correccion;
+    this.enviar(this.api.corregirPlan(moto.id, idPlan, { tipo, desde: desde || null }), 'Plan corregido.');
   }
 
   anular(moto: Moto, cambio: Plan): void {

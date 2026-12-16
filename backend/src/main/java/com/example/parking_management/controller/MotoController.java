@@ -4,6 +4,7 @@ import com.example.parking_management.dto.motoDTO.CambioDePlanRequest;
 import com.example.parking_management.dto.motoDTO.MotoNuevaRequest;
 import com.example.parking_management.dto.motoDTO.MotoRequest;
 import com.example.parking_management.dto.motoDTO.MotoResponse;
+import com.example.parking_management.dto.motoDTO.PlanRequest;
 import com.example.parking_management.service.MotoService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,8 +16,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-// RF-02 y el plan de cada moto, con los permisos de D53(2) y D53(14): el OPERATOR agrega y edita motos; cambiar o
-// anular el plan y dar de baja son del ADMIN.
+// RF-02 y el plan de cada moto, con los permisos de D53(2) y D54(1): el OPERATOR agrega y edita motos; cambiar,
+// corregir o anular el plan y dar de baja son del ADMIN.
 @RestController
 public class MotoController {
 
@@ -50,6 +51,14 @@ public class MotoController {
     @PreAuthorize("@permisos.puede(authentication, 'PLANES', 'ELIMINAR')")
     public ResponseEntity<MotoResponse> anularCambio(@PathVariable Long id, @PathVariable Long idPlan) {
         return ResponseEntity.ok(motoService.anularCambio(id, idPlan));
+    }
+
+    // Corregir anula una fila y crea otra: pide los dos permisos (RN-19).
+    @PostMapping("/api/motos/{id}/planes/{idPlan}/correccion")
+    @PreAuthorize("@permisos.puede(authentication, 'PLANES', 'ACTUALIZAR') and @permisos.puede(authentication, 'PLANES', 'ELIMINAR')")
+    public ResponseEntity<MotoResponse> corregirPlan(@PathVariable Long id, @PathVariable Long idPlan,
+                                                     @Valid @RequestBody PlanRequest request) {
+        return ResponseEntity.ok(motoService.corregirPlan(id, idPlan, request));
     }
 
     @PostMapping("/api/motos/{id}/baja")

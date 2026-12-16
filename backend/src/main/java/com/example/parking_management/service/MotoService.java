@@ -4,6 +4,7 @@ import com.example.parking_management.dto.motoDTO.CambioDePlanRequest;
 import com.example.parking_management.dto.motoDTO.MotoNuevaRequest;
 import com.example.parking_management.dto.motoDTO.MotoRequest;
 import com.example.parking_management.dto.motoDTO.MotoResponse;
+import com.example.parking_management.dto.motoDTO.PlanRequest;
 import com.example.parking_management.dto.motoDTO.PlanResponse;
 import com.example.parking_management.exception.ConflictoException;
 import com.example.parking_management.exception.NoEncontradoException;
@@ -63,28 +64,36 @@ public class MotoService {
 
     @Transactional
     public MotoResponse cambiarPlan(Long id, CambioDePlanRequest request) {
-        Moto moto = buscar(id);
-        // D53(12): dos planes sin anular no empiezan el mismo día; la fecha de uno anulado sí se vuelve a usar (D53(14)).
-        boolean ocupada = moto.getPlanes().stream()
-                .anyMatch(plan -> plan.getFechaAnulacion() == null && plan.getDesde().equals(request.getDesde()));
-        if (ocupada) {
-            throw new ConflictoException("Ya hay un plan desde esa fecha.", "desde");
-        }
+        Moto moto = buscarParaTocarElPlan(id);
+        revisarFechaLibre(moto, request.getDesde(), null);
         agregarPlan(moto, request.getTipo(), request.getDesde());
         // La respuesta lleva el id del cambio nuevo, que la pantalla usa para anularlo (D53(14)).
         motoRepository.flush();
         return aRespuesta(moto);
     }
 
-    // D53(14): solo se anula un cambio que todavía no rige; el vigente y los pasados no se tocan, y la moto no queda
-    // sin plan. La fila se conserva con la fecha y quién la anuló (RN-10).
+    // D54(1): un plan mal anotado no se reescribe, se anula y se crea otro, así queda lo que había (RN-10). Hoy ninguna
+    // moto tiene cargos; qué pasa cuando los tenga lo decide I4.
+    @Transactional
+    public MotoResponse corregirPlan(Long id, Long idPlan, PlanRequest request) {
+        Moto moto = buscarParaTocarElPlan(id);
+        PlanMoto plan = buscarPlan(moto, idPlan);
+        if (plan.getFechaAnulacion() != null) {
+            throw new ConflictoException("Ese plan está anulado.");
+        }
+        revisarFechaLibre(moto, request.getDesde(), plan);
+        anular(plan);
+        agregarPlan(moto, request.getTipo(), request.getDesde());
+        motoRepository.flush();
+        return aRespuesta(moto);
+    }
+
+    // D53(14): anular sin reemplazo solo vale para un cambio que todavía no rige, y la moto no queda sin plan. El
+    // vigente y los pasados solo se corrigen (D54(1)). La fila se conserva con la fecha y quién la anuló (RN-10).
     @Transactional
     public MotoResponse anularCambio(Long id, Long idPlan) {
-        Moto moto = buscar(id);
-        PlanMoto plan = moto.getPlanes().stream()
-                .filter(p -> p.getId().equals(idPlan))
-                .findFirst()
-                .orElseThrow(() -> new NoEncontradoException("La moto no tiene ese plan."));
+        Moto moto = buscarParaTocarElPlan(id);
+        PlanMoto plan = buscarPlan(moto, idPlan);
         if (plan.getFechaAnulacion() != null) {
             throw new ConflictoException("Ese cambio ya está anulado.");
         }
@@ -96,8 +105,7 @@ public class MotoService {
         if (!quedaOtro) {
             throw new ConflictoException("Es el único plan de la moto: no se anula.");
         }
-        plan.setFechaAnulacion(LocalDateTime.now(clock));
-        plan.setAnuladoPor(auditor.getCurrentAuditor().orElseThrow());
+        anular(plan);
         return aRespuesta(moto);
     }
 
@@ -128,7 +136,7 @@ public class MotoService {
     MotoResponse aRespuesta(Moto moto) {
         LocalDate hoy = LocalDate.now(clock);
         PlanResponse vigente = null;
-        PlanResponse anterior = null;
+        List<PlanResponse> anteriores = new ArrayList<>();
         List<PlanResponse> programados = new ArrayList<>();
         List<PlanMoto> validos = moto.getPlanes().stream()
                 .filter(plan -> plan.getFechaAnulacion() == null)
@@ -139,12 +147,14 @@ public class MotoService {
             if (plan.getDesde().isAfter(hoy)) {
                 programados.add(respuesta);
             } else {
-                anterior = vigente;
+                if (vigente != null) {
+                    anteriores.add(vigente);
+                }
                 vigente = respuesta;
             }
         }
         return new MotoResponse(moto.getId(), moto.getPlaca(), moto.getDescripcion(), moto.getFechaBaja(), vigente,
-                anterior, programados);
+                anteriores, programados);
     }
 
     // D53(7): la placa no se repite entre motos activas de clientes activos. Una moto o un cliente de baja no la
@@ -167,6 +177,36 @@ public class MotoService {
         plan.setTipo(tipo);
         plan.setDesde(desde);
         moto.getPlanes().add(plan);
+    }
+
+    // D53(12): dos planes sin anular no empiezan el mismo día; la fecha de uno anulado sí se vuelve a usar (D53(14)).
+    private static void revisarFechaLibre(Moto moto, LocalDate desde, PlanMoto corregido) {
+        boolean ocupada = moto.getPlanes().stream()
+                .anyMatch(p -> p != corregido && p.getFechaAnulacion() == null && p.getDesde().equals(desde));
+        if (ocupada) {
+            throw new ConflictoException("Ya hay un plan desde esa fecha.", "desde");
+        }
+    }
+
+    private void anular(PlanMoto plan) {
+        plan.setFechaAnulacion(LocalDateTime.now(clock));
+        plan.setAnuladoPor(auditor.getCurrentAuditor().orElseThrow());
+    }
+
+    private static PlanMoto buscarPlan(Moto moto, Long idPlan) {
+        return moto.getPlanes().stream()
+                .filter(p -> p.getId().equals(idPlan))
+                .findFirst()
+                .orElseThrow(() -> new NoEncontradoException("La moto no tiene ese plan."));
+    }
+
+    // D54(2): de baja la moto o su cliente, el plan queda como estaba.
+    private Moto buscarParaTocarElPlan(Long id) {
+        Moto moto = buscar(id);
+        if (moto.getFechaBaja() != null || moto.getCliente().getFechaBaja() != null) {
+            throw new ConflictoException("Está de baja: el plan no se cambia.");
+        }
+        return moto;
     }
 
     private Moto buscar(Long id) {

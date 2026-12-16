@@ -30,7 +30,7 @@ export interface Moto {
   descripcion: string | null;
   fechaBaja: string | null;
   planVigente: Plan | null;
-  planAnterior: Plan | null;
+  planesAnteriores: Plan[];
   cambiosProgramados: Plan[];
 }
 

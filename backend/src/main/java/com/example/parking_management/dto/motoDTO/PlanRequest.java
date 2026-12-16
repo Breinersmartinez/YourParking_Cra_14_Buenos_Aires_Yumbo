@@ -8,7 +8,8 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
-// Plan inicial: puede empezar antes de hoy, porque el cuaderno trae clientes antiguos (D53(6), D53(12)).
+// Plan inicial o corrección de un plan: puede empezar antes de hoy, porque el cuaderno trae clientes antiguos
+// (D53(6), D53(12), D54(1)).
 @Getter
 @Setter
 @NoArgsConstructor

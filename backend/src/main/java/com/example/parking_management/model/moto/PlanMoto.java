@@ -10,7 +10,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 // Un plan de la moto desde una fecha (D53(5)). En el plan mensual, el día de DESDE es el día de pago (RN-02, D53(6)).
-// Un cambio que todavía no rige se anula con fecha y usuario, sin borrar la fila (D53(14), RN-10).
+// Se anula un cambio que todavía no rige o un plan que se corrige: con fecha y usuario, sin borrar la fila
+// (D53(14), D54(1), RN-10).
 @Entity
 @Getter
 @Setter
