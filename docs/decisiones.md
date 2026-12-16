@@ -2095,3 +2095,13 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
 - Quedan para otros encargos, fuera de I2: el error de guardar detrás del fondo del modal en Tarifas y Vehículos, `NG0100` y `NG0955` en Usuarios, y `./run.sh stop`.
 - `DEPLOYMENT.md` explica cómo crear el primer administrador local y que `make restart` no vuelve a leer `.env`. Salió de la base local del dueño: la clave de `migrador` no coincidía, la API no arrancó, Flyway no creó las tablas y el `INSERT` daba `relation "usuario" does not exist`. El bloque se probó con zsh y con bash en una base desechable: `INSERT 0 1` y un hash `$2y$` de 60 caracteres.
 - `PLAN_DESARROLLO.md` v0.33 marca I1 e I2 como terminados y deja como siguiente paso la spec de I3. I1 no se había marcado al cerrarlo.
+
+### BSM-23 · Herramientas de prueba
+
+**Encargo del dueño (2026-12-16).** Pasar al repositorio los guiones sueltos con que se probaba: levantar y detener un entorno local desechable, y tomar capturas a 360 px y en escritorio. Sin dependencias nuevas y sin tocar `backend/` ni `frontend/`. Uso en `CONTRIBUTING.md`.
+- Los puertos 8080 y 4200 son fijos, porque el frontend llama a `http://localhost:8080`. Si están ocupados, `levantar` se detiene sin tocar nada.
+- Decidido por la IA sin preguntar:
+  - Las claves de la base y la de los JWT solo viven en el entorno de los procesos. La de entrada a la app queda en `$XDG_RUNTIME_DIR/yourparking-prueba/claves.json`, con permiso 600, y se borra al detener.
+  - Chrome se maneja por `--remote-debugging-pipe`, sin puerto, porque Node 20 no trae `WebSocket` por omisión.
+  - No pasaron los recorridos de clientes, atados a las pantallas de BSM-20, ni el cambio de jar sobre una base en marcha.
+- Hallazgo: como `OPERATOR`, Usuarios se queda cargando, porque `GET /api/users` responde 403 y la pantalla no sale del esqueleto. BSM-20 reemplaza esa pantalla.
