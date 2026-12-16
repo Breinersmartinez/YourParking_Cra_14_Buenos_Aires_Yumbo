@@ -64,7 +64,7 @@ import { PlanChipComponent } from './plan-chip.component';
             <span class="flex min-w-0 flex-col gap-1.5">
               @for (moto of motosDe(cliente); track moto.id) {
                 <span class="flex min-w-0 items-center gap-2 text-sm">
-                  <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 break-words md:flex-none">
+                  <span class="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 gap-y-0.5 break-words md:flex-initial">
                     <span class="whitespace-nowrap" [class]="moto.placa ? 'font-semibold tracking-wide text-neutral-100' : 'text-neutral-400'">{{ moto.placa || 'Sin placa' }}</span>
                     @if (moto.descripcion) {
                       <span class="min-w-0 text-neutral-400">{{ moto.descripcion }}</span>

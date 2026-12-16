@@ -2237,3 +2237,7 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 - Hallazgo: `rates.component.ts` usa «→» como texto entre dos fechas. Ya estaba antes de la rama y esa página se rehace en BSM-21.
 - Hallazgo: al publicar, Vercel y Heroku no terminan a la vez. Si el frontend nuevo sale antes que el backend, Clientes muestra un error hasta que Heroku acabe; no se pierde nada.
 - Decidido por la IA sin preguntar: en `BACKEND.md` se corrigieron, además de lo de BSM-20, los roles y dónde se piden los permisos, que estaban en las mismas secciones y eran falsos.
+
+**Validación en sesión nueva (2026-12-16, sobre `a882689`).** Veredicto: sirve con reservas; cumple 12 de 13 criterios. Fallaba CA1 por una cita.
+- Corregido: la cita de la spec (v0.5); `"motos":[null]` respondía `500` y ahora da `400` con `motos[0]`, con su prueba; un texto largo sin espacios desbordaba el detalle y la lista; en «De baja», una moto que ya estaba de baja ahora dice «De baja». `clean verify` 72 pruebas, `lint` 8 avisos y `build` en verde; a 360 px y en escritorio con textos de 80 y 500 caracteres, sin desborde, contra datos falsos.
+- Pendiente de decisión del dueño, antes de I4: corregir un plan mal escrito (también el del alta, que hoy no se puede); año mínimo del primer plan; `409` al cambiar el plan de algo de baja; y el choque entre RF-01 («se crea con solo el nombre») y el alta, que exige una moto.

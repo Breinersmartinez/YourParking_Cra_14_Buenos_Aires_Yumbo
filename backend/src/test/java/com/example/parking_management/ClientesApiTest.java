@@ -178,6 +178,9 @@ class ClientesApiTest {
         enviar(post("/api/clientes"), admin, "{\"alias\":\"Don Arcadio\",\"motos\":[]}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos.motos").value("agregue al menos una moto"));
+        enviar(post("/api/clientes"), admin, "{\"alias\":\"Don Arcadio\",\"motos\":[null]}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos['motos[0]']").value("complete los datos de la moto"));
         enviar(post("/api/clientes"), admin, "{\"alias\":\"Don Arcadio\",\"motos\":[{\"descripcion\":\"Boxer roja\"}]}")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos['motos[0].plan']").value("elija el plan de la moto"));

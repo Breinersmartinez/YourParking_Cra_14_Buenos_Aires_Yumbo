@@ -1,6 +1,6 @@
 # Clientes y motos: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.4 · 2026-12-14 · el alta pide `CLIENTES` y `MOTOS` (paso 3 del plan); con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
+**Estado:** v0.5 · 2026-12-16 · con la cita de CA1 que pidió la validación; el alta pide `CLIENTES` y `MOTOS` (paso 3 del plan); con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.39, [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -58,7 +58,7 @@ Precios (BSM-21); cargos, pagos y pago inicial (I4); días de cliente (I7); borr
 
 - `/admin/clientes` es Clientes, la entrada del panel; Usuarios pasa a `/admin/usuarios` y Vehículos sale (RF-01, RF-02).
 - Lista: alias, teléfono y motos con placa («sin placa») y plan; búsqueda por alias y placa; los de baja, aparte (RF-04).
-- El error va junto a su campo, dentro del formulario (hallazgo de BSM-17).
+- El error va junto a su campo, dentro del formulario (RNF-16).
 - Plan, «Anular cambio» y baja solo se ofrecen al `ADMIN`; protege el `403` (RN-20, D53(14)).
 - Sistema de I2 y `shared/ui` (D50(9)).
 - `format.ts` pasa de `core/utils/` a `shared/formato.ts`, sin `formatDateTime`; `formatCurrency`, sin decimales ni cifra sin valor (RN-16, RNF-28).

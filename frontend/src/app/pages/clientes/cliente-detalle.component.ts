@@ -29,7 +29,7 @@ interface Panel {
   imports: [FormsModule, RouterLink, PageHeaderComponent, ClienteCamposComponent, MotoCamposComponent,
     PlanChipComponent, TipoPlanComponent, ChevronIconComponent],
   template: `
-    <div class="max-w-3xl">
+    <div class="max-w-3xl [overflow-wrap:anywhere]">
       <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes"><app-icon-chevron class="mr-1 inline-block rotate-180" size="h-4 w-4"></app-icon-chevron>Clientes</a>
 
       <div #mensajes aria-live="polite">
@@ -64,7 +64,7 @@ interface Panel {
           </form>
         } @else {
           <section class="card p-5" aria-label="Datos del cliente">
-            <dl class="grid gap-3 break-words sm:grid-cols-2">
+            <dl class="grid gap-3 sm:grid-cols-2">
               <div>
                 <dt class="text-xs text-neutral-400">Teléfono</dt>
                 <dd class="mt-0.5 text-sm" [class.text-neutral-400]="!cliente.telefono">{{ cliente.telefono ? telefono(cliente.telefono) : 'Sin teléfono' }}</dd>
@@ -98,7 +98,7 @@ interface Panel {
           @for (m of cliente.motos; track m.id) {
             <article class="card grid gap-3 px-5 py-4">
               <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <p class="min-w-0 break-words">
+                <p class="min-w-0">
                   <span class="text-[17px]" [class]="m.placa ? 'font-semibold tracking-wide text-neutral-100' : 'text-neutral-400'">{{ m.placa || 'Sin placa' }}</span>
                   @if (m.descripcion) {
                     <span class="text-neutral-400"> · {{ m.descripcion }}</span>

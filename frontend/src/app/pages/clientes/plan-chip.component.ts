@@ -23,10 +23,12 @@ export class PlanChipComponent {
   @Input({ required: true }) moto!: Moto;
 
   esMensual(): boolean {
-    return (this.moto.planVigente ?? this.moto.cambiosProgramados[0])?.tipo === 'MENSUAL';
+    return !this.moto.fechaBaja && (this.moto.planVigente ?? this.moto.cambiosProgramados[0])?.tipo === 'MENSUAL';
   }
 
   texto(): string {
+    // En «De baja» se ve que la moto ya lo estaba antes que su cliente (RF-04).
+    if (this.moto.fechaBaja) return 'De baja';
     const vigente = this.moto.planVigente;
     if (vigente) {
       return vigente.tipo === 'MENSUAL' ? `Mensual · paga el ${Number(vigente.desde.slice(8))}` : 'Por días';

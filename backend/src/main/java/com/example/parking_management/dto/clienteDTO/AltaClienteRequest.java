@@ -3,6 +3,7 @@ package com.example.parking_management.dto.clienteDTO;
 import com.example.parking_management.dto.motoDTO.MotoNuevaRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -15,5 +16,5 @@ import java.util.List;
 @NoArgsConstructor
 public class AltaClienteRequest extends ClienteRequest {
     @NotEmpty(message = "agregue al menos una moto")
-    private List<@Valid MotoNuevaRequest> motos;
+    private List<@NotNull(message = "complete los datos de la moto") @Valid MotoNuevaRequest> motos;
 }
