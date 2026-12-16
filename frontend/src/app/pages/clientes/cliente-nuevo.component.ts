@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import type { ClienteDatos } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
 import { camposDe, mensajeDe } from '../../shared/errores';
+import { ChevronIconComponent } from '../../shared/icons/icons';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ClienteCamposComponent } from './cliente-campos.component';
 import { MotoCamposComponent, MotoForm, aMotoNueva, motoEnBlanco } from './moto-campos.component';
@@ -13,10 +14,11 @@ import { MotoCamposComponent, MotoForm, aMotoNueva, motoEnBlanco } from './moto-
 @Component({
   selector: 'app-cliente-nuevo',
   standalone: true,
-  imports: [FormsModule, RouterLink, PageHeaderComponent, ClienteCamposComponent, MotoCamposComponent],
+  imports: [FormsModule, RouterLink, PageHeaderComponent, ClienteCamposComponent, MotoCamposComponent,
+    ChevronIconComponent],
   template: `
     <div class="max-w-3xl">
-      <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes">‹ Clientes</a>
+      <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes"><app-icon-chevron class="mr-1 inline-block rotate-180" size="h-4 w-4"></app-icon-chevron>Clientes</a>
       <app-page-header title="Nuevo cliente"></app-page-header>
 
       <form class="grid gap-4" (ngSubmit)="guardar()" novalidate>

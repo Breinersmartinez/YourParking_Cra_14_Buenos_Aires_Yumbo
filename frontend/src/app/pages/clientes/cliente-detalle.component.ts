@@ -8,6 +8,7 @@ import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { camposDe, mensajeDe } from '../../shared/errores';
 import { fechaCorta, formatTelefono, hoyEnBogota } from '../../shared/formato';
+import { ChevronIconComponent } from '../../shared/icons/icons';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ClienteCamposComponent } from './cliente-campos.component';
 import { MotoCamposComponent, MotoForm, aMotoNueva, motoEnBlanco } from './moto-campos.component';
@@ -26,10 +27,10 @@ interface Panel {
   selector: 'app-cliente-detalle',
   standalone: true,
   imports: [FormsModule, RouterLink, PageHeaderComponent, ClienteCamposComponent, MotoCamposComponent,
-    PlanChipComponent, TipoPlanComponent],
+    PlanChipComponent, TipoPlanComponent, ChevronIconComponent],
   template: `
     <div class="max-w-3xl">
-      <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes">‹ Clientes</a>
+      <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes"><app-icon-chevron class="mr-1 inline-block rotate-180" size="h-4 w-4"></app-icon-chevron>Clientes</a>
 
       <div #mensajes aria-live="polite">
         @if (aviso) {

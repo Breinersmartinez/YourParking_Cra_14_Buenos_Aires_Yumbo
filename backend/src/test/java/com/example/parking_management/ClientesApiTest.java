@@ -1,6 +1,5 @@
 package com.example.parking_management;
 
-import com.example.parking_management.model.user.User;
 import com.example.parking_management.model.user.enums.Role;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
