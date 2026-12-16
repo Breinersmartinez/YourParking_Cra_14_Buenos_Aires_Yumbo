@@ -159,7 +159,9 @@ class ClientesApiTest {
         enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2026-12-14"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.planVigente.tipo").value("POR_DIAS"))
-                .andExpect(jsonPath("$.planVigente.desde").value("2026-12-14"));
+                .andExpect(jsonPath("$.planVigente.desde").value("2026-12-14"))
+                .andExpect(jsonPath("$.planAnterior.tipo").value("MENSUAL"))
+                .andExpect(jsonPath("$.planAnterior.desde").value("2026-11-03"));
     }
 
     // CA8: cada 400 dice su campo (RNF-16).

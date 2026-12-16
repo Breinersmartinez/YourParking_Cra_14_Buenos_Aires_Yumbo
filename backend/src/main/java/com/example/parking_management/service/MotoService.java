@@ -128,6 +128,7 @@ public class MotoService {
     MotoResponse aRespuesta(Moto moto) {
         LocalDate hoy = LocalDate.now(clock);
         PlanResponse vigente = null;
+        PlanResponse anterior = null;
         List<PlanResponse> programados = new ArrayList<>();
         List<PlanMoto> validos = moto.getPlanes().stream()
                 .filter(plan -> plan.getFechaAnulacion() == null)
@@ -138,11 +139,12 @@ public class MotoService {
             if (plan.getDesde().isAfter(hoy)) {
                 programados.add(respuesta);
             } else {
+                anterior = vigente;
                 vigente = respuesta;
             }
         }
         return new MotoResponse(moto.getId(), moto.getPlaca(), moto.getDescripcion(), moto.getFechaBaja(), vigente,
-                programados);
+                anterior, programados);
     }
 
     // D53(7): la placa no se repite entre motos activas de clientes activos. Una moto o un cliente de baja no la
