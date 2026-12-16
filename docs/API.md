@@ -13,7 +13,7 @@ Formato de cuerpo y respuestas: `application/json`.
 ## Acceso
 
 - **Token:** lo da el login y vence a las `JWT_VENCIMIENTO_HORAS` (12 por omisión, D48(2)). Un token vencido, mal firmado o de un usuario desactivado responde `401`.
-- **Permisos:** cada ruta pide un permiso `módulo:acción` (columna «Permiso»). `ADMIN` los tiene todos; `OPERATOR` tiene `motos:VER`, `motos:CREAR`, `motos:ACTUALIZAR`, `tarifas:VER` y `planes:VER` (D48(1)). Sin el permiso, `403`.
+- **Permisos:** cada ruta pide un permiso `módulo:acción` (columna «Permiso»). `ADMIN` los tiene todos; `OPERATOR` tiene `clientes:VER`, `clientes:CREAR`, `clientes:ACTUALIZAR`, `motos:VER`, `motos:CREAR`, `motos:ACTUALIZAR`, `tarifas:VER` y `planes:VER` (D48(1), D53(2)). Sin el permiso, `403`.
 - **CORS:** solo los orígenes de `CORS_ORIGENES`, sin cookies. Las vistas previas de Vercel no están en la lista (D48(3)).
 
 ## Errores
@@ -23,7 +23,8 @@ Formato de cuerpo y respuestas: `application/json`.
 | 400 | Un dato no pasa la validación o el cuerpo no se puede leer | `{ "message": "Datos inválidos", "campos": { "<campo>": "<motivo>" } }` |
 | 401 | Sin token, token no válido o credenciales incorrectas | `{ "message": "Credenciales inválidas" }` en el login; vacío en las demás rutas |
 | 403 | El usuario no tiene el permiso de la ruta | El error estándar de Spring (`status`, `error`, `path`), sin traza |
-| 409 | El correo o la identificación ya están registrados | `{ "message": "El email ya está registrado" }` |
+| 404 | El cliente, la moto o el plan del id no existe | `{ "message": "No existe ese cliente." }` |
+| 409 | El dato choca con uno que ya existe (correo, identificación o placa repetidos) o con el estado del registro | `{ "message": "<motivo>" }`; si es de una casilla, además `"campos": { "<campo>": "<motivo>" }` |
 | 429 | Desde el sexto login fallido de una IP en un minuto (RNF-13) | `{ "message": "Demasiados intentos. Espere N segundos." }` y la cabecera `Retry-After` con los segundos |
 
 ## Autenticación
@@ -46,15 +47,25 @@ Formato de cuerpo y respuestas: `application/json`.
 | PATCH | `/api/users/{idCard}/activate` | `usuarios:ACTUALIZAR` | Activa un usuario. |
 | PATCH | `/api/users/{idCard}/deactivate` | `usuarios:ELIMINAR` | Desactiva un usuario. |
 
-## Vehículos
+## Clientes, motos y planes
 
 | Método | Endpoint | Permiso | Descripción |
 | ------ | -------- | ------- | ----------- |
-| GET | `/api/vehicles` | `motos:VER` | Lista vehículos. |
-| GET | `/api/vehicles/{plate}` | `motos:VER` | Obtiene por placa; `404` si no existe. |
-| GET | `/api/vehicles/owner/{idCard}` | `motos:VER` | Vehículos de un propietario. |
-| POST | `/api/vehicles` | `motos:CREAR` | Registra un vehículo. |
-| PUT | `/api/vehicles/{plate}` | `motos:ACTUALIZAR` | Actualiza un vehículo. |
+| GET | `/api/clientes` | `clientes:VER` | Todos los clientes, activos y de baja, por alias, con sus motos. |
+| GET | `/api/clientes/{id}` | `clientes:VER` | Un cliente con sus motos. |
+| POST | `/api/clientes` | `clientes:CREAR` y `motos:CREAR` | Alta: `{ alias, telefono, nota, motos: [{ placa, descripcion, plan: { tipo, desde } }] }`. Una o más motos. Responde `201`. |
+| PUT | `/api/clientes/{id}` | `clientes:ACTUALIZAR` | Cambia `alias`, `telefono` y `nota`. |
+| POST | `/api/clientes/{id}/baja` | `clientes:ELIMINAR` | Da de baja al cliente desde hoy. No se borra nada. |
+| POST | `/api/clientes/{id}/motos` | `motos:CREAR` | Agrega una moto con su plan inicial. Responde `201`. |
+| PUT | `/api/motos/{id}` | `motos:ACTUALIZAR` | Cambia `placa` y `descripcion`. |
+| POST | `/api/motos/{id}/baja` | `motos:ELIMINAR` | Da de baja la moto desde hoy. |
+| POST | `/api/motos/{id}/planes` | `planes:ACTUALIZAR` | Cambia el plan: `{ tipo, desde }`, con `desde` de hoy en adelante. |
+| POST | `/api/motos/{id}/planes/{idPlan}/anulacion` | `planes:ELIMINAR` | Anula un cambio que todavía no rige. |
+
+- **Cliente:** `alias` obligatorio, hasta 80 caracteres; `telefono`, 10 dígitos que empiezan por 3, opcional; `nota`, hasta 500.
+- **Moto:** `placa` opcional, 5 o 6 letras y números; se guarda sin espacios y en mayúsculas y no se repite entre motos activas de clientes activos. `descripcion`, hasta 80.
+- **Plan:** `tipo` es `MENSUAL` o `POR_DIAS`. El primer plan acepta cualquier fecha.
+- **Respuesta de una moto:** `{ id, placa, descripcion, fechaBaja, planVigente, planAnterior, cambiosProgramados }`; cada plan es `{ id, tipo, desde }`. Los anulados no salen. «Hoy» es el de Bogotá.
 
 ## Tarifas
 
@@ -65,16 +76,6 @@ Formato de cuerpo y respuestas: `application/json`.
 | GET | `/api/rates/calculate?tipoVehiculo=&entry=&exit=` | `tarifas:VER` | Calcula el costo según tipo y horario. |
 | POST | `/api/rates` | `tarifas:CREAR` | Crea una tarifa. |
 | PUT | `/api/rates/{id}` | `tarifas:ACTUALIZAR` | Actualiza una tarifa. |
-
-## Suscripciones (planes)
-
-| Método | Endpoint | Permiso | Descripción |
-| ------ | -------- | ------- | ----------- |
-| GET | `/api/subscriptions` | `planes:VER` | Lista suscripciones. |
-| GET | `/api/subscriptions/{id}` | `planes:VER` | Obtiene una suscripción. |
-| GET | `/api/subscriptions/user/{idCard}` | `planes:VER` | Suscripciones de un usuario. |
-| POST | `/api/subscriptions` | `planes:CREAR` | Crea una suscripción. |
-| PATCH | `/api/subscriptions/{id}/state?estado={estado}` | `planes:ACTUALIZAR` | Cambia el estado (`ACTIVO`, `VENCIDO`, `CANCELADO`). |
 
 ## Negocio
 

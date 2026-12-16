@@ -1,6 +1,6 @@
 # Plan de Clientes y motos (I3, BSM-20)
 
-**Estado:** v0.4 · 2026-12-14 · con las dos condiciones del dueño al aprobarlo y la anulación de un cambio de plan futuro (D53(14)) · plan de [`03-clientes-motos.md`](./03-clientes-motos.md) v0.4 · rama `feat/BSM_20_CLIENTES_Y_MOTOS` · pasos 1 a 6 hechos
+**Estado:** v0.4 · 2026-12-14 · con las dos condiciones del dueño al aprobarlo y la anulación de un cambio de plan futuro (D53(14)) · plan de [`03-clientes-motos.md`](./03-clientes-motos.md) v0.4 · rama `feat/BSM_20_CLIENTES_Y_MOTOS` · pasos 1 a 7 hechos; falta que el dueño haga el `push` y el PR
 **Depende de:** [`03-clientes-motos.md`](./03-clientes-motos.md) v0.4, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.39 (RF-01 a RF-04, RN-01, RN-02, RN-10, RN-14, RN-15, RN-20, RNF-16, RNF-23, RNF-26 a RNF-28, D1, D2, D43, D48(1), D50(9), D51(2) y D53), [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4, y el boceto aprobado el 2026-12-14 con dos ajustes.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-20. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` en los pasos 2 y 3, `refactor(backend)` en el 4 (quita código de backend y frontend), `feat(frontend)` en el 5 y `docs(docs)` en el 7; el 6 solo agrega correcciones, si las hay, en su propio commit. Las pruebas de cada paso van en el mismo paso. Si un paso choca con algo que la spec no dice, se detiene y pregunta; un plan no afloja un criterio de la spec sin cambiar la spec (lección de BSM-17). La IA no se conecta a Neon, Heroku ni Vercel.
@@ -55,7 +55,8 @@ Se mide en el paso 1. La última conocida es la del cierre de BSM-19 (2026-12-13
 - [x] 6. Recorrer la app en local
   > 2026-12-16, contra una PostgreSQL 18 desechable, con un `ADMIN` y un `OPERATOR` ficticios y Chrome con emulación (CDP). Todo el recorrido del paso pasó a 360 px y en escritorio, con `scrollWidth` igual al ancho o menor, también en tema claro. Cada `400` sale bajo su campo y el `409` junto a la placa. El `OPERATOR` no ve cambio ni anulación de plan ni bajas, y la API le da `403` en las cuatro. Usuarios abre en `/admin/usuarios`.
   > Consola: en Clientes solo los `400`, `409` y `404` provocados; `NG0100` y `NG0955` siguen en Usuarios y Tarifas, ya conocidos (BSM-19). Se corrigieron antes del commit dos diferencias con el boceto: la alineación de los botones de la moto y la flecha al final de cada fila en escritorio. Capturas fuera del repositorio. Al final se detuvo cada proceso y se borraron el contenedor, su volumen y las claves.
-- [ ] 7. Comprobar los criterios y proponer el PR
+- [x] 7. Comprobar los criterios y proponer el PR
+  > 2026-12-16. CA1 a CA13 cumplen; la evidencia de cada uno está en `decisiones.md`, BSM-20. `API.md`, `DICCIONARIO_DATOS.md`, `BACKEND.md`, `FRONTEND.md` y `EXPLICACION_SISTEMA.md` (889 palabras) al día. La búsqueda de RNF-28 encontró un «‹» usado como ícono y un import sin uso; los dos se corrigieron en `048fc09`. Último `clean verify`: 72 pruebas, 0 fallos, 0 `[WARNING]`; `lint` con 8 avisos; `build` de 440,10 kB.
 
 ## El paso más riesgoso
 

@@ -2215,3 +2215,25 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - El ícono de vehículos pasó a llamarse `ClientesIconComponent`.
   - Configuración usa ahora `shared/errores.ts` para los motivos por campo, en lugar de repetir el código; en el recorrido su `400` siguió bajo el campo.
 - Hallazgo: si se escribe en la barra la dirección de otro cliente estando en el detalle de uno, Angular reutiliza el componente y sigue mostrando el anterior. Desde la app no se llega así (siempre se pasa por la lista); no se agregó código para eso (RNF-26).
+
+**Paso 7 (2026-12-16, sobre `048fc09`).** Criterios de la spec de BSM-20.
+
+| CA | Cumple | Evidencia |
+|----|--------|-----------|
+| CA1 | Sí | Cada viñeta, fila y caso borde de la spec cita su requisito o decisión; releída entera. |
+| CA2 | Sí | En el diff solo hay celulares con 555, correos `@ejemplo.test` y ninguna dirección. |
+| CA3 | Sí | 900 palabras (D40). |
+| CA4 | Sí | El dueño aprobó el boceto el 2026-12-14, con dos ajustes. |
+| CA5 | Sí | El dueño aprobó `V3` antes de escribirla y la lista de 16 borrados antes del paso 4. |
+| CA6 | Sí | `ClientesApiTest.elAdminCreaClientesConMotosConYSinPlaca`. |
+| CA7 | Sí | `AccesoYEntradaTest.sinTokenCadaRutaDeLaApiResponde401` y las dos pruebas del `OPERATOR` en `ClientesApiTest`; en local, los cuatro `403`. |
+| CA8 | Sí | `losDatosMalFormadosRespondenConSuCampo` y `losChoquesConLoQueYaExisteResponden409`. |
+| CA9 | Sí | La prueba de 401 sin excepciones nuevas y `PermisosTest` con `CLIENTES`; las rutas viejas dieron 401 sin token y 404 con token (paso 4). |
+| CA10 | Sí | Paso 2, en PostgreSQL 18: Flyway aplicó `V1` a `V3`, el jar de `main` en `1886d82` arrancó sobre la base migrada y `app` no borra. `origin/main` sigue en `1886d82` y `V3` no cambió desde entonces. |
+| CA11 | Sí | Búsqueda de RNF-28 sobre `backend/` y `frontend/`: solo clases de Spring y JPA (`AuthenticationManager`, `AuthorityUtils`, `EntityManager`), `ServicePointManager` de `mvnw.cmd` e `importHelpers` de `tsconfig.json`. |
+| CA12 | Sí | `clean verify`, `lint` y `build` en verde; pantalla a 360 px con emulación y en escritorio, con `400` y `409` (paso 6). |
+| CA13 | Sí | `API.md` y `DICCIONARIO_DATOS.md` al día; `EXPLICACION_SISTEMA.md` cuenta Clientes en 889 palabras. |
+
+- Hallazgo: `rates.component.ts` usa «→» como texto entre dos fechas. Ya estaba antes de la rama y esa página se rehace en BSM-21.
+- Hallazgo: al publicar, Vercel y Heroku no terminan a la vez. Si el frontend nuevo sale antes que el backend, Clientes muestra un error hasta que Heroku acabe; no se pierde nada.
+- Decidido por la IA sin preguntar: en `BACKEND.md` se corrigieron, además de lo de BSM-20, los roles y dónde se piden los permisos, que estaban en las mismas secciones y eran falsos.
