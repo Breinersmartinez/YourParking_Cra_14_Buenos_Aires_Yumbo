@@ -1,0 +1,355 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
+import type { Cliente, ClienteDatos, Moto, Plan, TipoPlan } from '../../core/models';
+import { ApiService } from '../../core/services/api.service';
+import { AuthService } from '../../core/services/auth.service';
+import { camposDe, mensajeDe } from '../../shared/errores';
+import { fechaCorta, formatTelefono, hoyEnBogota } from '../../shared/formato';
+import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { ClienteCamposComponent } from './cliente-campos.component';
+import { MotoCamposComponent, MotoForm, aMotoNueva, motoEnBlanco } from './moto-campos.component';
+import { PlanChipComponent, nombreDelPlan } from './plan-chip.component';
+import { TipoPlanComponent } from './tipo-plan.component';
+
+// Lo que está abierto dentro de la página: un formulario o una confirmación a la vez.
+interface Panel {
+  que: 'datos' | 'agregar' | 'baja' | 'editar' | 'plan' | 'baja-moto';
+  moto?: number;
+}
+
+// Un cliente con sus motos (RF-01, RF-02, RF-04). Cambiar o anular un plan y las bajas solo se ofrecen al ADMIN
+// (D53(2), D53(14)); ocultarlos no protege nada, la API responde 403 (RN-20).
+@Component({
+  selector: 'app-cliente-detalle',
+  standalone: true,
+  imports: [FormsModule, RouterLink, PageHeaderComponent, ClienteCamposComponent, MotoCamposComponent,
+    PlanChipComponent, TipoPlanComponent],
+  template: `
+    <div class="max-w-3xl">
+      <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes">‹ Clientes</a>
+
+      <div #mensajes aria-live="polite">
+        @if (aviso) {
+          <div class="mb-4 rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
+            <p class="text-sm text-danger-500">{{ aviso }}</p>
+          </div>
+        }
+        @if (exito) {
+          <div class="mb-4 rounded-md border-l-4 border-success-500 bg-success-500/10 p-4">
+            <p class="text-sm text-success-500">{{ exito }}</p>
+          </div>
+        }
+      </div>
+
+      @if (cargando) {
+        <p class="text-sm text-neutral-400">Cargando…</p>
+      } @else if (cliente) {
+        <app-page-header [title]="cliente.alias" [description]="cliente.fechaBaja ? 'De baja desde el ' + fecha(cliente.fechaBaja) + '.' : ''">
+          @if (panel?.que !== 'datos') {
+            <button type="button" class="btn-outline min-h-11" (click)="abrirDatos()">Editar datos</button>
+          }
+        </app-page-header>
+
+        @if (panel?.que === 'datos') {
+          <form class="card grid gap-4 p-5" (ngSubmit)="guardarDatos()" novalidate aria-label="Editar datos del cliente">
+            <app-cliente-campos [cliente]="datos" [errores]="campos"></app-cliente-campos>
+            <div class="flex flex-wrap justify-end gap-2">
+              <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+              <button type="submit" class="btn-primary min-h-11" [disabled]="guardando">Guardar datos</button>
+            </div>
+          </form>
+        } @else {
+          <section class="card p-5" aria-label="Datos del cliente">
+            <dl class="grid gap-3 break-words sm:grid-cols-2">
+              <div>
+                <dt class="text-xs text-neutral-400">Teléfono</dt>
+                <dd class="mt-0.5 text-sm" [class.text-neutral-400]="!cliente.telefono">{{ cliente.telefono ? telefono(cliente.telefono) : 'Sin teléfono' }}</dd>
+              </div>
+              <div>
+                <dt class="text-xs text-neutral-400">Nota</dt>
+                <dd class="mt-0.5 text-sm" [class.text-neutral-400]="!cliente.nota">{{ cliente.nota || 'Sin nota' }}</dd>
+              </div>
+            </dl>
+          </section>
+        }
+
+        <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
+          <h2 class="text-lg font-semibold text-white">Motos</h2>
+          @if (!cliente.fechaBaja && panel?.que !== 'agregar') {
+            <button type="button" class="btn-outline min-h-11" (click)="abrirAgregar()">Agregar moto</button>
+          }
+        </div>
+
+        <div class="mt-3 grid gap-3">
+          @if (panel?.que === 'agregar') {
+            <form class="card grid gap-4 p-5" (ngSubmit)="agregarMoto()" novalidate aria-label="Agregar moto">
+              <app-moto-campos [moto]="moto" idBase="nueva" [errores]="campos"></app-moto-campos>
+              <div class="flex flex-wrap justify-end gap-2">
+                <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+                <button type="submit" class="btn-primary min-h-11" [disabled]="guardando">Guardar moto</button>
+              </div>
+            </form>
+          }
+
+          @for (m of cliente.motos; track m.id) {
+            <article class="card grid gap-3 px-5 py-4">
+              <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <p class="min-w-0 break-words">
+                  <span class="text-[17px]" [class]="m.placa ? 'font-semibold tracking-wide text-neutral-100' : 'text-neutral-400'">{{ m.placa || 'Sin placa' }}</span>
+                  @if (m.descripcion) {
+                    <span class="text-neutral-400"> · {{ m.descripcion }}</span>
+                  }
+                </p>
+                @if (!m.fechaBaja && !cliente.fechaBaja) {
+                  <app-plan-chip [moto]="m"></app-plan-chip>
+                }
+              </div>
+
+              <div class="grid gap-1 text-sm text-neutral-400">
+                @if (m.fechaBaja) {
+                  <span>De baja desde el {{ fecha(m.fechaBaja) }}.</span>
+                }
+                @if (historia(m); as texto) {
+                  <span>{{ texto }}</span>
+                }
+                @if (!m.fechaBaja && !cliente.fechaBaja) {
+                  @for (cambio of m.cambiosProgramados; track cambio.id) {
+                    <span class="text-primary-400">{{ programado(m, cambio) }}</span>
+                  }
+                }
+              </div>
+
+              @if (!m.fechaBaja && !cliente.fechaBaja) {
+                @if (panel?.moto === m.id && panel?.que === 'editar') {
+                  <form class="grid gap-3.5 border-t border-neutral-800 pt-3.5" (ngSubmit)="guardarMoto(m)" novalidate aria-label="Editar moto">
+                    <app-moto-campos [moto]="moto" [idBase]="'editar' + m.id" [errores]="campos" [conPlan]="false"></app-moto-campos>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="submit" class="btn-primary min-h-11" [disabled]="guardando">Guardar moto</button>
+                      <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+                    </div>
+                  </form>
+                } @else if (panel?.moto === m.id && panel?.que === 'plan') {
+                  <form class="grid gap-3.5 border-t border-neutral-800 pt-3.5" (ngSubmit)="guardarPlan(m)" novalidate aria-label="Cambiar plan">
+                    <app-tipo-plan titulo="Nuevo plan" [nombre]="'cambio' + m.id" [(valor)]="nuevoPlan.tipo"></app-tipo-plan>
+                    <div class="max-w-[280px]">
+                      <label class="label" [for]="'desde' + m.id">Desde</label>
+                      <input type="date" class="input min-h-11" [id]="'desde' + m.id" name="desde" [min]="hoy" [(ngModel)]="nuevoPlan.desde"
+                        [attr.aria-invalid]="!!campos['desde']" [attr.aria-describedby]="'desde-ayuda' + m.id" />
+                      <p class="mt-1 text-xs" [id]="'desde-ayuda' + m.id" [class]="campos['desde'] ? 'text-danger-500' : 'text-neutral-400'">
+                        {{ campos['desde'] || 'Hoy o una fecha futura. Los cargos anteriores no cambian.' }}
+                      </p>
+                    </div>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="submit" class="btn-primary min-h-11" [disabled]="guardando">Guardar cambio</button>
+                      <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+                    </div>
+                  </form>
+                } @else if (panel?.moto === m.id && panel?.que === 'baja-moto') {
+                  <div class="rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" [attr.aria-labelledby]="'baja' + m.id">
+                    <p class="font-semibold" [id]="'baja' + m.id">¿Dar de baja la moto {{ m.placa || 'sin placa' }}{{ !m.placa && m.descripcion ? ' (' + m.descripcion + ')' : '' }}?</p>
+                    <p class="mt-1">Deja de generar cargos desde hoy. Su deuda y su historial se conservan. Por ahora no se puede deshacer desde la app.</p>
+                    <div class="mt-3 flex flex-wrap gap-2">
+                      <button type="button" class="btn-danger min-h-11" [disabled]="guardando" (click)="bajaMoto(m)">Dar de baja</button>
+                      <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="-ml-4 flex flex-wrap gap-1">
+                    <button type="button" class="btn-ghost min-h-11" (click)="abrirEditar(m)">Editar moto</button>
+                    @if (esAdmin) {
+                      <button type="button" class="btn-ghost min-h-11" (click)="abrirPlan(m)">Cambiar plan</button>
+                      <button type="button" class="btn-ghost min-h-11" (click)="abrir({ que: 'baja-moto', moto: m.id })">Dar de baja</button>
+                      @if (m.planVigente || m.cambiosProgramados.length > 1) {
+                        @for (cambio of m.cambiosProgramados; track cambio.id) {
+                          <button type="button" class="btn-ghost min-h-11" [disabled]="guardando" (click)="anular(m, cambio)">
+                            Anular cambio{{ m.cambiosProgramados.length > 1 ? ' del ' + fecha(cambio.desde) : '' }}
+                          </button>
+                        }
+                      }
+                    }
+                  </div>
+                }
+              }
+            </article>
+          }
+        </div>
+
+        @if (esAdmin && !cliente.fechaBaja) {
+          <section class="mt-8 border-t border-neutral-800 pt-5">
+            <h2 class="font-semibold text-white">Dar de baja al cliente</h2>
+            <p class="mt-1.5 max-w-xl text-sm text-neutral-400">Sus motos dejan de generar cargos desde hoy. La deuda y el historial se conservan. Por ahora no se puede deshacer desde la app.</p>
+            @if (panel?.que === 'baja') {
+              <div class="mt-3 rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" aria-labelledby="baja-cliente">
+                <p class="font-semibold" id="baja-cliente">¿Dar de baja a {{ cliente.alias }}?</p>
+                <p class="mt-1">Por ahora no se puede deshacer desde la app.</p>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  <button type="button" class="btn-danger min-h-11" [disabled]="guardando" (click)="bajaCliente()">Dar de baja</button>
+                  <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+                </div>
+              </div>
+            } @else {
+              <button type="button" class="btn-outline mt-3 min-h-11 border-danger-500/50 text-danger-500" (click)="abrir({ que: 'baja' })">
+                Dar de baja a {{ cliente.alias }}
+              </button>
+            }
+          </section>
+        }
+      }
+    </div>
+  `,
+})
+export class ClienteDetalleComponent implements OnInit {
+  cliente?: Cliente;
+  cargando = true;
+  guardando = false;
+  aviso = '';
+  exito = '';
+  campos: Record<string, string> = {};
+  panel: Panel | null = null;
+
+  datos: ClienteDatos = { alias: '', telefono: '', nota: '' };
+  moto: MotoForm = motoEnBlanco();
+  nuevoPlan: { tipo: TipoPlan; desde: string } = { tipo: 'MENSUAL', desde: '' };
+
+  readonly esAdmin: boolean;
+  readonly hoy = hoyEnBogota();
+  readonly fecha = fechaCorta;
+  readonly telefono = formatTelefono;
+
+  private readonly id: number;
+
+  @ViewChild('mensajes', { static: true }) mensajes!: ElementRef<HTMLElement>;
+
+  constructor(private api: ApiService, auth: AuthService, route: ActivatedRoute) {
+    this.esAdmin = auth.isAdmin();
+    this.id = Number(route.snapshot.paramMap.get('id'));
+  }
+
+  ngOnInit(): void {
+    this.cargar();
+  }
+
+  // El plan que rige y el anterior; los que todavía no rigen van aparte.
+  historia(moto: Moto): string {
+    const { planVigente, planAnterior } = moto;
+    if (!planVigente) return '';
+    const antes = planAnterior
+      ? ` Antes: ${nombreDelPlan(planAnterior.tipo).toLowerCase()} desde el ${fechaCorta(planAnterior.desde)}.`
+      : '';
+    return `${nombreDelPlan(planVigente.tipo)} desde el ${fechaCorta(planVigente.desde)}.${antes}`;
+  }
+
+  programado(moto: Moto, cambio: Plan): string {
+    const tipo = nombreDelPlan(cambio.tipo).toLowerCase();
+    return moto.planVigente
+      ? `Desde el ${fechaCorta(cambio.desde)} pasa a ${tipo}.`
+      : `Empieza el ${fechaCorta(cambio.desde)} como ${tipo}.`;
+  }
+
+  abrir(panel: Panel): void {
+    this.panel = panel;
+    this.campos = {};
+    this.aviso = '';
+    this.exito = '';
+  }
+
+  cerrar(): void {
+    this.panel = null;
+    this.campos = {};
+  }
+
+  abrirDatos(): void {
+    const c = this.cliente!;
+    this.datos = { alias: c.alias, telefono: c.telefono ?? '', nota: c.nota ?? '' };
+    this.abrir({ que: 'datos' });
+  }
+
+  abrirAgregar(): void {
+    this.moto = motoEnBlanco();
+    this.abrir({ que: 'agregar' });
+  }
+
+  abrirEditar(moto: Moto): void {
+    this.moto = { ...motoEnBlanco(), placa: moto.placa ?? '', descripcion: moto.descripcion ?? '' };
+    this.abrir({ que: 'editar', moto: moto.id });
+  }
+
+  abrirPlan(moto: Moto): void {
+    this.nuevoPlan = { tipo: moto.planVigente?.tipo === 'MENSUAL' ? 'POR_DIAS' : 'MENSUAL', desde: this.hoy };
+    this.abrir({ que: 'plan', moto: moto.id });
+  }
+
+  guardarDatos(): void {
+    this.enviar(this.api.actualizarCliente(this.id, this.datos), 'Datos guardados.');
+  }
+
+  agregarMoto(): void {
+    this.enviar(this.api.agregarMoto(this.id, aMotoNueva(this.moto)), 'Moto agregada.');
+  }
+
+  guardarMoto(moto: Moto): void {
+    this.enviar(this.api.actualizarMoto(moto.id, { placa: this.moto.placa, descripcion: this.moto.descripcion }), 'Moto guardada.');
+  }
+
+  guardarPlan(moto: Moto): void {
+    this.enviar(this.api.cambiarPlan(moto.id, { tipo: this.nuevoPlan.tipo, desde: this.nuevoPlan.desde || null }), 'Cambio guardado.');
+  }
+
+  anular(moto: Moto, cambio: Plan): void {
+    this.enviar(this.api.anularCambioDePlan(moto.id, cambio.id), 'Cambio anulado.');
+  }
+
+  bajaMoto(moto: Moto): void {
+    this.enviar(this.api.darDeBajaMoto(moto.id), 'La moto quedó de baja.');
+  }
+
+  bajaCliente(): void {
+    this.enviar(this.api.darDeBajaCliente(this.id), 'El cliente quedó de baja.');
+  }
+
+  private cargar(): void {
+    this.api.getCliente(this.id).subscribe({
+      next: (cliente) => {
+        this.cliente = cliente;
+        this.cargando = false;
+        this.guardando = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        this.aviso = mensajeDe(err, 'No se pudo cargar el cliente.');
+        this.cargando = false;
+        this.guardando = false;
+      },
+    });
+  }
+
+  // Después de cada cambio se vuelve a leer el cliente: el plan vigente y los programados los calcula la API.
+  private enviar(peticion: Observable<unknown>, mensaje: string): void {
+    this.guardando = true;
+    this.campos = {};
+    this.aviso = '';
+    this.exito = '';
+    peticion.subscribe({
+      next: () => {
+        this.panel = null;
+        this.exito = mensaje;
+        this.cargar();
+        this.traerALaVista(this.mensajes.nativeElement);
+      },
+      error: (err: HttpErrorResponse) => {
+        this.campos = camposDe(err);
+        this.guardando = false;
+        if (!Object.keys(this.campos).length) {
+          this.aviso = mensajeDe(err, 'No se pudo guardar.');
+          this.traerALaVista(this.mensajes.nativeElement);
+        }
+      },
+    });
+  }
+
+  private traerALaVista(elemento: HTMLElement): void {
+    setTimeout(() => elemento.scrollIntoView({ block: 'nearest' }));
+  }
+}

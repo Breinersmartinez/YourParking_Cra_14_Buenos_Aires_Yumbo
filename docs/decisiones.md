@@ -2202,3 +2202,16 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - `VehiclesIconComponent` queda en `icons.ts` pero se quitó de los `imports` del panel, para no dejar un aviso de import sin uso entre los pasos 4 y 5.
   - La prueba de inyección limpia los clientes al terminar, porque la base H2 se comparte y la de clientes la espera vacía.
   - La prueba del `OPERATOR` manda un cambio de plan válido con fecha en 2099: con un cuerpo inválido respondería `400` y no probaría el `403`, y esa clase no fija el reloj.
+
+**Pasos 5 y 6 (2026-12-16, sobre `a59477e`).** Pantalla de Clientes y recorrido en local; las cifras están en el plan.
+- Sin puntos de control: no hubo migración, permisos, dependencias, borrados de la lista ni `SecurityConfig`.
+- Decidido por la IA sin preguntar:
+  - La moto trae `planAnterior` además de `planVigente` y `cambiosProgramados`, porque el boceto aprobado muestra el plan anterior en la tarjeta.
+  - En un cliente de baja, el detalle solo deja «Editar datos»: sin agregar ni editar motos, sin plan y sin bajas.
+  - «Anular cambio» no se ofrece cuando es el único plan de la moto (la API daría `409`); con varios cambios programados, cada botón dice su fecha.
+  - La baja del cliente pide confirmación como la de la moto (ajuste 1 del boceto). «Anular cambio» no la pide: se vuelve a programar.
+  - Después del alta se vuelve a la lista, para seguir pasando clientes del cuaderno.
+  - La búsqueda no distingue tildes ni mayúsculas, y la placa se busca sin espacios.
+  - El ícono de vehículos pasó a llamarse `ClientesIconComponent`.
+  - Configuración usa ahora `shared/errores.ts` para los motivos por campo, en lugar de repetir el código; en el recorrido su `400` siguió bajo el campo.
+- Hallazgo: si se escribe en la barra la dirección de otro cliente estando en el detalle de uno, Angular reutiliza el componente y sigue mostrando el anterior. Desde la app no se llega así (siempre se pasa por la lista); no se agregó código para eso (RNF-26).

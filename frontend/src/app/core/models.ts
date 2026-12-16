@@ -16,6 +16,53 @@ export interface User {
   registrationDate?: string;
 }
 
+export type TipoPlan = 'MENSUAL' | 'POR_DIAS';
+
+export interface Plan {
+  id: number;
+  tipo: TipoPlan;
+  desde: string;
+}
+
+export interface Moto {
+  id: number;
+  placa: string | null;
+  descripcion: string | null;
+  fechaBaja: string | null;
+  planVigente: Plan | null;
+  planAnterior: Plan | null;
+  cambiosProgramados: Plan[];
+}
+
+export interface Cliente {
+  id: number;
+  alias: string;
+  telefono: string | null;
+  nota: string | null;
+  fechaBaja: string | null;
+  motos: Moto[];
+}
+
+export interface ClienteDatos {
+  alias: string;
+  telefono: string;
+  nota: string;
+}
+
+export interface MotoDatos {
+  placa: string;
+  descripcion: string;
+}
+
+export interface PlanDatos {
+  tipo: TipoPlan;
+  desde: string | null;
+}
+
+export interface MotoNueva extends MotoDatos {
+  plan: PlanDatos;
+}
+
 export interface Rate {
   idTarifa: number;
   tipoVehiculo: VehicleType;

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
+import { camposDe } from '../../shared/errores';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import type { Negocio } from '../../core/models';
 
@@ -108,10 +109,7 @@ export class ConfiguracionComponent implements OnInit {
       error: (err: HttpErrorResponse) => {
         // Un 400 trae el motivo por campo y se muestra bajo cada uno (spec 4.3).
         if (err.status === 400 && err.error?.campos) {
-          // La API da los motivos en minúscula, como Bean Validation; bajo el campo se leen como una frase.
-          this.campos = Object.fromEntries(
-            Object.entries(err.error.campos as Record<string, string>).map(([campo, motivo]) => [campo, motivo.charAt(0).toUpperCase() + motivo.slice(1)]),
-          );
+          this.campos = camposDe(err);
         } else {
           this.error = this.mensajeDeError(err);
         }
