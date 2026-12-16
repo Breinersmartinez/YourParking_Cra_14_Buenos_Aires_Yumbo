@@ -2241,3 +2241,12 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 **Validación en sesión nueva (2026-12-16, sobre `a882689`).** Veredicto: sirve con reservas; cumple 12 de 13 criterios. Fallaba CA1 por una cita.
 - Corregido: la cita de la spec (v0.5); `"motos":[null]` respondía `500` y ahora da `400` con `motos[0]`, con su prueba; un texto largo sin espacios desbordaba el detalle y la lista; en «De baja», una moto que ya estaba de baja ahora dice «De baja». `clean verify` 72 pruebas, `lint` 8 avisos y `build` en verde; a 360 px y en escritorio con textos de 80 y 500 caracteres, sin desborde, contra datos falsos.
 - Pendiente de decisión del dueño, antes de I4: corregir un plan mal escrito (también el del alta, que hoy no se puede); año mínimo del primer plan; `409` al cambiar el plan de algo de baja; y el choque entre RF-01 («se crea con solo el nombre») y el alta, que exige una moto.
+
+**Paso 8 (2026-12-16, sobre `fcf0e62`).** Respuestas del dueño a lo pendiente (D54); queda abierto el año mínimo del primer plan (P26).
+- Sin puntos de control: no hubo migración, cambios en `Modulo` o `Permisos`, dependencias, borrados ni `SecurityConfig`.
+- Decidido por la IA sin preguntar:
+  - Con la moto o el cliente de baja también se rechazan la corrección y la anulación de un cambio programado, no solo el cambio: las tres tocan el plan.
+  - La corrección pide `PLANES` `ACTUALIZAR` y `ELIMINAR`, porque anula y crea (RN-19). Con la matriz actual es solo del `ADMIN`.
+  - La respuesta de una moto trae `planesAnteriores` en lugar de `planAnterior`: con dos cambios después del alta, la pantalla no podía ofrecer corregir el plan del alta.
+  - La pantalla abre la corrección sobre el plan que rige y deja elegir otro en una lista cuando hay más de uno.
+  - La corrección no exige que la fecha nueva conserve el orden con los demás planes; solo que no coincida con la de otro.

@@ -7,7 +7,7 @@ Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25�
 
 ## 2. Quién la usa
 - **Administrador:** define precios, ve quién debe, anula errores, registra pagos.
-- **Operador (segunda persona de la familia):** registra clientes, motos y pagos y consulta saldos; cambiar un plan o dar de baja es del administrador.
+- **Operador (segunda persona de la familia):** registra clientes, motos y pagos y consulta saldos; cambiar o corregir un plan y dar de baja es del administrador.
 - **Clientes y visitantes:** no entran. Solo ven la página pública.
 
 ## 3. Cómo se maneja el dinero (la idea central)

@@ -1,7 +1,7 @@
 # Plan de Clientes y motos (I3, BSM-20)
 
-**Estado:** v0.4 · 2026-12-14 · con las dos condiciones del dueño al aprobarlo y la anulación de un cambio de plan futuro (D53(14)) · plan de [`03-clientes-motos.md`](./03-clientes-motos.md) v0.5 · rama `feat/BSM_20_CLIENTES_Y_MOTOS` · pasos 1 a 7 hechos; falta que el dueño haga el `push` y el PR
-**Depende de:** [`03-clientes-motos.md`](./03-clientes-motos.md) v0.5, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.39 (RF-01 a RF-04, RN-01, RN-02, RN-10, RN-14, RN-15, RN-20, RNF-16, RNF-23, RNF-26 a RNF-28, D1, D2, D43, D48(1), D50(9), D51(2) y D53), [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4, y el boceto aprobado el 2026-12-14 con dos ajustes.
+**Estado:** v0.5 · 2026-12-16 · con el paso 8, que aplica D54 tras la validación · con las dos condiciones del dueño al aprobarlo y la anulación de un cambio de plan futuro (D53(14)) · plan de [`03-clientes-motos.md`](./03-clientes-motos.md) v0.6 · rama `feat/BSM_20_CLIENTES_Y_MOTOS` · pasos 1 a 7 hechos; falta que el dueño haga el `push` y el PR
+**Depende de:** [`03-clientes-motos.md`](./03-clientes-motos.md) v0.6, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.40 (RF-01 a RF-04, RN-01, RN-02, RN-10, RN-14, RN-15, RN-20, RNF-16, RNF-23, RNF-26 a RNF-28, D1, D2, D43, D48(1), D50(9), D51(2), D53 y D54), [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4, y el boceto aprobado el 2026-12-14 con dos ajustes.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-20. Después, la sesión propone el commit y el dueño lo corre: `feat(backend)` en los pasos 2 y 3, `refactor(backend)` en el 4 (quita código de backend y frontend), `feat(frontend)` en el 5 y `docs(docs)` en el 7; el 6 solo agrega correcciones, si las hay, en su propio commit. Las pruebas de cada paso van en el mismo paso. Si un paso choca con algo que la spec no dice, se detiene y pregunta; un plan no afloja un criterio de la spec sin cambiar la spec (lección de BSM-17). La IA no se conecta a Neon, Heroku ni Vercel.
 
@@ -57,6 +57,8 @@ Se mide en el paso 1. La última conocida es la del cierre de BSM-19 (2026-12-13
   > Consola: en Clientes solo los `400`, `409` y `404` provocados; `NG0100` y `NG0955` siguen en Usuarios y Tarifas, ya conocidos (BSM-19). Se corrigieron antes del commit dos diferencias con el boceto: la alineación de los botones de la moto y la flecha al final de cada fila en escritorio. Capturas fuera del repositorio. Al final se detuvo cada proceso y se borraron el contenedor, su volumen y las claves.
 - [x] 7. Comprobar los criterios y proponer el PR
   > 2026-12-16. CA1 a CA13 cumplen; la evidencia de cada uno está en `decisiones.md`, BSM-20. `API.md`, `DICCIONARIO_DATOS.md`, `BACKEND.md`, `FRONTEND.md` y `EXPLICACION_SISTEMA.md` (889 palabras) al día. La búsqueda de RNF-28 encontró un «‹» usado como ícono y un import sin uso; los dos se corrigieron en `048fc09`. Último `clean verify`: 72 pruebas, 0 fallos, 0 `[WARNING]`; `lint` con 8 avisos; `build` de 440,10 kB.
+- [x] 8. Aplicar D54, las respuestas del dueño tras la validación
+  > 2026-12-16, sobre `fcf0e62`. Sin migración ni cambios en `Modulo` o `Permisos`: `PLAN_MOTO` ya guardaba la anulación. Ruta nueva de corrección, `409` al tocar el plan de algo de baja, «Corregir plan» en el detalle y el texto de RF-01. Las pruebas nuevas fallaron antes del código; después, `clean verify` con 75 pruebas, `lint` 8 avisos y `build` en verde. En local, a 360 px y en escritorio, con el `403` del `OPERATOR` y la fila anulada con su usuario en PostgreSQL.
 
 ## El paso más riesgoso
 

@@ -135,7 +135,7 @@ PK: `ID_MOTO`, generada por la base. Índice en `ID_CLIENTE`.
 
 ## `PLAN_MOTO`
 
-PK: `ID_PLAN_MOTO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). Rige el plan de mayor `DESDE` hasta hoy sin anular (D53(5)).
+PK: `ID_PLAN_MOTO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). Rige el plan de mayor `DESDE` hasta hoy sin anular (D53(5)). Corregir un plan anula su fila y crea otra (D54(1)).
 
 | Columna | Tipo | Nulo | Qué guarda |
 | ------- | ---- | ---- | ---------- |
@@ -143,7 +143,7 @@ PK: `ID_PLAN_MOTO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). Rige 
 | `ID_MOTO` | bigint | No | **FK** a `MOTO.ID_MOTO`. |
 | `TIPO` | varchar(20) | No | `MENSUAL` o `POR_DIAS`, con `CHECK`. |
 | `DESDE` | date | No | Desde cuándo rige; en el mensual, su día es el día de pago (RN-02). |
-| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló un cambio que no había empezado (D53(14)). |
+| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló la fila: un cambio sin empezar (D53(14)) o un plan corregido (D54(1)). |
 | `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. Va con la fecha: un `CHECK` exige las dos o ninguna. |
 
 ## Relaciones
