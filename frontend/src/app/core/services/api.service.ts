@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import type { Negocio, Rate, RegisterRequest, Subscription, User, Vehicle, AuthResponse } from '../models';
+import type { Negocio, Rate, RegisterRequest, User, AuthResponse } from '../models';
 import { environment } from '../../../environments/environment';
 
 const BASE_URL: string = environment.apiUrl;
@@ -28,12 +28,6 @@ export class ApiService {
   activateUser(idCard: number): Observable<unknown> { return this.http.patch(`${BASE_URL}/api/users/${idCard}/activate`, {}); }
   deactivateUser(idCard: number): Observable<unknown> { return this.http.patch(`${BASE_URL}/api/users/${idCard}/deactivate`, {}); }
 
-  // ---- Vehicles ----
-  getVehicles(): Observable<Vehicle[]> { return this.http.get<Vehicle[]>(`${BASE_URL}/api/vehicles`); }
-  getVehicleByPlate(plate: string): Observable<Vehicle> { return this.http.get<Vehicle>(`${BASE_URL}/api/vehicles/${plate}`); }
-  createVehicle(data: Vehicle): Observable<Vehicle> { return this.http.post<Vehicle>(`${BASE_URL}/api/vehicles`, data); }
-  updateVehicle(plate: string, data: Partial<Vehicle>): Observable<Vehicle> { return this.http.put<Vehicle>(`${BASE_URL}/api/vehicles/${plate}`, data); }
-
   // ---- Rates ----
   getRates(): Observable<Rate[]> { return this.http.get<Rate[]>(`${BASE_URL}/api/rates`); }
   getRateById(id: number): Observable<Rate> { return this.http.get<Rate>(`${BASE_URL}/api/rates/${id}`); }
@@ -42,10 +36,6 @@ export class ApiService {
   }
   createRate(data: Rate): Observable<Rate> { return this.http.post<Rate>(`${BASE_URL}/api/rates`, data); }
   updateRate(id: number, data: Rate): Observable<Rate> { return this.http.put<Rate>(`${BASE_URL}/api/rates/${id}`, data); }
-
-  // ---- Subscriptions ----
-  getSubscriptions(): Observable<Subscription[]> { return this.http.get<Subscription[]>(`${BASE_URL}/api/subscriptions`); }
-  getSubscriptionById(id: number): Observable<Subscription> { return this.http.get<Subscription>(`${BASE_URL}/api/subscriptions/${id}`); }
 
   // ---- Configuración del negocio ----
   getNegocio(): Observable<Negocio> { return this.http.get<Negocio>(`${BASE_URL}/api/public/negocio`); }

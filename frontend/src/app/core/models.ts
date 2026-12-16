@@ -16,17 +16,6 @@ export interface User {
   registrationDate?: string;
 }
 
-export interface Vehicle {
-  plate: string;
-  typeVehicle: VehicleType;
-  brandVehicle: string;
-  colorVehicle: string;
-  propertyCard?: string;
-  entryDate?: string | null;
-  departureDate?: string | null;
-  ownerIdCard?: number | null;
-}
-
 export interface Rate {
   idTarifa: number;
   tipoVehiculo: VehicleType;
@@ -37,16 +26,6 @@ export interface Rate {
   precioAnio: number;
   fechaVigenciaInicio?: string;
   fechaVigenciaFin?: string;
-}
-
-export interface Subscription {
-  idAbono: number;
-  plate: string;
-  tipoAbono: string;
-  fechaInicio: string;
-  fechaFin: string;
-  monto: number;
-  estado: string;
 }
 
 export interface RegisterRequest {

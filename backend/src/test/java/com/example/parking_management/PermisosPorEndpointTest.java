@@ -14,7 +14,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -97,13 +96,14 @@ class PermisosPorEndpointTest {
                 .andExpect(status().isForbidden());
     }
 
-    // D48(1): el OPERATOR registra motos y solo consulta planes.
+    // D48(1), D53(2): el OPERATOR ve clientes y no cambia un plan; el cuerpo es válido para que el 403 no lo tape un 400.
     @Test
-    void operatorVeMotosYNoCambiaElEstadoDeUnPlan() throws Exception {
+    void operatorVeClientesYNoCambiaUnPlan() throws Exception {
         String operador = usuarios.token(usuarios.crear(Role.OPERATOR, true));
-        mvc.perform(get("/api/vehicles").header("Authorization", operador)).andExpect(status().isOk());
-        mvc.perform(get("/api/subscriptions").header("Authorization", operador)).andExpect(status().isOk());
-        mvc.perform(patch("/api/subscriptions/1/state").param("estado", "CANCELADO").header("Authorization", operador))
+        mvc.perform(get("/api/clientes").header("Authorization", operador)).andExpect(status().isOk());
+        mvc.perform(post("/api/motos/1/planes").header("Authorization", operador)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"tipo\":\"POR_DIAS\",\"desde\":\"2099-01-01\"}"))
                 .andExpect(status().isForbidden());
     }
 }

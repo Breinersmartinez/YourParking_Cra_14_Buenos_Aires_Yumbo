@@ -2195,3 +2195,10 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - La placa se normaliza en el `setter` del DTO (sin espacios y en mayúsculas) antes de validar el patrón, y una placa vacía queda nula. Dos motos del mismo alta con la misma placa dan `409` con el campo de la segunda.
   - Los mensajes de validación van en español y dicen qué hacer («escriba el alias», «agregue al menos una moto», «el cambio rige desde hoy o después»), porque la pantalla los muestra bajo la casilla.
   - La spec volvió a 900 palabras recortando dos frases, sin quitar reglas.
+
+**Paso 4 (2026-12-15, sobre `f6500db`).** Sale lo que reemplaza BSM-20; las cifras están en el plan.
+- Aprobado por el dueño: borrar los 16 archivos y los cambios de la lista, con el ícono de vehículos para la entrada Clientes del paso 5. El `400` antes del `403` de `/planes` queda como está. En el paso 7 se actualiza `FRONTEND.md`, que todavía lista `/admin/vehiculos`.
+- Decidido por la IA sin preguntar:
+  - `VehiclesIconComponent` queda en `icons.ts` pero se quitó de los `imports` del panel, para no dejar un aviso de import sin uso entre los pasos 4 y 5.
+  - La prueba de inyección limpia los clientes al terminar, porque la base H2 se comparte y la de clientes la espera vacía.
+  - La prueba del `OPERATOR` manda un cambio de plan válido con fecha en 2099: con un cuerpo inválido respondería `400` y no probaría el `403`, y esa clase no fija el reloj.
