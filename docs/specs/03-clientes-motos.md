@@ -1,7 +1,7 @@
 # Clientes y motos: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.6 · 2026-12-16 · con D54: corregir un plan y no cambiarlo de baja; con la cita de CA1 que pidió la validación; el alta pide `CLIENTES` y `MOTOS` (paso 3 del plan); con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.40, [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+**Estado:** v0.7 · 2026-12-16 · con D55: el primer plan no empieza antes de enero de 2025; con D54: corregir un plan y no cambiarlo de baja; con la cita de CA1 que pidió la validación; el alta pide `CLIENTES` y `MOTOS` (paso 3 del plan); con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.41, [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
 
@@ -9,8 +9,8 @@ El cliente, sin inicio de sesión, tiene una o más motos, cada una con su plan 
 
 ## 2. Objetivos
 
-- **CM1.** Registrar a un vecino con su alias y sus motos, con o sin placa (RF-01, RF-02, D2).
-- **CM2.** Guardar la historia del plan de cada moto para los cargos de I4 (RF-03, D53(5)).
+- **CM1.** Registrar un vecino con sus motos, con o sin placa (RF-01, RF-02, D2).
+- **CM2.** Guardar la historia del plan de cada moto, para los cargos de I4 (RF-03, D53(5)).
 - **CM3.** Desactivar sin borrar (RF-04).
 
 ## 3. Fuera de alcance
@@ -32,7 +32,7 @@ Precios (BSM-21); cargos y pagos (I4); días de cliente (I7); tablas viejas (BSM
 
 - Teléfono: 10 dígitos, como el WhatsApp (RF-01).
 - Placa: sin espacios, en mayúsculas, 5 o 6 letras y números (`ABC12D`); repetida entre motos activas de clientes activos, `409` desde el servicio (RF-02, D53(7), D43(5)).
-- El alta trae una o más motos con su plan inicial, que puede empezar antes de hoy (RN-01, D53(6)).
+- El alta trae una o más motos con su plan inicial, que puede empezar antes de hoy, no antes del 1 de enero de 2025; igual al corregir (RN-01, D53(6), D55).
 - Un cambio de plan rige desde hoy o después; en la fecha de otro sin anular, `409` (D53(12)). Solo se anula uno que aún no rige y no deja la moto sin plan; si no, `409` (D53(14)).
 - El `ADMIN` corrige un plan: anula y crea otro (D54(1)). Con cargos, lo decide I4.
 - Un cliente de baja no recibe motos ni tiene motos activas (D53(7), RF-04). De baja, moto o cliente, el plan no se toca: `409` (D54(2)).
@@ -59,11 +59,10 @@ Precios (BSM-21); cargos y pagos (I4); días de cliente (I7); tablas viejas (BSM
 ### 4.4 Pantalla
 
 - `/admin/clientes` es Clientes, la entrada del panel; Usuarios pasa a `/admin/usuarios` y Vehículos sale (RF-01, RF-02).
-- Lista: alias, teléfono y motos con placa («sin placa») y plan; búsqueda por alias y placa; los de baja, aparte (RF-04).
+- Lista: alias, teléfono y motos con placa («sin placa») y plan; búsqueda por alias y placa; bajas aparte (RF-04).
 - El error va junto a su campo, dentro del formulario (RNF-16).
 - Cambiar, «Corregir plan», «Anular cambio» y baja solo se ofrecen al `ADMIN`; protege el `403` (RN-20, D54(1)).
 - Sistema de I2 y `shared/ui` (D50(9)).
-- `shared/formato.ts`: pesos sin decimales ni cifra sin valor (RN-16, RNF-28).
 
 ## 5. Casos borde
 
@@ -86,12 +85,12 @@ Al programar:
 
 - **CA6.** MockMvc: el `ADMIN` crea un cliente con 2 motos, una sin placa, y otro con 2 sin placa; el `GET` trae el plan vigente.
 - **CA7.** Cada ruta da `401` sin token; el `OPERATOR` crea y edita, y recibe `403` al cambiar, corregir o anular un plan y al dar de baja.
-- **CA8.** `400` con el campo: alias vacío, teléfono o placa mal formados, sin motos o sin plan, cambio con fecha pasada. `409`: placa o fecha repetida, anular uno que ya rige, moto para cliente de baja, baja repetida, plan de algo de baja.
+- **CA8.** `400` con el campo: alias vacío, teléfono o placa mal formados, sin motos o sin plan, cambio con fecha pasada, plan inicial antes de 2025. `409`: placa o fecha repetida, anular uno que ya rige, moto para cliente de baja, baja repetida, plan de algo de baja.
 - **CA9.** Prueba de 401 de todas las rutas sin excepciones nuevas y `PermisosTest` con `CLIENTES`, en verde; sin `/api/vehicles` ni `/api/subscriptions`.
 - **CA10.** En PostgreSQL: `V3` corre sobre `V2`, el jar anterior arranca y `app` no borra (4.4, RN-10).
-- **CA11.** Datos ficticios; RNF-28 (D47) sin hallazgos injustificados.
-- **CA12.** `clean verify`, `lint` y `build` en verde; pantalla a 360 px con emulación y en escritorio, con `400` y `409`.
-- **CA13.** `API.md` y `DICCIONARIO_DATOS.md` al día; `EXPLICACION_SISTEMA.md` cuenta Clientes en 900 palabras o menos.
+- **CA11.** Datos ficticios; RNF-28 (D47) sin hallazgos.
+- **CA12.** `clean verify`, `lint` y `build` en verde; pantalla a 360 px y en escritorio, con `400` y `409`.
+- **CA13.** `API.md` y `DICCIONARIO_DATOS.md` al día; `EXPLICACION_SISTEMA.md` cuenta Clientes en 900 palabras.
 
 ## 7. Decisiones
 
