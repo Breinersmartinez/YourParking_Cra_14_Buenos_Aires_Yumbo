@@ -1,13 +1,13 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.6 · 2026-12-13 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
+> Versión 0.7 · 2026-12-16 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
 
 ## 2. Quién la usa
 - **Administrador:** define precios, ve quién debe, anula errores, registra pagos.
-- **Operador (segunda persona de la familia):** pantalla mínima para registrar pagos y consultar saldos.
+- **Operador (segunda persona de la familia):** registra clientes, motos y pagos y consulta saldos; cambiar o corregir un plan y dar de baja es del administrador.
 - **Clientes y visitantes:** no entran. Solo ven la página pública.
 
 ## 3. Cómo se maneja el dinero (la idea central)
@@ -28,6 +28,7 @@ Reglas que lo hacen confiable:
 ## 4. Qué se ve en pantalla
 | Pantalla | Para qué |
 |---|---|
+| Clientes | Cada cliente con sus motos y el plan de cada una |
 | Cuaderno digital | Clientes por mes con su estado; la más usada |
 | Registrar pago | Máximo 3 toques |
 | Deudores y comprobante | Quién debe y recibo en PDF |
@@ -61,12 +62,12 @@ Navegador ──► Frontend (Vercel): las pantallas
 - Solo la página del negocio llama al servidor; en producción solo queda abierta la página técnica que dice si vive, y todo dato que entra se revisa.
 - Sin claves ni datos reales en el código.
 
-**Desde I2:** si el servidor duerme, la página pública no salta y el ingreso avisa «Despertando el servidor…».
+**Desde I2:** si el servidor duerme, la página no salta y el ingreso avisa «Despertando el servidor…».
 
 **Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan los cimientos (I0), el acceso (I1) y la página pública (I2):** las tres piezas, la base con sus dos llaves, la publicación automática con vuelta atrás, la entrada con roles y los datos del negocio en la página y el ingreso.
+**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2) y el registro de clientes, motos y planes (primera parte de I3); todavía no hay cargos ni pagos.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 

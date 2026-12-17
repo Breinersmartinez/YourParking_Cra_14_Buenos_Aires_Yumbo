@@ -16,9 +16,10 @@ src/main/java/com/example/parking_management/
 ├── controller/                         # Controladores REST
 │   ├── AuthController.java
 │   ├── UserController.java
-│   ├── VehicleController.java
+│   ├── ClienteController.java
+│   ├── MotoController.java
 │   ├── RateController.java
-│   └── SubscriptionController.java
+│   └── NegocioController.java
 ├── dto/                                # Objetos de transferencia (Request/Response)
 ├── jwt/
 │   ├── JwtAuthenticationFilter.java    # Filtro que valida el token por petición
@@ -34,11 +35,11 @@ src/main/java/com/example/parking_management/
 
 - **Autenticación**: `POST /api/auth/login` devuelve un JWT firmado con la clave `TOKEN_JWT`.
 - **Filtro JWT**: `JwtAuthenticationFilter` intercepta cada petición, lee la cabecera `Authorization: Bearer <token>`, lo valida y carga el usuario vía `CustomUserDetailsService`.
-- **Roles**: `Role` enum → `ADMIN`, `OPERATOR`, `SUPERVISOR`, `VIGILANTE`, `USER`.
+- **Roles**: `Role` enum → `ADMIN`, `OPERATOR`.
 - **Contraseñas**: se almacenan y validan cifradas con **BCrypt**.
 - **CORS**: `SecurityConfig` permite los orígenes de las aplicaciones frontend (local y producción) y los métodos `GET, POST, PUT, PATCH, DELETE, OPTIONS`, exponiendo la cabecera `Authorization`.
 
-> Los roles y permisos concretos por endpoint se gestionan en `SecurityConfig.java`.
+> El permiso de cada endpoint se pide con `@PreAuthorize` y lo decide `permiso/Permisos.java` (rol, módulo y acción).
 
 ---
 
@@ -49,15 +50,17 @@ Entidades principales (paquete `model/`):
 | Entidad | Descripción |
 | ------- | ----------- |
 | `User` | Usuario (cliente o staff) con rol y tipo de identificación. |
-| `Vehicle` | Vehículo asociado a un usuario (por placa). |
+| `Cliente` | Vecino o cliente por días, sin inicio de sesión (RF-01). |
+| `Moto` | Moto de un cliente, con placa opcional (RF-02). |
+| `PlanMoto` | Plan de una moto desde una fecha; los cambios se guardan como historia (D53(5)). |
 | `Rate` | Tarifa configurable por tipo de vehículo y período. |
-| `Subscription` | Abono o mensualidad de un usuario. |
+| `Negocio` | Nombre y contacto del negocio, en una sola fila (RF-37). |
 
 ### Enums centrales
 
-`Role`, `IdentificationType`, `SubscriptionState`, `SubscriptionType`, `VehicleType`.
+`Role`, `IdentificationType`, `TipoPlan`.
 
-Los mismos valores se replican en el frontend (`services/index.js` → `ENUMS`).
+El frontend los replica en `core/enums.ts` y `core/models.ts`.
 
 ---
 

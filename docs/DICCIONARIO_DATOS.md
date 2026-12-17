@@ -5,7 +5,7 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 - Motor: PostgreSQL 18, esquema `parqueadero`. El rol `migrador` es su dueño y crea las tablas; el rol `app` lee, inserta y actualiza, pero no borra (RN-10, D43).
 - Las tablas y columnas se llaman como en `@Table` y `@Column`, en mayúsculas (`PhysicalNamingStrategyStandardImpl`).
 - Los enum se guardan como texto (`@Enumerated(EnumType.STRING)`) y un `CHECK` repite sus valores. Espejo en el frontend: `frontend/src/app/core/enums.ts`.
-- `V1` deja las tablas del sistema genérico que quedaron tras la poda de I0. I3 reemplaza `VEHICULO` y `TARIFA`, e I4 reemplaza `ABONO`, cada uno con su migración (D44(1)).
+- `V1` deja las tablas del sistema genérico que quedaron tras la poda de I0. `V3` crea las de clientes y motos. `VEHICULO` y `ABONO` ya no tienen entidad ni rutas, pero siguen en la base para que la versión anterior arranque; BSM-22 las quita junto con `TARIFA` (D53(1), D53(10)).
 - Modelo del negocio y decisiones: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md). El esquema del sistema anterior queda en [`legado/parking_management.sql`](./legado/parking_management.sql) solo como referencia.
 
 ## Resumen
@@ -13,10 +13,13 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 | Tabla | Migración | Entidad | Qué guarda |
 | ----- | --------- | ------- | ---------- |
 | `USUARIO` | `V1` | `User` | Las personas que entran a la app. |
-| `VEHICULO` | `V1` | `Vehicle` | Vehículos y su dueño. |
+| `VEHICULO` | `V1` | ninguna | Vehículos del sistema anterior; sin uso. |
 | `TARIFA` | `V1` | `Rate` | Tarifas por tipo de vehículo. |
-| `ABONO` | `V1` | `Subscription` | Abonos de un usuario. |
+| `ABONO` | `V1` | ninguna | Abonos del sistema anterior; sin uso. |
 | `NEGOCIO` | `V2` | `Negocio` | Nombre y contacto del negocio, en una sola fila (RF-37). |
+| `CLIENTE` | `V3` | `Cliente` | Vecinos y clientes por días. |
+| `MOTO` | `V3` | `Moto` | Motos de cada cliente. |
+| `PLAN_MOTO` | `V3` | `PlanMoto` | Historia del plan de cada moto. |
 
 ## Columnas de auditoría
 
@@ -106,6 +109,43 @@ Una sola fila: `CHECK (ID = 1)` impide otra, y la API solo la actualiza (D50(4))
 | `WHATSAPP` | varchar(10) | Sí | Celular de WhatsApp y Nequi: 10 dígitos que empiezan por 3, sin el 57. La API lo valida. |
 | `DIRECCION` | varchar(160) | Sí | Dirección, como la escribe el `ADMIN`. |
 
+## `CLIENTE`
+
+PK: `ID_CLIENTE`, generada por la base. Sin cédula (D53(9)).
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_CLIENTE` | bigint | No | **PK**. |
+| `ALIAS` | varchar(80) | No | Como lo conocen en la casa. |
+| `TELEFONO` | varchar(10) | Sí | Celular de 10 dígitos, sin el 57. La API lo valida. |
+| `NOTA` | varchar(500) | Sí | Nota libre. |
+| `FECHA_BAJA` | date | Sí | Desde cuándo está de baja; nula si está activo (RF-04). |
+
+## `MOTO`
+
+PK: `ID_MOTO`, generada por la base. Índice en `ID_CLIENTE`.
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_MOTO` | bigint | No | **PK**. |
+| `ID_CLIENTE` | bigint | No | **FK** a `CLIENTE.ID_CLIENTE`. |
+| `PLACA` | varchar(6) | Sí | Placa sin espacios y en mayúsculas. Que no se repita entre motos activas lo comprueba la API (D43(5), D53(7)). |
+| `DESCRIPCION` | varchar(80) | Sí | Para reconocerla, sobre todo sin placa. |
+| `FECHA_BAJA` | date | Sí | Desde cuándo está de baja. |
+
+## `PLAN_MOTO`
+
+PK: `ID_PLAN_MOTO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). Rige el plan de mayor `DESDE` hasta hoy sin anular (D53(5)). Corregir un plan anula su fila y crea otra (D54(1)).
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_PLAN_MOTO` | bigint | No | **PK**. |
+| `ID_MOTO` | bigint | No | **FK** a `MOTO.ID_MOTO`. |
+| `TIPO` | varchar(20) | No | `MENSUAL` o `POR_DIAS`, con `CHECK`. |
+| `DESDE` | date | No | Desde cuándo rige; en el mensual, su día es el día de pago (RN-02). |
+| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló la fila: un cambio sin empezar (D53(14)) o un plan corregido (D54(1)). |
+| `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. Va con la fecha: un `CHECK` exige las dos o ninguna. |
+
 ## Relaciones
 
 | Origen | Cardinalidad | Destino | Clave foránea |
@@ -113,5 +153,7 @@ Una sola fila: `CHECK (ID = 1)` impide otra, y la API solo la actualiza (D50(4))
 | `USUARIO` | 1 a N | `VEHICULO` | `VEHICULO.ID_USUARIO` |
 | `USUARIO` | 1 a N | `ABONO` | `ABONO.ID_USUARIO` |
 | `VEHICULO` | 1 a N | `ABONO` | `ABONO.PLACA_VEHICULO` |
+| `CLIENTE` | 1 a N | `MOTO` | `MOTO.ID_CLIENTE` |
+| `MOTO` | 1 a N | `PLAN_MOTO` | `PLAN_MOTO.ID_MOTO` |
 
 `TARIFA` y `NEGOCIO` no se relacionan con otras tablas.

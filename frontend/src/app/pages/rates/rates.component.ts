@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { ENUMS } from '../../core/enums';
 import type { Rate } from '../../core/models';
-import { formatCurrency } from '../../core/utils/format';
+import { formatCurrency } from '../../shared/formato';
 import { DataTableComponent, TableColumn } from '../../shared/ui/data-table.component';
 import { ModalComponent } from '../../shared/ui/modal.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
