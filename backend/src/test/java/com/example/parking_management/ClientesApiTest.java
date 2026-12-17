@@ -243,6 +243,29 @@ class ClientesApiTest {
                 .andExpect(jsonPath("$.message").value(motivo));
     }
 
+    // D55: el primer plan, o su corrección, no empieza antes de enero de 2025, la entrada más antigua del cuaderno.
+    @Test
+    void elPrimerPlanNoEmpiezaAntesDelCuaderno() throws Exception {
+        String motivo = "la fecha no puede ser anterior a enero de 2025";
+        enviar(post("/api/clientes"), admin, DON_ARCADIO.replace("2026-11-03", "2024-12-31"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos['motos[0].plan.desde']").value(motivo));
+        enviar(post("/api/clientes"), admin, DON_ARCADIO.replace("2026-11-03", "0026-11-03"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos['motos[0].plan.desde']").value(motivo));
+
+        JsonNode arcadio = crear(admin, DON_ARCADIO.replace("2026-11-03", "2025-01-01"));
+        long moto = arcadio.at("/motos/0/id").asLong();
+        enviar(post("/api/clientes/{id}/motos", arcadio.get("id").asLong()), admin,
+                "{\"descripcion\":\"AKT negra\",\"plan\":" + plan("MENSUAL", "2024-12-31") + "}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos['plan.desde']").value(motivo));
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, arcadio.at("/motos/0/planVigente/id").asLong()),
+                admin, plan("MENSUAL", "2024-12-31"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.campos.desde").value(motivo));
+    }
+
     // CA8: cada 400 dice su campo (RNF-16).
     @Test
     void losDatosMalFormadosRespondenConSuCampo() throws Exception {

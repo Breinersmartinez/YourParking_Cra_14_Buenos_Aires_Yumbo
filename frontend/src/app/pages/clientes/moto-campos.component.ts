@@ -1,7 +1,7 @@
 import { Component, Input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import type { MotoNueva, TipoPlan } from '../../core/models';
-import { hoyEnBogota } from '../../shared/formato';
+import { PRIMERA_ENTRADA, hoyEnBogota } from '../../shared/formato';
 import { TipoPlanComponent } from './tipo-plan.component';
 
 export interface MotoForm {
@@ -51,7 +51,7 @@ export function aMotoNueva(moto: MotoForm): MotoNueva {
       <app-tipo-plan [nombre]="idBase + '-plan'" [(valor)]="moto.tipo"></app-tipo-plan>
       <div class="max-w-[280px]">
         <label class="label" [for]="idBase + '-desde'">Empieza el</label>
-        <input type="date" class="input min-h-11" [id]="idBase + '-desde'" [(ngModel)]="moto.desde"
+        <input type="date" class="input min-h-11" [id]="idBase + '-desde'" [min]="primeraEntrada" [(ngModel)]="moto.desde"
           [attr.aria-invalid]="!!errorDelPlan()" [attr.aria-describedby]="idBase + '-desde-ayuda'" />
         <p class="mt-1 text-xs" [id]="idBase + '-desde-ayuda'" [class]="errorDelPlan() ? 'text-danger-500' : 'text-neutral-400'">
           {{ errorDelPlan() || ayudaDelPlan() }}
@@ -66,6 +66,8 @@ export class MotoCamposComponent {
   @Input() errores: Record<string, string> = {};
   @Input() prefijo = '';
   @Input() conPlan = true;
+
+  readonly primeraEntrada = PRIMERA_ENTRADA;
 
   error(campo: string): string {
     return this.errores[this.prefijo + campo] ?? '';

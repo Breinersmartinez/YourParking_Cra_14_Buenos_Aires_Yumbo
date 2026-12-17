@@ -7,7 +7,7 @@ import type { Cliente, ClienteDatos, Moto, Plan, TipoPlan } from '../../core/mod
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { camposDe, mensajeDe } from '../../shared/errores';
-import { fechaCorta, formatTelefono, hoyEnBogota } from '../../shared/formato';
+import { PRIMERA_ENTRADA, fechaCorta, formatTelefono, hoyEnBogota } from '../../shared/formato';
 import { ChevronIconComponent } from '../../shared/icons/icons';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ClienteCamposComponent } from './cliente-campos.component';
@@ -164,7 +164,7 @@ interface Panel {
                     <app-tipo-plan titulo="Plan correcto" [nombre]="'correccion' + m.id" [(valor)]="correccion.tipo"></app-tipo-plan>
                     <div class="max-w-[280px]">
                       <label class="label" [for]="'inicio' + m.id">Desde</label>
-                      <input type="date" class="input min-h-11" [id]="'inicio' + m.id" name="desde" [(ngModel)]="correccion.desde"
+                      <input type="date" class="input min-h-11" [id]="'inicio' + m.id" name="desde" [min]="primeraEntrada" [(ngModel)]="correccion.desde"
                         [attr.aria-invalid]="!!campos['desde']" [attr.aria-describedby]="'inicio-ayuda' + m.id" />
                       <p class="mt-1 text-xs" [id]="'inicio-ayuda' + m.id" [class]="campos['desde'] ? 'text-danger-500' : 'text-neutral-400'">
                         {{ campos['desde'] || 'El día en que de verdad empezó. Lo anotado antes queda anulado, no se borra.' }}
@@ -246,6 +246,7 @@ export class ClienteDetalleComponent implements OnInit {
 
   readonly esAdmin: boolean;
   readonly hoy = hoyEnBogota();
+  readonly primeraEntrada = PRIMERA_ENTRADA;
   readonly fecha = fechaCorta;
   readonly telefono = formatTelefono;
 

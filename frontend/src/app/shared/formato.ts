@@ -19,6 +19,9 @@ export function fechaCorta(iso: string): string {
   return `${dia} ${MESES[mes - 1]} ${anio}`;
 }
 
+// D55: el primer plan de una moto no empieza antes. Es solo la ayuda del calendario; la API es quien rechaza la fecha.
+export const PRIMERA_ENTRADA = '2025-01-01';
+
 // RN-14: «hoy» es el de Bogotá, no el del teléfono.
 export function hoyEnBogota(): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
