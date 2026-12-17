@@ -21,7 +21,9 @@ const operador = argumentos.includes('--operador');
 const claro = argumentos.includes('--claro');
 let rutas = argumentos.filter((a) => !a.startsWith('--'));
 if (!rutas.length) {
-  rutas = ['/', '/login', '/admin/clientes', '/admin/vehiculos', '/admin/tarifas', '/admin/configuracion'];
+  rutas = [
+    '/', '/login', '/admin/clientes', '/admin/clientes/nuevo', '/admin/usuarios', '/admin/tarifas', '/admin/configuracion',
+  ];
 }
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
