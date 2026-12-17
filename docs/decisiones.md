@@ -2271,4 +2271,4 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - Las claves de la base y la de los JWT solo viven en el entorno de los procesos. La de entrada a la app queda en `$XDG_RUNTIME_DIR/yourparking-prueba/claves.json`, con permiso 600, y se borra al detener.
   - Chrome se maneja por `--remote-debugging-pipe`, sin puerto, porque Node 20 no trae `WebSocket` por omisión.
   - No pasaron los recorridos de clientes, atados a las pantallas de BSM-20, ni el cambio de jar sobre una base en marcha.
-- Hallazgo: como `OPERATOR`, Usuarios se queda cargando, porque `GET /api/users` responde 403 y la pantalla no sale del esqueleto. BSM-20 reemplaza esa pantalla.
+- Hallazgo: como `OPERATOR`, Usuarios (`/admin/usuarios`) se queda cargando, porque `GET /api/users` responde 403 y la pantalla no sale del esqueleto. Sigue así con BSM-20 fusionada; es del encargo aparte de Usuarios.
