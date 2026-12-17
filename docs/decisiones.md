@@ -2250,3 +2250,7 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - La respuesta de una moto trae `planesAnteriores` en lugar de `planAnterior`: con dos cambios después del alta, la pantalla no podía ofrecer corregir el plan del alta.
   - La pantalla abre la corrección sobre el plan que rige y deja elegir otro en una lista cuando hay más de uno.
   - La corrección no exige que la fecha nueva conserve el orden con los demás planes; solo que no coincida con la de otro.
+
+**Comentarios de `V3` (2026-12-16, antes del primer `push` de la rama).** El dueño aprobó editar `V3__clientes_y_motos.sql` por última vez: después de llegar a `main` ya no se toca (4.4).
+- Cambiaron solo comentarios, ninguna sentencia: la placa se revisa entre motos activas de clientes activos, y un plan se anula también al corregirlo (D54(1)). El resto de los comentarios de la migración se releyó contra el servicio y `db/roles.sql`, y sigue cierto.
+- **Quien tenga una base con `V3` ya aplicada debe recrearla.** Flyway calcula el checksum del archivo entero, comentarios incluidos, y al arrancar rechaza la migración cambiada («Migration checksum mismatch»). Vale para el PostgreSQL local de desarrollo y para una rama de Neon de desarrollo, si se usó. Las bases desechables de las pruebas no se ven afectadas, y `main`, Heroku y la base de producción tampoco: `V3` aún no llegó a `main`.
