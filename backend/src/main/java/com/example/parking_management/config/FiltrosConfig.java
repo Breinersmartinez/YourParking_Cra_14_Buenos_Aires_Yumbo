@@ -3,6 +3,7 @@ package com.example.parking_management.config;
 import com.example.parking_management.limite.IpDelClienteFilter;
 import com.example.parking_management.limite.LimiteDeIntentos;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.validation.ValidationConfigurationCustomizer;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -44,5 +45,12 @@ public class FiltrosConfig {
     @Bean
     public Clock clock() {
         return Clock.system(ZoneId.of("America/Bogota"));
+    }
+
+    // @FutureOrPresent compara con este reloj y no con el del servidor: un cambio de plan rige desde hoy en Bogotá
+    // (D53(12), RN-14).
+    @Bean
+    public ValidationConfigurationCustomizer relojDeLaValidacion(Clock clock) {
+        return configuracion -> configuracion.clockProvider(() -> clock);
     }
 }

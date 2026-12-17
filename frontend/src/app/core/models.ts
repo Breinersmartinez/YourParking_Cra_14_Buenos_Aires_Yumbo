@@ -16,15 +16,51 @@ export interface User {
   registrationDate?: string;
 }
 
-export interface Vehicle {
-  plate: string;
-  typeVehicle: VehicleType;
-  brandVehicle: string;
-  colorVehicle: string;
-  propertyCard?: string;
-  entryDate?: string | null;
-  departureDate?: string | null;
-  ownerIdCard?: number | null;
+export type TipoPlan = 'MENSUAL' | 'POR_DIAS';
+
+export interface Plan {
+  id: number;
+  tipo: TipoPlan;
+  desde: string;
+}
+
+export interface Moto {
+  id: number;
+  placa: string | null;
+  descripcion: string | null;
+  fechaBaja: string | null;
+  planVigente: Plan | null;
+  planesAnteriores: Plan[];
+  cambiosProgramados: Plan[];
+}
+
+export interface Cliente {
+  id: number;
+  alias: string;
+  telefono: string | null;
+  nota: string | null;
+  fechaBaja: string | null;
+  motos: Moto[];
+}
+
+export interface ClienteDatos {
+  alias: string;
+  telefono: string;
+  nota: string;
+}
+
+export interface MotoDatos {
+  placa: string;
+  descripcion: string;
+}
+
+export interface PlanDatos {
+  tipo: TipoPlan;
+  desde: string | null;
+}
+
+export interface MotoNueva extends MotoDatos {
+  plan: PlanDatos;
 }
 
 export interface Rate {
@@ -37,16 +73,6 @@ export interface Rate {
   precioAnio: number;
   fechaVigenciaInicio?: string;
   fechaVigenciaFin?: string;
-}
-
-export interface Subscription {
-  idAbono: number;
-  plate: string;
-  tipoAbono: string;
-  fechaInicio: string;
-  fechaFin: string;
-  monto: number;
-  estado: string;
 }
 
 export interface RegisterRequest {

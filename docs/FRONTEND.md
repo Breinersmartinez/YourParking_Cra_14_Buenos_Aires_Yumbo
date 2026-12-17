@@ -44,9 +44,8 @@ frontend/
         │   ├── services/auth.service.ts  # Sesión y autenticación
         │   ├── services/auth.interceptor.ts  # Inyecta el JWT en cada request
         │   ├── guards/auth.guard.ts      # Guard de autenticación
-        │   ├── models.ts / enums.ts
-        │   └── utils/format.ts  # Formateadores (moneda, fechas)
-        └── shared/              # UI reutilizable, iconos y constantes
+        │   └── models.ts / enums.ts
+        └── shared/              # UI reutilizable, iconos, formato.ts (moneda y fechas) y errores.ts
 ```
 
 ---
@@ -60,9 +59,11 @@ Usa **HashRouter** (configurado en `app.config.ts` con `withHashLocation()`). El
 | `/` | `LandingComponent` | Público |
 | `/login` | `LoginComponent` | Público |
 | `/admin` | `AdminLayoutComponent` → redirige a `/admin/clientes` | Autenticado |
-| `/admin/vehiculos` | `VehiclesComponent` | Autenticado |
-| `/admin/clientes` | `UsersComponent` | Autenticado |
+| `/admin/clientes` | `ClientesComponent` | Autenticado |
+| `/admin/clientes/nuevo` | `ClienteNuevoComponent` | Autenticado |
+| `/admin/clientes/:id` | `ClienteDetalleComponent` | Autenticado; plan y bajas solo se ofrecen al `ADMIN` |
 | `/admin/tarifas` | `RatesComponent` | Autenticado |
+| `/admin/usuarios` | `UsersComponent` | Autenticado |
 | `/admin/configuracion` | `ConfiguracionComponent` | Autenticado; guardar exige el permiso en el backend |
 | `**` | Redirige a `/` | — |
 
@@ -74,7 +75,7 @@ Usa **HashRouter** (configurado en `app.config.ts` con `withHashLocation()`). El
 - Clases de `styles.css`: `.btn-*`, `.card`, `.input`, `.label`, `.badge-*`. En la landing y el login, lo que se toca mide 44 px o más (RNF-01).
 - Logo: `shared/ui/logo.component.ts` (`app-logo`), SVG en línea; con `cae`, el pin cae sobre la P (D50(6)).
 - Animaciones (RNF-22, Anexo C): solo `transform` y `opacity`, en CSS. A1: `.aparece` con la directiva `appAparece` (`IntersectionObserver`, una vez); A2: `.esqueleto` y `.funde`; A3 y A5: `.sube` y `.sube-rapido`; el hundido de `.btn` (escala 0,97 en 100 ms). El bloque `prefers-reduced-motion` de la capa base apaga animaciones, transiciones y desplazamiento suave. El cambio de tema no se anima.
-- Usuarios, Vehículos, Tarifas y Configuración solo heredan las variables y `shared/ui` (D50(9)).
+- Usuarios, Tarifas y Configuración solo heredan las variables y `shared/ui` (D50(9)); Clientes usa el mismo sistema.
 
 ## Salto al contenido
 
@@ -88,7 +89,7 @@ La landing y el login leen `GET /api/public/negocio` (`api.getNegocio()`): nombr
 
 ## Servicios API
 
-- **`core/services/api.service.ts`**: cliente HTTP centralizado (inyectable) que agrupa los endpoints por dominio (auth, users, vehicles, rates, subscriptions).
+- **`core/services/api.service.ts`**: cliente HTTP centralizado (inyectable) que agrupa los endpoints por dominio (auth, users, clientes con motos y planes, rates, negocio).
 - **`core/services/auth.interceptor.ts`**: interceptor HTTP que inyecta el token JWT en cada petición.
 - **`core/services/auth.service.ts`**: gestiona la sesión (token, email, nombre, rol) con `isAuthenticated()`, `isStaff()`, `getRole()`, `logout()`, etc.
 - **`core/guards/auth.guard.ts`**: protege las rutas del panel admin.
