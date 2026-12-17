@@ -1,7 +1,7 @@
 # Clientes y motos: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.7 · 2026-12-16 · con D55: el primer plan no empieza antes de enero de 2025; con D54: corregir un plan y no cambiarlo de baja; con la cita de CA1 que pidió la validación; el alta pide `CLIENTES` y `MOTOS` (paso 3 del plan); con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.41, [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+**Estado:** v0.8 · 2026-12-16 · con D56: una moto puede estar sin plan vigente porque su primer plan empieza en el futuro; la tabla de rutas pasa a lista, porque `wc -w` cuenta sus barras · con D55: el primer plan no empieza antes de enero de 2025; con D54: corregir un plan y no cambiarlo de baja; con la cita de CA1 que pidió la validación; el alta pide `CLIENTES` y `MOTOS` (paso 3 del plan); con la anulación de un cambio de plan futuro (D53(14)) · spec de la primera parte de I3 (BSM-20) · con las respuestas del dueño (D53); precios y tarifas públicas son BSM-21, y quitar las tablas viejas, BSM-22
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.42, [`01-acceso-seguridad.md`](./01-acceso-seguridad.md) v0.5 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
 
@@ -32,29 +32,30 @@ Precios (BSM-21); cargos y pagos (I4); días de cliente (I7); tablas viejas (BSM
 
 - Teléfono: 10 dígitos, como el WhatsApp (RF-01).
 - Placa: sin espacios, en mayúsculas, 5 o 6 letras y números (`ABC12D`); repetida entre motos activas de clientes activos, `409` desde el servicio (RF-02, D53(7), D43(5)).
-- El alta trae una o más motos con su plan inicial, que puede empezar antes de hoy, no antes del 1 de enero de 2025; igual al corregir (RN-01, D53(6), D55).
-- Un cambio de plan rige desde hoy o después; en la fecha de otro sin anular, `409` (D53(12)). Solo se anula uno que aún no rige y no deja la moto sin plan; si no, `409` (D53(14)).
+- El alta trae una o más motos con su plan inicial, y «Agregar moto» una; puede empezar antes de hoy, no antes del 1 de enero de 2025; igual al corregir (RN-01, D53(6), D55).
+- Una moto queda sin plan vigente si su primer plan empieza en el futuro, también al corregirlo: basta un plan sin anular (RN-01). Sin cargos hasta esa fecha; la pantalla dice «Empieza el <fecha>» (D56).
+- Un cambio de plan rige desde hoy o después; en la fecha de otro sin anular, `409` (D53(12)). Solo se anula uno que aún no rige y no es el único; si no, `409` (D53(14)).
 - El `ADMIN` corrige un plan: anula y crea otro (D54(1)). Con cargos, lo decide I4.
 - Un cliente de baja no recibe motos ni tiene motos activas (D53(7), RF-04). De baja, moto o cliente, el plan no se toca: `409` (D54(2)).
 
 ### 4.3 API y permisos
 
 - Capas simples (RNF-23, D32). `@Valid` en cada entrada; el `400` dice el campo (RNF-16).
-- `Modulo` suma `CLIENTES`. El `OPERATOR` ve, crea y edita clientes y motos; cambiar, corregir o anular el plan y las bajas son del `ADMIN` (D53(2), D54(1), D48(1)).
+- `Modulo` suma `CLIENTES`. El `OPERATOR` ve, crea y edita; el plan (cambiar, corregir, anular) y las bajas, solo `ADMIN` (D53(2), D54(1), D48(1)).
 
-| Ruta | Permiso (D53(2)) |
-|---|---|
-| `GET /api/clientes` y `/{id}`, con motos y plan vigente | `CLIENTES` `VER` |
-| `POST /api/clientes`, con sus motos | `CLIENTES` y `MOTOS` `CREAR` |
-| `PUT /api/clientes/{id}` | `CLIENTES` `ACTUALIZAR` |
-| `POST /api/clientes/{id}/motos` | `MOTOS` `CREAR` |
-| `PUT /api/motos/{id}` | `MOTOS` `ACTUALIZAR` |
-| `POST /api/motos/{id}/planes` | `PLANES` `ACTUALIZAR` |
-| `POST /api/motos/{id}/planes/{idPlan}/anulacion` | `PLANES` `ELIMINAR` |
-| `POST /api/motos/{id}/planes/{idPlan}/correccion` | `PLANES` `ACTUALIZAR` y `ELIMINAR` |
-| `POST /api/clientes/{id}/baja` y `/api/motos/{id}/baja` | `ELIMINAR` de su módulo |
+Permisos (D53(2)):
 
-- Salen `Vehicle` y `Subscription`; sus tablas siguen hasta BSM-22 y `VehicleType`, hasta BSM-21 (D53(10)).
+- `GET /api/clientes` y `/{id}`, con motos y plan vigente: `CLIENTES` `VER`.
+- `POST /api/clientes`, con sus motos: `CLIENTES` y `MOTOS` `CREAR`.
+- `PUT /api/clientes/{id}`: `CLIENTES` `ACTUALIZAR`.
+- `POST /api/clientes/{id}/motos`: `MOTOS` `CREAR`.
+- `PUT /api/motos/{id}`: `MOTOS` `ACTUALIZAR`.
+- `POST /api/motos/{id}/planes`: `PLANES` `ACTUALIZAR`.
+- `POST /api/motos/{id}/planes/{idPlan}/anulacion`: `PLANES` `ELIMINAR`.
+- `POST /api/motos/{id}/planes/{idPlan}/correccion`: `PLANES` `ACTUALIZAR` y `ELIMINAR`.
+- `POST /api/clientes/{id}/baja` y `/api/motos/{id}/baja`: `ELIMINAR` de su módulo.
+
+- Salen `Vehicle` y `Subscription` (D53(10)); sus tablas, hasta BSM-22, y `VehicleType`, hasta BSM-21.
 
 ### 4.4 Pantalla
 
@@ -94,4 +95,4 @@ Al programar:
 
 ## 7. Decisiones
 
-Del dueño: D53 y D54; siguen D1, D2, D32, D43, D48(1), D50(9) y D51(2). Las de la IA: `decisiones.md`, BSM-20.
+Del dueño: D53 a D56; siguen D1, D2, D32, D43, D48(1), D50(9) y D51(2). Las de la IA: `decisiones.md`, BSM-20.
