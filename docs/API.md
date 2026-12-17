@@ -61,11 +61,11 @@ Formato de cuerpo y respuestas: `application/json`.
 | POST | `/api/motos/{id}/baja` | `motos:ELIMINAR` | Da de baja la moto desde hoy. |
 | POST | `/api/motos/{id}/planes` | `planes:ACTUALIZAR` | Cambia el plan: `{ tipo, desde }`, con `desde` de hoy en adelante. |
 | POST | `/api/motos/{id}/planes/{idPlan}/anulacion` | `planes:ELIMINAR` | Anula un cambio que todavía no rige. |
-| POST | `/api/motos/{id}/planes/{idPlan}/correccion` | `planes:ACTUALIZAR` y `planes:ELIMINAR` | Corrige un plan mal anotado: `{ tipo, desde }`, con cualquier fecha. Anula la fila y crea otra. |
+| POST | `/api/motos/{id}/planes/{idPlan}/correccion` | `planes:ACTUALIZAR` y `planes:ELIMINAR` | Corrige un plan mal anotado: `{ tipo, desde }`, con fecha desde el 1 de enero de 2025. Anula la fila y crea otra. |
 
 - **Cliente:** `alias` obligatorio, hasta 80 caracteres; `telefono`, 10 dígitos que empiezan por 3, opcional; `nota`, hasta 500.
 - **Moto:** `placa` opcional, 5 o 6 letras y números; se guarda sin espacios y en mayúsculas y no se repite entre motos activas de clientes activos. `descripcion`, hasta 80.
-- **Plan:** `tipo` es `MENSUAL` o `POR_DIAS`. El primer plan acepta cualquier fecha. En una moto de baja, o de un cliente de baja, cambiar, corregir o anular un plan responde `409`.
+- **Plan:** `tipo` es `MENSUAL` o `POR_DIAS`. El primer plan, también al corregirlo, acepta cualquier fecha desde el 1 de enero de 2025 (D55); antes, `400`. En una moto de baja, o de un cliente de baja, cambiar, corregir o anular un plan responde `409`.
 - **Respuesta de una moto:** `{ id, placa, descripcion, fechaBaja, planVigente, planesAnteriores, cambiosProgramados }`; cada plan es `{ id, tipo, desde }`. `planesAnteriores` va del más antiguo al más reciente. Los anulados no salen. «Hoy» es el de Bogotá.
 
 ## Tarifas

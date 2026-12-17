@@ -2254,3 +2254,11 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 **Comentarios de `V3` (2026-12-16, antes del primer `push` de la rama).** El dueño aprobó editar `V3__clientes_y_motos.sql` por última vez: después de llegar a `main` ya no se toca (4.4).
 - Cambiaron solo comentarios, ninguna sentencia: la placa se revisa entre motos activas de clientes activos, y un plan se anula también al corregirlo (D54(1)). El resto de los comentarios de la migración se releyó contra el servicio y `db/roles.sql`, y sigue cierto.
 - **Quien tenga una base con `V3` ya aplicada debe recrearla.** Flyway calcula el checksum del archivo entero, comentarios incluidos, y al arrancar rechaza la migración cambiada («Migration checksum mismatch»). Vale para el PostgreSQL local de desarrollo y para una rama de Neon de desarrollo, si se usó. Las bases desechables de las pruebas no se ven afectadas, y `main`, Heroku y la base de producción tampoco: `V3` aún no llegó a `main`.
+
+**Paso 9 (2026-12-16, sobre `c365699`).** El dueño dio el año de ingreso más antiguo del cuaderno, enero de 2025 (P26, D55).
+- Sin puntos de control: no hubo migración, cambios en `Modulo` o `Permisos`, dependencias, borrados ni `SecurityConfig`.
+- Decidido por la IA sin preguntar:
+  - El mínimo es el 1 de enero de 2025: el dueño dio el mes y no un día.
+  - La regla es una anotación propia, `@NoAntesDelCuaderno`, y no una comprobación en el servicio: así el `400` sale con su campo, como los demás. Va en `PlanRequest`, que usan el alta, «Agregar moto» y la corrección; el cambio de plan no la necesita porque ya exige hoy o después.
+  - No hay `CHECK` en la base: sería otra migración para una regla que la API ya aplica, y ninguna ruta escribe sin pasar por ella (RNF-26).
+  - La pantalla pone el mismo mínimo al calendario como ayuda (`PRIMERA_ENTRADA` en `shared/formato.ts`); la regla la aplica la API.
