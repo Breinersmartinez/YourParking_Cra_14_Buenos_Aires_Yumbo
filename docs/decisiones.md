@@ -2262,3 +2262,17 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - La regla es una anotación propia, `@NoAntesDelCuaderno`, y no una comprobación en el servicio: así el `400` sale con su campo, como los demás. Va en `PlanRequest`, que usan el alta, «Agregar moto» y la corrección; el cambio de plan no la necesita porque ya exige hoy o después.
   - No hay `CHECK` en la base: sería otra migración para una regla que la API ya aplica, y ninguna ruta escribe sin pasar por ella (RNF-26).
   - La pantalla pone el mismo mínimo al calendario como ayuda (`PRIMERA_ENTRADA` en `shared/formato.ts`); la regla la aplica la API.
+
+**Validación de D54 y D55 en sesión nueva (2026-12-16, sobre `5734c3e`, `valida-resultado`).** Alcance: lo que BSM-20 agregó después de `a882689`, contra `03-clientes-motos.md` v0.7 y la evidencia del plan v0.6. Veredicto: sirve con reservas; cumple todas las condiciones que la spec escribió, y queda una pregunta de la spec sin respuesta (corregir un plan a una fecha futura).
+- Evidencia propia: `clean verify` con 76 pruebas, 0 fallos y 0 avisos (`ClientesApiTest`, 14). Además, 28 llamadas a la API contra una PostgreSQL desechable y la API del `5734c3e`, con datos ficticios y fechas calculadas en Bogotá: 27 dieron lo que dice la spec y 1 se explica abajo. El frontend se leyó en el código; no se abrió en el navegador.
+- Cumple:
+  - Corregir anula la fila y crea otra en una sola transacción (D54(1)). Con una fecha ocupada da `409` antes de anular y el plan sigue vigente. Anular un cambio da `409` si ya rige o si es el único plan de la moto, y con un plan vigente da `200` y este sigue.
+  - Con la moto de baja, cambiar, corregir y anular dan `409`; con el cliente de baja, también las tres (D54(2)).
+  - El `OPERATOR` recibe `403` al cambiar, corregir o anular un plan y en la baja de moto y de cliente; el plan queda igual. Sin token, `401`. «Corregir plan» solo se ofrece al `ADMIN` y sin baja.
+  - El mínimo del 1 de enero de 2025 da `400` con el campo en el alta (`motos[0].plan.desde`), en la moto agregada (`plan.desde`) y en la corrección (`desde`); también `0026`. El 31 de diciembre de 2024 se rechaza y el 1 de enero de 2025 pasa en las tres. El cambio de plan sigue pidiendo hoy o después (`[min]="hoy"`); el calendario del alta, de la moto agregada y de la corrección lleva `[min]` con `PRIMERA_ENTRADA`.
+- Reserva 1, para la spec: corregir el plan vigente a una fecha futura da `200` y deja la moto sin plan que rija hoy (`planVigente: null`, dos cambios programados). Pasa lo mismo con un alta de fecha futura, así que es coherente con el alta, pero la spec solo dice que anular no deja la moto sin plan y calla sobre corregir. Antes de I4 hay que decidir si se permite, porque el primer cargo depende de ello.
+- Reserva 2, de pruebas: las comprobadas con la API no están fijas en `ClientesApiTest`. Falta corregir y anular con el cliente de baja (solo está cambiar), y que `2025-01-01` pase en la moto agregada y en la corrección (solo está en el alta).
+- Anotado, sin cambio:
+  - La spec 4.2 nombra el alta y la corrección para D55, no la moto agregada; el análisis y `API.md` sí la incluyen.
+  - El mínimo está escrito dos veces, en `NoAntesDelCuaderno` y en `shared/formato.ts`, y la corrección no exige orden con los otros planes: lo decidió la IA y el dueño no lo ha confirmado.
+- Se vuelve a especificar, no a programar: una frase en 4.2 que diga si corregir puede dejar la moto sin plan vigente, y que D55 cubre la moto agregada. Después, en ejecutar, las tres pruebas de la reserva 2.
