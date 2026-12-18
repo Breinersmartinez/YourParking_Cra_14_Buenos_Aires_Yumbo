@@ -1,6 +1,6 @@
 # Plan de Precios y tarifas públicas (I3, BSM-21)
 
-**Estado:** v0.1 · 2026-12-17 · plan de [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3, con el boceto aprobado (CA4) · a la espera del «apruebo» del dueño a las tres aprobaciones de abajo (CA5); hasta entonces no se escribe `V4`, no se borra nada y no se instala nada.
+**Estado:** v0.1 · 2026-12-17 · plan de [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3, con el boceto aprobado (CA4) · las tres aprobaciones de abajo (CA5) las dio el dueño el 2026-12-17, con la regla del cambio programado también para el precio propio y `MotoResponse` sin precio propio; en ejecución.
 **Depende de:** [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.44 (RF-16, RF-17, RF-35, RN-09, RN-10, RN-14, RN-16, RNF-23, RNF-26 a RNF-28, CD-09, CD-15, CD-16, CD-20, CS-09, CS-10, D25, D32, D43, D50, D51(2), D53, D55, D57) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde (el frontend, desde el paso 5), su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-21. Cada paso deja su commit, a nombre del dueño y sin firma; el `git push` y el PR los hace el dueño. Tras el «apruebo», la sesión sigue sin parar, salvo desviación, duda de negocio o comprobación que falle.
@@ -116,4 +116,7 @@ El paso 3, en la corrección de un precio: anula la fila y crea otra con la mism
 
 ## Avance
 
-(sin pasos ejecutados)
+- [x] 1. Medir el punto de partida y escribir el dominio de `cuenta`
+  > 2026-12-17, sobre `7f85241`. Línea base: `clean verify` 80 pruebas, 0 fallos, jar de 65.360.743 bytes; `lint` 0 errores y 8 avisos; `build` 443,53 kB. Después: 98 pruebas (12 de `SeriePreciosTest`, 5 de `PrecioDeUnDiaTest`, 1 de ArchUnit), 0 fallos, jar de 65.368.563 bytes y sin ArchUnit dentro.
+  > Dominio en `cuenta/dominio`: `Concepto`, `Precio`, `SeriePrecios`, `PrecioDeUnDia` y `PrecioNoPermitidoException`. ArchUnit, con una sola regla (el dominio solo depende de `java..` y de sí mismo), se puso en rojo con una clase de sonda que importaba `@Component` y volvió a verde al quitarla.
+  > Desvío: la interfaz del dominio que da y guarda filas pasa al paso 3, donde nace su primer uso en los casos de uso; escribirla ahora sería «por si acaso» (RNF-28). La corrección no tiene método propio: son `validarCorreccion` y un alta con la misma fecha, que une el caso de uso en una transacción (paso 3).

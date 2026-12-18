@@ -136,6 +136,14 @@
 			<scope>test</scope>
 		</dependency>
 
+		<!-- Prueba que el dominio de cuenta no importa Spring, JPA ni Jackson (RNF-23); solo de prueba, no entra al jar -->
+		<dependency>
+			<groupId>com.tngtech.archunit</groupId>
+			<artifactId>archunit-junit5</artifactId>
+			<version>1.5.1</version>
+			<scope>test</scope>
+		</dependency>
+
 		<!-- Actuator: /actuator/health, que revisan el compose, run.sh y el despliegue -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>

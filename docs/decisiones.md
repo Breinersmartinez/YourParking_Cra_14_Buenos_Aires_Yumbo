@@ -2335,3 +2335,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: `VALOR` es `numeric(9, 0)` y no `integer`, para que la entidad lo lea como `BigDecimal` y `validate` lo acepte; el tope de $1.000.000 y la anulación a medias van también como `CHECK`; `db/roles.sql` no cambia, porque los privilegios por omisión ya cubren las tablas nuevas.
 - Decidido por la IA: `MotoResponse` no trae el precio propio; el detalle del cliente lo pide por moto a `/api/motos/{id}/precios`. Con unas pocas motos por cliente no hace falta más.
 - El paso más riesgoso es la corrección de un precio (anular y crear en una sola transacción); lleva su prueba de fallo a medio camino.
+
+**Paso 1 del plan (2026-12-17).** Dominio de `cuenta` y ArchUnit; lo medido está en el plan.
+- Decidido por la IA: `SeriePrecios` recibe el `Clock` y expone `vigenteEn(día)`, `programados`, `anteriores` y tres validaciones (`validarAlta`, `validarAnulacion`, `validarCorreccion`); el dominio lanza `PrecioNoPermitidoException` con el campo y el adaptador la vuelve `409`. La validación de valor ($1 a $1.000.000) no se repite en el dominio: es de la entrada y da el `400` (D57(5)).
+- Decidido por la IA: en una serie con solo filas anuladas, un alta cuenta como primer precio y admite fecha pasada; un cambio programado se mira antes que la fecha, así que con uno programado toda alta da `409` con el campo `desde`.
+- Hallazgo: la prueba corre con `2>&1 > archivo` y deja pasar a la pantalla un aviso de la JVM («Sharing is only supported for boot loader classes…») que no es de Maven; no cuenta como `[WARNING]`.
