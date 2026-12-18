@@ -2297,3 +2297,21 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - Chrome se maneja por `--remote-debugging-pipe`, sin puerto, porque Node 20 no trae `WebSocket` por omisión.
   - No pasaron los recorridos de clientes, atados a las pantallas de BSM-20, ni el cambio de jar sobre una base en marcha.
 - Hallazgo: como `OPERATOR`, Usuarios (`/admin/usuarios`) se queda cargando, porque `GET /api/users` responde 403 y la pantalla no sale del esqueleto. Sigue así con BSM-20 fusionada; es del encargo aparte de Usuarios.
+
+### BSM-21 · Precios y tarifas públicas (I3, segunda parte)
+
+Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BSM_21_PRECIOS_Y_TARIFAS_PUBLICAS`. BSM-20 y BSM-23 ya están en `develop`.
+
+**Entrevista (2026-12-17).** Cinco preguntas, todas con la opción recomendada; el dueño pidió tres precisiones, que quedaron en D57 del análisis (v0.43): `V4` trae desde el principio las columnas de anulación en `PRECIO` y `PRECIO_PROPIO`; el primer precio reutiliza la constante y la regla de D55, sin una tercera copia; el tope es de $1.000.000 por precio, con el mismo `400` con campo. P5 pasó a respondida.
+- Pendiente del dueño: aprobar la spec y, al programar, el aviso de D57(4): si el cliente que conserva $3.000 necesita el precio propio en más de una moto.
+
+**Decidido por la IA sin preguntar**
+- Los cinco conceptos de RF-16 son un conjunto cerrado; «volver a la tarifa estándar» es una fila de `PRECIO_PROPIO` sin valor, no un borrado.
+- Las tablas se llaman `PRECIO` y `PRECIO_PROPIO`, como quedó anotado en el inventario de BSM-20.
+- La mensualidad no tiene precio propio: RF-17 lo pide solo para el plan por días.
+- Un precio nuevo con fecha pasada da `409` con el campo `desde` y no un `400` de validación, porque depende de si el concepto ya tiene un primer precio; el mínimo de 2025 sí es validación, la misma de D55.
+- A diferencia del plan de una moto, el único precio de un concepto se puede anular si todavía no rige: el concepto queda sin precio y la landing no lo muestra (D53(4)).
+- Los precios usan el módulo `TARIFAS` y los propios, `PLANES` (D53(2)): no cambian `Modulo` ni `Permisos`. Corregir pide `ACTUALIZAR` y `ELIMINAR`, como con los planes.
+- `GET /api/public/tarifas` no cambia `SecurityConfig` (`/api/public/**` ya es público) y suma una excepción exacta en la prueba de 401.
+- El arreglo del encabezado del plan de BSM-20 (`9a07b4d`, de otra sesión) va en esta rama y no en un PR aparte.
+
