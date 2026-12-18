@@ -2356,3 +2356,9 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: el servidor no guarda nada en caché; el `Cache-Control` de 60 s es para el navegador y la red de entrega. Por eso CS-10 se prueba con el reloj (lo que decide el valor es la fecha de Bogotá en cada `GET`) y se comprueba la cabecera por separado.
 - Decidido por la IA: `RelojAdelantable` ganó `fijar`, para que cada prueba de esa clase parta del mismo instante aunque la anterior lo haya adelantado.
 - La barrida de `401` ya no llama a la lista «excepción»: es una constante `PUBLICAS` con las dos rutas, y un `GET` público nuevo exige agregarla ahí a propósito.
+
+**Paso 5 del plan (2026-12-17).** Pantalla de Tarifas y landing; cifras en el plan.
+- Decidido por la IA: los nombres y unidades de los conceptos viven en `shared/conceptos.ts`, con el nombre del panel (Día de cliente) y el público (Por días) aparte, como en el boceto aprobado. Es lo único que el frontend sabe de los conceptos; los valores salen siempre de la API.
+- Decidido por la IA: el campo de valor es `type="number"` con `step="1"`: el teléfono abre el teclado numérico y un decimal lo rechaza la API con `400` y el campo, sin otra validación en la pantalla. La pantalla solo ofrece corregir el precio que rige, no los anteriores (como el boceto), aunque la API acepta los dos.
+- Decidido por la IA: la tarjeta de tarifas de la landing carga aparte de los datos del negocio, para que una falla de una no apague la otra; sin tarifas, queda el texto anterior con «Pregunte el valor por WhatsApp».
+- Para el paso 6: `AGENTS.md` pide no escribir guiones nuevos para probar en local, y `capturas.mjs` solo captura pantallas, no hace clics. Los estados con formulario abierto y con `400` o `409` (CA12) piden clics. Se hará con un guion desechable fuera del repositorio, que no se versiona; se dice al final.

@@ -1,13 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../core/services/api.service';
-import { Negocio } from '../core/models';
+import { Negocio, TarifaPublica } from '../core/models';
+import { CONCEPTOS } from '../shared/conceptos';
+import { formatCurrency } from '../shared/formato';
 import { LogoComponent } from '../shared/ui/logo.component';
 import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
 import { ApareceDirective } from './aparece.directive';
 
 // RF-36: la página pública dice solo lo verdadero. El nombre, el WhatsApp (que es también el Nequi) y la dirección
-// salen de la Configuración del negocio (RF-37, CS-11), nunca del código; sin cifras de tarifas hasta I3 (D50(1)).
+// salen de la Configuración del negocio (RF-37, CS-11) y las tarifas de hoy, del endpoint público (RF-35, D25); ninguna
+// cifra está en el código.
 @Component({
   selector: 'app-landing',
   standalone: true,
@@ -80,13 +83,28 @@ import { ApareceDirective } from './aparece.directive';
             <p class="mt-1.5 text-[13px] text-neutral-400">El Nequi es el mismo número del WhatsApp.</p>
           }
         </div>
-        <div class="card p-6" appAparece="200">
+        <div class="card p-6" appAparece="200" aria-live="polite">
           <h2 class="mb-3 text-xl font-semibold tracking-tight">Tarifas</h2>
-          <p class="leading-relaxed">Mensualidad, por días, o una visita de noche, de día o de 24 horas.</p>
-          @if (estado === 'cargando') {
-            <span class="esqueleto mt-2 h-[1.1em] w-2/3"></span>
-          } @else if (negocio?.whatsapp) {
-            <p class="funde mt-2 text-neutral-400">Pregunte el valor por WhatsApp: <span class="nums whitespace-nowrap">{{ numero }}</span>.</p>
+          @if (estadoTarifas === 'cargando') {
+            @for (fila of [1, 2, 3, 4, 5]; track fila) {
+              <div class="flex items-baseline justify-between gap-3 border-t border-neutral-800 py-3 first:border-t-0">
+                <span class="esqueleto h-[1.1em] w-36"></span><span class="esqueleto h-[1.1em] w-20"></span>
+              </div>
+            }
+          } @else if (estadoTarifas === 'error') {
+            <p class="text-neutral-400">Las tarifas no están disponibles en este momento. Intente de nuevo más tarde.</p>
+          } @else if (tarifas.length) {
+            @for (t of tarifas; track t.concepto) {
+              <div class="funde flex items-baseline justify-between gap-3 border-t border-neutral-800 py-3 first:border-t-0">
+                <span>{{ publico(t) }}</span>
+                <span class="whitespace-nowrap"><span class="nums font-medium">{{ moneda(t.valor) }}</span>@if (unidad(t)) { <span class="text-[13px] text-neutral-400"> {{ unidad(t) }}</span> }</span>
+              </div>
+            }
+          } @else {
+            <p class="leading-relaxed">Mensualidad, por días, o una visita de noche, de día o de 24 horas.</p>
+            @if (negocio?.whatsapp) {
+              <p class="funde mt-2 text-neutral-400">Pregunte el valor por WhatsApp: <span class="nums whitespace-nowrap">{{ numero }}</span>.</p>
+            }
           }
         </div>
       </section>
@@ -105,6 +123,9 @@ import { ApareceDirective } from './aparece.directive';
 export class LandingComponent implements OnInit {
   estado: 'cargando' | 'listo' | 'error' = 'cargando';
   negocio: Negocio | null = null;
+  estadoTarifas: 'cargando' | 'listo' | 'error' = 'cargando';
+  tarifas: TarifaPublica[] = [];
+  readonly moneda = formatCurrency;
 
   constructor(private api: ApiService) {}
 
@@ -117,6 +138,22 @@ export class LandingComponent implements OnInit {
       },
       error: () => (this.estado = 'error'),
     });
+    // RF-35: la tarjeta de tarifas carga aparte; si una falla, la otra se muestra igual.
+    this.api.getTarifasPublicas().subscribe({
+      next: (tarifas) => {
+        this.tarifas = tarifas;
+        this.estadoTarifas = 'listo';
+      },
+      error: () => (this.estadoTarifas = 'error'),
+    });
+  }
+
+  publico(t: TarifaPublica): string {
+    return CONCEPTOS[t.concepto].publico;
+  }
+
+  unidad(t: TarifaPublica): string | undefined {
+    return CONCEPTOS[t.concepto].unidadPublica;
   }
 
   get enlaceWhatsApp(): string {

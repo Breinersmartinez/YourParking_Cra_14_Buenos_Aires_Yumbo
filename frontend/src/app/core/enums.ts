@@ -1,8 +1,6 @@
 export const ENUMS = {
   Role: ['ADMIN', 'OPERATOR'],
   IdentificationType: ['TI', 'CC', 'NUIP', 'CE', 'P'],
-  VehicleType: ['AUTO', 'MOTO', 'CAMIONETA', 'CAMION', 'BUS', 'BICICLETA'],
 } as const;
 
 export type Role = (typeof ENUMS.Role)[number];
-export type VehicleType = (typeof ENUMS.VehicleType)[number];

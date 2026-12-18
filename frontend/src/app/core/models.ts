@@ -1,4 +1,4 @@
-import type { Role, VehicleType } from './enums';
+import type { Role } from './enums';
 
 export type { Role };
 
@@ -63,16 +63,31 @@ export interface MotoNueva extends MotoDatos {
   plan: PlanDatos;
 }
 
-export interface Rate {
-  idTarifa: number;
-  tipoVehiculo: VehicleType;
-  precioHora: number;
-  precioFraccion: number;
-  precioDia: number;
-  precioMes: number;
-  precioAnio: number;
-  fechaVigenciaInicio?: string;
-  fechaVigenciaFin?: string;
+export type Concepto = 'MENSUALIDAD' | 'DIA_CLIENTE' | 'VISITA_NOCHE' | 'VISITA_DIA' | 'VISITA_24H';
+
+export interface Precio {
+  id: number;
+  valor: number | null;
+  desde: string;
+}
+
+// La historia de un concepto: el precio de hoy (vacío si aún no tiene), los programados y los anteriores.
+export interface PreciosDeConcepto {
+  concepto: Concepto;
+  vigente: Precio | null;
+  programados: Precio[];
+  anteriores: Precio[];
+}
+
+export interface PrecioNuevo {
+  concepto: Concepto;
+  valor: number | null;
+  desde: string | null;
+}
+
+export interface TarifaPublica {
+  concepto: Concepto;
+  valor: number;
 }
 
 export interface RegisterRequest {

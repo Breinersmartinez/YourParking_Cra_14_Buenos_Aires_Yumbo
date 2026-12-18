@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import type {
-  AuthResponse, Cliente, ClienteDatos, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, Rate, RegisterRequest, User,
+  AuthResponse, Cliente, ClienteDatos, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, PrecioNuevo, PreciosDeConcepto, RegisterRequest, TarifaPublica, User,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -43,14 +43,12 @@ export class ApiService {
   corregirPlan(idMoto: number, idPlan: number, data: PlanDatos): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/correccion`, data); }
   darDeBajaMoto(id: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${id}/baja`, {}); }
 
-  // ---- Rates ----
-  getRates(): Observable<Rate[]> { return this.http.get<Rate[]>(`${BASE_URL}/api/rates`); }
-  getRateById(id: number): Observable<Rate> { return this.http.get<Rate>(`${BASE_URL}/api/rates/${id}`); }
-  calculateRate(tipoVehiculo: string, entry: string, exit: string): Observable<number> {
-    return this.http.get<number>(`${BASE_URL}/api/rates/calculate?tipoVehiculo=${encodeURIComponent(tipoVehiculo)}&entry=${encodeURIComponent(entry)}&exit=${encodeURIComponent(exit)}`);
-  }
-  createRate(data: Rate): Observable<Rate> { return this.http.post<Rate>(`${BASE_URL}/api/rates`, data); }
-  updateRate(id: number, data: Rate): Observable<Rate> { return this.http.put<Rate>(`${BASE_URL}/api/rates/${id}`, data); }
+  // ---- Precios de los conceptos (RF-16) y tarifas de la página pública (RF-35) ----
+  getPrecios(): Observable<PreciosDeConcepto[]> { return this.http.get<PreciosDeConcepto[]>(`${BASE_URL}/api/precios`); }
+  ponerPrecio(data: PrecioNuevo): Observable<PreciosDeConcepto> { return this.http.post<PreciosDeConcepto>(`${BASE_URL}/api/precios`, data); }
+  anularPrecio(id: number): Observable<PreciosDeConcepto> { return this.http.post<PreciosDeConcepto>(`${BASE_URL}/api/precios/${id}/anulacion`, {}); }
+  corregirPrecio(id: number, valor: number | null): Observable<PreciosDeConcepto> { return this.http.post<PreciosDeConcepto>(`${BASE_URL}/api/precios/${id}/correccion`, { valor }); }
+  getTarifasPublicas(): Observable<TarifaPublica[]> { return this.http.get<TarifaPublica[]>(`${BASE_URL}/api/public/tarifas`); }
 
   // ---- Configuración del negocio ----
   getNegocio(): Observable<Negocio> { return this.http.get<Negocio>(`${BASE_URL}/api/public/negocio`); }
