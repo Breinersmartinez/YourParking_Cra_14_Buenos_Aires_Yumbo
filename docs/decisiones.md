@@ -2325,3 +2325,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Precio propio: solo en motos por días, con «Cambiar», «Corregir» y «Volver a la tarifa estándar». Muestra siempre cuál es la tarifa estándar.
 - `OPERATOR`: ve los precios sin botones y con la nota «Solo el administrador cambia los precios.».
 - Landing: una fila por concepto con precio hoy; el que no lo tiene no se muestra; sin ninguno, queda «Pregunte el valor por WhatsApp»; mientras carga, esqueleto.
+
+**Aprobación del boceto (2026-12-17, spec v0.3).** El dueño aprobó el boceto (CA4) con un ajuste, que quedó como D57(6) en el análisis (v0.44) y en 4.2 y CA9 de la spec: mientras un concepto tenga un cambio programado sin anular, la tarjeta no ofrece «Poner precio nuevo»; se anula el cambio y se pone el nuevo, y el backend responde `409` si llega uno.
+- La IA lo aplicó también al precio propio de una moto (sin «Cambiar precio propio» ni «Volver a la tarifa estándar» con un cambio programado), porque D57(6) habla de «otro precio nuevo» y dos futuros a la vez serían igual de ambiguos. «Corregir precio» sigue, porque corrige el que rige.
+- El boceto cambió en consecuencia: las tarjetas con cambio programado muestran «Anular cambio», «Corregir precio» y la ayuda «Para poner otro precio, anule antes el cambio programado.»; el `OPERATOR` no ve la ayuda. Los estados de precio nuevo pasaron a Día de cliente, que no tiene cambio programado.
+- Revisadas las capturas que faltaban (`tarifas-operador-360`, `landing-error-360`, `landing-cargando-360`): sin desbordes ni fallos.
