@@ -2318,3 +2318,10 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 **Aprobación de la spec (2026-12-17, v0.2).** El dueño la aprobó con dos ajustes, sin pasar de 900 palabras: CA10 suma CS-09 y CS-10, que la fila de I3 del plan exige; y 4.2 aclara que corregir un precio conserva su fecha y no pasa por la regla de «hoy o después» de los siguientes, como D54(1) con los planes.
 - Consecuencia que anota la IA: como la corrección conserva la fecha, solo corrige el valor. Un precio con la fecha mal escrita que ya rige no se puede cambiar de fecha; se anula si todavía no rige y se vuelve a poner. CS-10 se prueba con un reloj que se puede adelantar, sin esperar los 60 s.
 
+
+**Boceto (tramo B, 2026-12-17).** Tres pantallas a 360 px y en escritorio, fuera del repositorio (`~/yourparking-boceto-BSM-21/`): Tarifas, precio propio en el detalle del cliente y la tarjeta de tarifas de la landing. Con datos ficticios.
+- Tarifas: una tarjeta por concepto (Mensualidad, Día de cliente, Visita de noche, Visita de día, Visita de 24 horas) con el precio de hoy, su fecha, el cambio programado con «Anular cambio» y los anteriores plegados. Un concepto sin precio dice que no sale en la página pública y ofrece «Poner el primer precio».
+- Formulario de precio: campo en pesos con ayuda «de $1 a $1.000.000» y fecha «Desde». El primer precio admite fecha pasada desde 2025-01-01; los siguientes, desde hoy. Corregir solo pide el valor y avisa que la fecha no cambia.
+- Precio propio: solo en motos por días, con «Cambiar», «Corregir» y «Volver a la tarifa estándar». Muestra siempre cuál es la tarifa estándar.
+- `OPERATOR`: ve los precios sin botones y con la nota «Solo el administrador cambia los precios.».
+- Landing: una fila por concepto con precio hoy; el que no lo tiene no se muestra; sin ninguno, queda «Pregunte el valor por WhatsApp»; mientras carga, esqueleto.
