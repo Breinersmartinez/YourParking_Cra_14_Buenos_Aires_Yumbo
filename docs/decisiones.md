@@ -2351,3 +2351,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: ni el dominio ni el caso de uso impiden un «volver a la estándar» de una moto sin precio propio; es una fila sin efecto. Si molesta, se cierra en la pantalla.
 - Decidido por la IA: una regla de precio rota (`PrecioNoPermitidoException`) sale por `ManejoDeErrores` como un `409` igual al de `ConflictoException`; el campo es `desde` en las reglas de fecha.
 - Una prueba nueva de ArchUnit exige que los casos de uso no dependan de los adaptadores.
+
+**Paso 4 del plan (2026-12-17).** Ruta pública y borrado del backend viejo; cifras en el plan.
+- Decidido por la IA: el servidor no guarda nada en caché; el `Cache-Control` de 60 s es para el navegador y la red de entrega. Por eso CS-10 se prueba con el reloj (lo que decide el valor es la fecha de Bogotá en cada `GET`) y se comprueba la cabecera por separado.
+- Decidido por la IA: `RelojAdelantable` ganó `fijar`, para que cada prueba de esa clase parta del mismo instante aunque la anterior lo haya adelantado.
+- La barrida de `401` ya no llama a la lista «excepción»: es una constante `PUBLICAS` con las dos rutas, y un `GET` público nuevo exige agregarla ahí a propósito.

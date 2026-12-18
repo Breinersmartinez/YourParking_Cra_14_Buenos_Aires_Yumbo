@@ -36,6 +36,9 @@ class AccesoYEntradaTest {
 
     private static final String INYECCION = "' OR '1'='1' --";
 
+    // Los únicos GET sin token: los datos del negocio (RF-37) y las tarifas de hoy (RF-35, CS-09).
+    private static final List<String> PUBLICAS = List.of("/api/public/negocio", "/api/public/tarifas");
+
     @Autowired MockMvc mvc;
     @Autowired UsuariosDePrueba usuarios;
     @Autowired UserRepository userRepository;
@@ -66,7 +69,7 @@ class AccesoYEntradaTest {
                 if (!patron.startsWith("/api/") || patron.equals("/api/auth/login")) continue;
                 String ruta = patron.replaceAll("\\{[^}]+}", "1");
                 for (RequestMethod metodo : info.getMethodsCondition().getMethods()) {
-                    if (metodo == RequestMethod.GET && patron.equals("/api/public/negocio")) continue;
+                    if (metodo == RequestMethod.GET && PUBLICAS.contains(patron)) continue;
                     int codigo = mvc.perform(request(HttpMethod.valueOf(metodo.name()), ruta))
                             .andReturn().getResponse().getStatus();
                     probadas.add(metodo + " " + patron);
@@ -75,7 +78,7 @@ class AccesoYEntradaTest {
             }
         }
         assertThat(probadas).hasSizeGreaterThanOrEqualTo(24)
-                .contains("PUT /api/rates/{id}", "POST /api/auth/register", "PUT /api/negocio",
+                .contains("POST /api/auth/register", "PUT /api/negocio",
                         "GET /api/clientes", "POST /api/clientes", "POST /api/clientes/{idCliente}/motos",
                         "POST /api/motos/{id}/planes", "POST /api/motos/{id}/planes/{idPlan}/anulacion",
                         "POST /api/motos/{id}/planes/{idPlan}/correccion",
@@ -140,10 +143,10 @@ class AccesoYEntradaTest {
     // permitido; un origen fuera de la lista lo corta antes el CORS con 403 (CS-04).
     @Test
     void cookieSinAuthorizationResponde401() throws Exception {
-        mvc.perform(post("/api/rates").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/precios").contentType(MediaType.APPLICATION_JSON)
                         .header("Cookie", "JSESSIONID=ABCDEF0123456789")
                         .header("Origin", "http://localhost:4200")
-                        .content("{\"tipoVehiculo\":\"MOTO\"}"))
+                        .content("{\"concepto\":\"MENSUALIDAD\",\"valor\":25000,\"desde\":\"2026-12-01\"}"))
                 .andExpect(status().isUnauthorized());
     }
 

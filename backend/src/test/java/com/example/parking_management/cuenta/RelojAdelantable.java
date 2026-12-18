@@ -17,6 +17,10 @@ public class RelojAdelantable extends Clock {
         this.instante = LocalDateTime.parse(fechaHoraDeBogota).atZone(BOGOTA).toInstant();
     }
 
+    public void fijar(String fechaHoraDeBogota) {
+        this.instante = LocalDateTime.parse(fechaHoraDeBogota).atZone(BOGOTA).toInstant();
+    }
+
     public void adelantar(Duration lapso) {
         instante = instante.plus(lapso);
     }
