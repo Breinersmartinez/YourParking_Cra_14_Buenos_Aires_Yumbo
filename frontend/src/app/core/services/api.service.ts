@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import type {
-  AuthResponse, Cliente, ClienteDatos, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, PrecioNuevo, PreciosDeConcepto, RegisterRequest, TarifaPublica, User,
+  AuthResponse, Cliente, ClienteDatos, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -42,6 +42,12 @@ export class ApiService {
   anularCambioDePlan(idMoto: number, idPlan: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/anulacion`, {}); }
   corregirPlan(idMoto: number, idPlan: number, data: PlanDatos): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/correccion`, data); }
   darDeBajaMoto(id: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${id}/baja`, {}); }
+
+  // ---- Precio propio de una moto (RF-17) ----
+  getPreciosPropios(idMoto: number): Observable<PreciosPropios> { return this.http.get<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios`); }
+  ponerPrecioPropio(idMoto: number, data: PrecioPropioNuevo): Observable<PreciosPropios> { return this.http.post<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios`, data); }
+  anularPrecioPropio(idMoto: number, idPrecio: number): Observable<PreciosPropios> { return this.http.post<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios/${idPrecio}/anulacion`, {}); }
+  corregirPrecioPropio(idMoto: number, idPrecio: number, valor: number | null): Observable<PreciosPropios> { return this.http.post<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios/${idPrecio}/correccion`, { valor }); }
 
   // ---- Precios de los conceptos (RF-16) y tarifas de la página pública (RF-35) ----
   getPrecios(): Observable<PreciosDeConcepto[]> { return this.http.get<PreciosDeConcepto[]>(`${BASE_URL}/api/precios`); }

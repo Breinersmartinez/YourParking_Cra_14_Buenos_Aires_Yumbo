@@ -3,11 +3,11 @@ import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import type { Cliente, ClienteDatos, Moto, Plan, TipoPlan } from '../../core/models';
+import type { Cliente, ClienteDatos, Moto, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { camposDe, mensajeDe } from '../../shared/errores';
-import { PRIMERA_ENTRADA, fechaCorta, formatTelefono, hoyEnBogota } from '../../shared/formato';
+import { PRIMERA_ENTRADA, fechaCorta, formatCurrency, formatTelefono, hoyEnBogota } from '../../shared/formato';
 import { ChevronIconComponent } from '../../shared/icons/icons';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ClienteCamposComponent } from './cliente-campos.component';
@@ -17,12 +17,14 @@ import { TipoPlanComponent } from './tipo-plan.component';
 
 // Lo que está abierto dentro de la página: un formulario o una confirmación a la vez.
 interface Panel {
-  que: 'datos' | 'agregar' | 'baja' | 'editar' | 'plan' | 'corregir' | 'baja-moto';
+  que: 'datos' | 'agregar' | 'baja' | 'editar' | 'plan' | 'corregir' | 'baja-moto'
+    | 'precio' | 'precio-primero' | 'precio-corregir' | 'precio-volver';
   moto?: number;
 }
 
-// Un cliente con sus motos (RF-01, RF-02, RF-04). Cambiar, corregir o anular un plan y las bajas solo se ofrecen al
-// ADMIN (D53(2), D54(1)); ocultarlos no protege nada, la API responde 403 (RN-20).
+// Un cliente con sus motos (RF-01, RF-02, RF-04) y, en las motos por días, su precio propio (RF-17). Cambiar, corregir o
+// anular un plan o un precio y las bajas solo se ofrecen al ADMIN (D53(2), D54(1)); ocultarlos no protege nada, la API
+// responde 403 (RN-20). Con un cambio de precio programado no se ofrece otro precio nuevo (D57(6)).
 @Component({
   selector: 'app-cliente-detalle',
   standalone: true,
@@ -123,6 +125,24 @@ interface Panel {
                 }
               </div>
 
+              @if (porDias(m) && propios[m.id]; as pp) {
+                <div class="grid gap-1 border-t border-neutral-800 pt-3 text-sm text-neutral-400">
+                  <p>
+                    <span class="text-xl font-semibold text-white [font-variant-numeric:tabular-nums]">{{ moneda(valorDelDia(pp)) }}</span>
+                    por día · {{ origenDelPrecio(pp) }}
+                  </p>
+                  @if (propioVigente(pp)) {
+                    <p>La tarifa estándar es {{ moneda(estandar) }}.</p>
+                  }
+                  @for (p of pp.programados; track p.id) {
+                    <p class="text-primary-400">{{ cambioDePrecio(p) }}</p>
+                  }
+                  @if (pp.programados.length && esAdmin) {
+                    <p class="text-xs">Para poner otro precio, anule antes el cambio programado.</p>
+                  }
+                </div>
+              }
+
               @if (!m.fechaBaja && !cliente.fechaBaja) {
                 @if (panel?.moto === m.id && panel?.que === 'editar') {
                   <form class="grid gap-3.5 border-t border-neutral-800 pt-3.5" (ngSubmit)="guardarMoto(m)" novalidate aria-label="Editar moto">
@@ -175,6 +195,46 @@ interface Panel {
                       <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
                     </div>
                   </form>
+                } @else if (panel?.moto === m.id && esPanelDePrecio()) {
+                  <form class="grid gap-3.5 border-t border-neutral-800 pt-3.5" (ngSubmit)="guardarPrecio(m)" novalidate [attr.aria-label]="tituloDelPrecio()">
+                    <h3 class="text-[15px] font-semibold text-white">{{ tituloDelPrecio() }}</h3>
+                    @if (panel?.que === 'precio-volver') {
+                      <p class="text-sm text-neutral-400">La moto paga la tarifa estándar de {{ moneda(estandar) }} por día desde la fecha que elija. Los días ya cargados no cambian.</p>
+                    }
+                    <div class="grid gap-3.5 sm:grid-cols-[200px_240px]">
+                      @if (panel?.que !== 'precio-volver') {
+                        <div>
+                          <label class="label" [for]="'valor' + m.id">Valor por día</label>
+                          <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400" aria-hidden="true">$</span>
+                            <input type="number" inputmode="numeric" min="1" step="1" class="input min-h-11 pl-7 [font-variant-numeric:tabular-nums]"
+                              [id]="'valor' + m.id" name="valor" [(ngModel)]="precio.valor"
+                              [attr.aria-invalid]="!!campos['valor']" [attr.aria-describedby]="'valor-ayuda' + m.id" />
+                          </div>
+                          <p class="mt-1 text-xs" [id]="'valor-ayuda' + m.id" [class]="campos['valor'] ? 'text-danger-500' : 'text-neutral-400'">
+                            {{ campos['valor'] || 'En pesos, de $1 a $1.000.000.' }}
+                          </p>
+                        </div>
+                      }
+                      @if (panel?.que !== 'precio-corregir') {
+                        <div>
+                          <label class="label" [for]="'desde-precio' + m.id">Desde</label>
+                          <input type="date" class="input min-h-11" [id]="'desde-precio' + m.id" name="desdePrecio" [min]="panel?.que === 'precio-primero' ? primeraEntrada : hoy" [(ngModel)]="precio.desde"
+                            [attr.aria-invalid]="!!campos['desde']" [attr.aria-describedby]="'desde-precio-ayuda' + m.id" />
+                          <p class="mt-1 text-xs" [id]="'desde-precio-ayuda' + m.id" [class]="campos['desde'] ? 'text-danger-500' : 'text-neutral-400'">
+                            {{ campos['desde'] || ayudaDelPrecio() }}
+                          </p>
+                        </div>
+                      }
+                    </div>
+                    @if (panel?.que === 'precio-corregir') {
+                      <p class="text-xs text-neutral-400">Corrige el valor; la fecha no cambia. Lo anotado antes queda anulado, no se borra.</p>
+                    }
+                    <div class="flex flex-wrap gap-2">
+                      <button type="submit" class="btn-primary min-h-11" [disabled]="guardando">{{ botonDelPrecio() }}</button>
+                      <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
+                    </div>
+                  </form>
                 } @else if (panel?.moto === m.id && panel?.que === 'baja-moto') {
                   <div class="rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" [attr.aria-labelledby]="'baja' + m.id">
                     <p class="font-semibold" [id]="'baja' + m.id">¿Dar de baja la moto {{ m.placa || 'sin placa' }}{{ !m.placa && m.descripcion ? ' (' + m.descripcion + ')' : '' }}?</p>
@@ -190,6 +250,20 @@ interface Panel {
                     @if (esAdmin) {
                       <button type="button" class="btn-ghost min-h-11" (click)="abrirPlan(m)">Cambiar plan</button>
                       <button type="button" class="btn-ghost min-h-11" (click)="abrirCorreccion(m)">Corregir plan</button>
+                      @if (porDias(m) && propios[m.id]; as pp) {
+                        @if (pp.programados.length) {
+                          <button type="button" class="btn-ghost min-h-11" [disabled]="guardando" (click)="anularPrecio(m, pp.programados[0])">Anular cambio de precio</button>
+                          @if (propioVigente(pp)) {
+                            <button type="button" class="btn-ghost min-h-11" (click)="abrirPrecio(m, 'precio-corregir', pp)">Corregir precio</button>
+                          }
+                        } @else if (propioVigente(pp)) {
+                          <button type="button" class="btn-ghost min-h-11" (click)="abrirPrecio(m, 'precio', pp)">Cambiar precio propio</button>
+                          <button type="button" class="btn-ghost min-h-11" (click)="abrirPrecio(m, 'precio-corregir', pp)">Corregir precio</button>
+                          <button type="button" class="btn-ghost min-h-11" (click)="abrirPrecio(m, 'precio-volver', pp)">Volver a la tarifa estándar</button>
+                        } @else {
+                          <button type="button" class="btn-ghost min-h-11" (click)="abrirPrecio(m, pp.vigente ? 'precio' : 'precio-primero', pp)">Poner precio propio</button>
+                        }
+                      }
                       <button type="button" class="btn-ghost min-h-11" (click)="abrir({ que: 'baja-moto', moto: m.id })">Dar de baja</button>
                       @if (m.planVigente || m.cambiosProgramados.length > 1) {
                         @for (cambio of m.cambiosProgramados; track cambio.id) {
@@ -243,11 +317,15 @@ export class ClienteDetalleComponent implements OnInit {
   moto: MotoForm = motoEnBlanco();
   nuevoPlan: { tipo: TipoPlan; desde: string } = { tipo: 'MENSUAL', desde: '' };
   correccion: { idPlan: number; tipo: TipoPlan; desde: string } = { idPlan: 0, tipo: 'MENSUAL', desde: '' };
+  precio: { valor: number | null; desde: string } = { valor: null, desde: '' };
+  propios: Record<number, PreciosPropios> = {};
+  estandar: number | null = null;
 
   readonly esAdmin: boolean;
   readonly hoy = hoyEnBogota();
   readonly primeraEntrada = PRIMERA_ENTRADA;
   readonly fecha = fechaCorta;
+  readonly moneda = formatCurrency;
   readonly telefono = formatTelefono;
 
   private readonly id: number;
@@ -284,6 +362,58 @@ export class ClienteDetalleComponent implements OnInit {
     return [...moto.planesAnteriores, ...vigente, ...moto.cambiosProgramados];
   }
 
+  // RF-17: el precio propio es de las motos por días.
+  porDias(moto: Moto): boolean {
+    return !moto.fechaBaja && !this.cliente?.fechaBaja && moto.planVigente?.tipo === 'POR_DIAS';
+  }
+
+  // Un precio propio sin valor es «volver a la tarifa estándar»: la moto paga lo mismo que un cliente nuevo.
+  propioVigente(precios: PreciosPropios): Precio | null {
+    return precios.vigente?.valor != null ? precios.vigente : null;
+  }
+
+  valorDelDia(precios: PreciosPropios): number | null {
+    return this.propioVigente(precios)?.valor ?? this.estandar;
+  }
+
+  origenDelPrecio(precios: PreciosPropios): string {
+    const propio = this.propioVigente(precios);
+    return propio ? `precio propio desde el ${fechaCorta(propio.desde)}` : 'tarifa estándar';
+  }
+
+  cambioDePrecio(cambio: Precio): string {
+    return cambio.valor == null
+      ? `Desde el ${fechaCorta(cambio.desde)} vuelve a la tarifa estándar.`
+      : `Desde el ${fechaCorta(cambio.desde)} pasa a ${formatCurrency(cambio.valor)}.`;
+  }
+
+  esPanelDePrecio(): boolean {
+    return !!this.panel?.que.startsWith('precio');
+  }
+
+  tituloDelPrecio(): string {
+    switch (this.panel?.que) {
+      case 'precio-primero': return 'Poner precio propio';
+      case 'precio-corregir': return 'Corregir el precio propio';
+      case 'precio-volver': return 'Volver a la tarifa estándar';
+      default: return 'Cambiar el precio propio';
+    }
+  }
+
+  ayudaDelPrecio(): string {
+    return this.panel?.que === 'precio-primero'
+      ? 'Puede empezar antes de hoy, no antes del 1 ene 2025.'
+      : 'Hoy o una fecha futura. Los días ya cargados no cambian.';
+  }
+
+  botonDelPrecio(): string {
+    switch (this.panel?.que) {
+      case 'precio-corregir': return 'Guardar corrección';
+      case 'precio-volver': return 'Volver a la estándar';
+      default: return 'Guardar precio';
+    }
+  }
+
   programado(moto: Moto, cambio: Plan): string {
     const tipo = nombreDelPlan(cambio.tipo).toLowerCase();
     return moto.planVigente
@@ -301,6 +431,11 @@ export class ClienteDetalleComponent implements OnInit {
   cerrar(): void {
     this.panel = null;
     this.campos = {};
+  }
+
+  abrirPrecio(moto: Moto, que: Panel['que'], precios: PreciosPropios): void {
+    this.precio = { valor: que === 'precio-corregir' ? this.propioVigente(precios)?.valor ?? null : null, desde: que === 'precio-primero' ? this.hoy : '' };
+    this.abrir({ que, moto: moto.id });
   }
 
   abrirDatos(): void {
@@ -357,6 +492,25 @@ export class ClienteDetalleComponent implements OnInit {
     this.enviar(this.api.corregirPlan(moto.id, idPlan, { tipo, desde: desde || null }), 'Plan corregido.');
   }
 
+  guardarPrecio(moto: Moto): void {
+    const precios = this.propios[moto.id];
+    const desde = this.precio.desde || null;
+    switch (this.panel?.que) {
+      case 'precio-corregir':
+        this.enviar(this.api.corregirPrecioPropio(moto.id, this.propioVigente(precios)!.id, this.precio.valor), 'Precio corregido.');
+        break;
+      case 'precio-volver':
+        this.enviar(this.api.ponerPrecioPropio(moto.id, { valor: null, desde }), 'Desde esa fecha la moto paga la tarifa estándar.');
+        break;
+      default:
+        this.enviar(this.api.ponerPrecioPropio(moto.id, { valor: this.precio.valor, desde }), 'Precio guardado.');
+    }
+  }
+
+  anularPrecio(moto: Moto, cambio: Precio): void {
+    this.enviar(this.api.anularPrecioPropio(moto.id, cambio.id), 'Cambio de precio anulado.');
+  }
+
   anular(moto: Moto, cambio: Plan): void {
     this.enviar(this.api.anularCambioDePlan(moto.id, cambio.id), 'Cambio anulado.');
   }
@@ -375,6 +529,7 @@ export class ClienteDetalleComponent implements OnInit {
         this.cliente = cliente;
         this.cargando = false;
         this.guardando = false;
+        this.cargarPrecios(cliente);
       },
       error: (err: HttpErrorResponse) => {
         this.aviso = mensajeDe(err, 'No se pudo cargar el cliente.');
@@ -382,6 +537,21 @@ export class ClienteDetalleComponent implements OnInit {
         this.guardando = false;
       },
     });
+  }
+
+  // El precio propio y la tarifa estándar con la que se compara los calcula la API; si no llegan, la moto se muestra
+  // sin precio en vez de uno inventado.
+  private cargarPrecios(cliente: Cliente): void {
+    this.api.getPrecios().subscribe({
+      next: (conceptos) => (this.estandar = conceptos.find((c) => c.concepto === 'DIA_CLIENTE')?.vigente?.valor ?? null),
+      error: () => (this.estandar = null),
+    });
+    for (const moto of cliente.motos.filter((m) => this.porDias(m))) {
+      this.api.getPreciosPropios(moto.id).subscribe({
+        next: (precios) => (this.propios = { ...this.propios, [moto.id]: precios }),
+        error: (err: HttpErrorResponse) => (this.aviso = mensajeDe(err, 'No se pudo cargar el precio de una moto.')),
+      });
+    }
   }
 
   // Después de cada cambio se vuelve a leer el cliente: el plan vigente y los programados los calcula la API.

@@ -79,6 +79,18 @@ export interface PreciosDeConcepto {
   anteriores: Precio[];
 }
 
+// La historia del precio propio de una moto: un `vigente` sin valor es «vuelve a la tarifa estándar».
+export interface PreciosPropios {
+  vigente: Precio | null;
+  programados: Precio[];
+  anteriores: Precio[];
+}
+
+export interface PrecioPropioNuevo {
+  valor: number | null;
+  desde: string | null;
+}
+
 export interface PrecioNuevo {
   concepto: Concepto;
   valor: number | null;
