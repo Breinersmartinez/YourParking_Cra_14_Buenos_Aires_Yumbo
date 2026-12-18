@@ -2340,3 +2340,7 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: `SeriePrecios` recibe el `Clock` y expone `vigenteEn(día)`, `programados`, `anteriores` y tres validaciones (`validarAlta`, `validarAnulacion`, `validarCorreccion`); el dominio lanza `PrecioNoPermitidoException` con el campo y el adaptador la vuelve `409`. La validación de valor ($1 a $1.000.000) no se repite en el dominio: es de la entrada y da el `400` (D57(5)).
 - Decidido por la IA: en una serie con solo filas anuladas, un alta cuenta como primer precio y admite fecha pasada; un cambio programado se mira antes que la fecha, así que con uno programado toda alta da `409` con el campo `desde`.
 - Hallazgo: la prueba corre con `2>&1 > archivo` y deja pasar a la pantalla un aviso de la JVM («Sharing is only supported for boot loader classes…») que no es de Maven; no cuenta como `[WARNING]`.
+
+**Paso 2 del plan (2026-12-17).** `V4` y sus entidades; cifras en el plan.
+- Decidido por la IA: las entidades están en `cuenta/adaptadores` (spec 4.3) y `PrecioPropioJpa` guarda `ID_MOTO` como número y no como relación a `Moto`: el dominio de precios no necesita navegar a la moto y la llave foránea ya la hace cumplir la base.
+- `db/roles.sql` quedó sin cambios, como se aprobó; la comprobación de que `app` no borra sobre `PRECIO` y `PRECIO_PROPIO` va en el paso 7, sobre PostgreSQL.
