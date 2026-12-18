@@ -1,6 +1,6 @@
 # Plan de Precios y tarifas públicas (I3, BSM-21)
 
-**Estado:** v0.1 · 2026-12-17 · plan de [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3, con el boceto aprobado (CA4) · las tres aprobaciones de abajo (CA5) las dio el dueño el 2026-12-17, con la regla del cambio programado también para el precio propio y `MotoResponse` sin precio propio; en ejecución.
+**Estado:** v0.1 · 2026-12-17 · plan de [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3, con el boceto aprobado (CA4) · las tres aprobaciones de abajo (CA5) las dio el dueño el 2026-12-17, con la regla del cambio programado también para el precio propio y `MotoResponse` sin precio propio; ejecutado: los siete pasos están hechos y falta la validación en una sesión nueva.
 **Depende de:** [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.44 (RF-16, RF-17, RF-35, RN-09, RN-10, RN-14, RN-16, RNF-23, RNF-26 a RNF-28, CD-09, CD-15, CD-16, CD-20, CS-09, CS-10, D25, D32, D43, D50, D51(2), D53, D55, D57) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde (el frontend, desde el paso 5), su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-21. Cada paso deja su commit, a nombre del dueño y sin firma; el `git push` y el PR los hace el dueño. Tras el «apruebo», la sesión sigue sin parar, salvo desviación, duda de negocio o comprobación que falle.
@@ -138,3 +138,25 @@ El paso 3, en la corrección de un precio: anula la fila y crea otra con la mism
   > 2026-12-17. `lint`: 0 errores y 7 avisos; `build`: 455,52 kB (antes 447,23). Recorrido en local contra PostgreSQL 18 desechable, como `ADMIN` y como `OPERATOR` ficticios, con un cliente de una moto por días: sin precio propio (muestra la tarifa estándar); primer precio con `400` bajo el valor (0) y bajo la fecha (antes de 2025); precio nuevo con `409` bajo «Desde» por fecha pasada; cambio programado (los botones pasan a «Anular cambio de precio» y «Corregir precio», sin «Cambiar precio propio» ni «Volver a la tarifa estándar»); anular el cambio; volver a la estándar programado y anularlo; corregir el valor ($3.000 a $3.500, la fecha no cambia). En Tarifas: `400` bajo el valor ($2.500.000) y `409` bajo «Desde». El `OPERATOR` ve el precio y solo tiene «Editar moto». A 360 px y en escritorio, 26 capturas sin desborde.
   > D57(4): ningún documento ni prueba dice que el cliente que conserva $3.000 tenga más de una moto por días; los datos reales no se leen. La pantalla soporta varias motos, y el precio propio se pone moto por moto. Si resulta que son varias, hay que decidir si hace falta un atajo; se avisa al dueño en el informe final.
   > El recorrido pide clics y `scripts/capturas.mjs` no los hace: se hizo con un guion desechable en la carpeta de trabajo de la sesión, fuera del repositorio y sin versionar (decisiones.md, paso 6).
+- [x] 7. Comprobar CA1 a CA13 y dejar los documentos al día
+  > 2026-12-17. `clean verify`: 125 pruebas, 0 fallos, 0 `[WARNING]`, jar de 65.382.552 bytes (el de partida, 65.360.743). `lint`: 0 errores y 7 avisos (antes 8). `build`: 455,52 kB (antes 443,53). Spec en 899 palabras y `EXPLICACION_SISTEMA.md` en 900, con el comando de D40.
+  > CA11, sobre PostgreSQL 18 desechable: Flyway aplicó `V1` a `V4`. El rol `app` leyó, insertó y actualizó `PRECIO` y `PRECIO_PROPIO`; `DELETE` dio «permission denied» en las dos y `DROP TABLE`, «must be owner». El jar anterior (de `develop`, 65.360.743 bytes) arrancó contra esa base: Flyway avisó «Schema has a version (4) that is newer than the latest» y siguió («up to date»), `/actuator/health` dio `UP`, el login `200`, `GET /api/clientes` `200` con el cliente creado por la versión nueva y `GET /api/rates` `200` sobre `TARIFA`.
+  > `API.md` (sección «Precios y tarifas», sin `/api/rates`), `DICCIONARIO_DATOS.md` (`PRECIO`, `PRECIO_PROPIO`; `TARIFA` sin entidad) y `BACKEND.md` (paquete `cuenta`, entidades nuevas, sin `Rate`) al día. El entorno de prueba y el jar anterior se detuvieron por su PID, el contenedor se desechó y el worktree temporal se quitó.
+
+## Criterios de aceptación de la spec
+
+| CA | ¿Cumple? | Cómo se comprobó |
+|----|----------|------------------|
+| CA1 | Sí | Cada viñeta de 4.1 a 4.4 y cada caso borde cita su requisito o decisión; la regla nueva cita D57(6). |
+| CA2 | Sí | Alias y valores ficticios; el análisis v0.44 ya trae D57(6), sin contradicciones. |
+| CA3 | Sí | 899 palabras con el comando de D40. |
+| CA4 | Sí | El dueño aprobó el boceto el 2026-12-17, con el ajuste de D57(6). |
+| CA5 | Sí | El dueño aprobó `V4`, la lista de borrado y ArchUnit 1.5.1 el 2026-12-17. |
+| CA6 | Sí | `SeriePreciosTest` (12) y `PrecioDeUnDiaTest` (5): CD-09, CD-15, CD-16, CD-20 en su parte de precio y sin valor antes del primero. |
+| CA7 | Sí | `DominioSinFrameworksTest`, 2 reglas, en verde; en rojo con una clase de sonda que importaba `@Component`. |
+| CA8 | Sí | `PreciosApiTest` (14): el `ADMIN` pone, anula y corrige; el `OPERATOR` ve y recibe `403`; la barrida de `AccesoYEntradaTest` da `401` en las 8 rutas nuevas y su única excepción es la lista exacta de los dos `GET` públicos. |
+| CA9 | Sí | `400` con el campo: valor 0, 1.000.001 y decimal, fecha de 2024. `409`: fecha pasada, repetida, precio nuevo con cambio programado, anular uno que rige, precio propio de una moto o un cliente de baja. |
+| CA10 | Sí | `TarifasPublicasTest` (4): solo lo vigente hoy, sin el propio ni el concepto sin precio, `Cache-Control: max-age=60, public`, `POST`/`PUT`/`DELETE` dan `401` (CS-09) y el de mañana sale al adelantar el reloj de Bogotá (CS-10). |
+| CA11 | Sí | Paso 7, arriba. |
+| CA12 | Sí | `clean verify`, `lint` y `build` en verde; 26 capturas a 360 px y en escritorio, con `400` y `409`, sin desborde; el único número de precio en `frontend/src` es el tope de la ayuda del campo. |
+| CA13 | Sí | `API.md`, `DICCIONARIO_DATOS.md` y `EXPLICACION_SISTEMA.md` (900 palabras) al día. |

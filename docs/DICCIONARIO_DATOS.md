@@ -5,7 +5,7 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 - Motor: PostgreSQL 18, esquema `parqueadero`. El rol `migrador` es su dueño y crea las tablas; el rol `app` lee, inserta y actualiza, pero no borra (RN-10, D43).
 - Las tablas y columnas se llaman como en `@Table` y `@Column`, en mayúsculas (`PhysicalNamingStrategyStandardImpl`).
 - Los enum se guardan como texto (`@Enumerated(EnumType.STRING)`) y un `CHECK` repite sus valores. Espejo en el frontend: `frontend/src/app/core/enums.ts`.
-- `V1` deja las tablas del sistema genérico que quedaron tras la poda de I0. `V3` crea las de clientes y motos. `VEHICULO` y `ABONO` ya no tienen entidad ni rutas, pero siguen en la base para que la versión anterior arranque; BSM-22 las quita junto con `TARIFA` (D53(1), D53(10)).
+- `V1` deja las tablas del sistema genérico que quedaron tras la poda de I0. `V3` crea las de clientes y motos y `V4`, las de precios. `VEHICULO`, `ABONO` y `TARIFA` ya no tienen entidad ni rutas, pero siguen en la base para que la versión anterior arranque; BSM-22 las quita junto con `TARIFA` (D53(1), D53(10)).
 - Modelo del negocio y decisiones: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md). El esquema del sistema anterior queda en [`legado/parking_management.sql`](./legado/parking_management.sql) solo como referencia.
 
 ## Resumen
@@ -14,12 +14,14 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 | ----- | --------- | ------- | ---------- |
 | `USUARIO` | `V1` | `User` | Las personas que entran a la app. |
 | `VEHICULO` | `V1` | ninguna | Vehículos del sistema anterior; sin uso. |
-| `TARIFA` | `V1` | `Rate` | Tarifas por tipo de vehículo. |
+| `TARIFA` | `V1` | ninguna | Tarifas del sistema anterior; sin uso. |
 | `ABONO` | `V1` | ninguna | Abonos del sistema anterior; sin uso. |
 | `NEGOCIO` | `V2` | `Negocio` | Nombre y contacto del negocio, en una sola fila (RF-37). |
 | `CLIENTE` | `V3` | `Cliente` | Vecinos y clientes por días. |
 | `MOTO` | `V3` | `Moto` | Motos de cada cliente. |
 | `PLAN_MOTO` | `V3` | `PlanMoto` | Historia del plan de cada moto. |
+| `PRECIO` | `V4` | `PrecioJpa` | Historia del precio de cada concepto (RF-16). |
+| `PRECIO_PROPIO` | `V4` | `PrecioPropioJpa` | Historia del precio propio de cada moto (RF-17). |
 
 ## Columnas de auditoría
 
@@ -146,6 +148,32 @@ PK: `ID_PLAN_MOTO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). Rige 
 | `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló la fila: un cambio sin empezar (D53(14)) o un plan corregido (D54(1)). |
 | `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. Va con la fecha: un `CHECK` exige las dos o ninguna. |
 
+## `PRECIO`
+
+PK: `ID_PRECIO`, generada por la base. Índice en (`CONCEPTO`, `DESDE`). Rige la fila sin anular de mayor `DESDE` hasta hoy; antes de la primera no hay valor. Un precio nuevo no cambia lo anterior (RN-09). Que dos precios sin anular no compartan fecha, y que un cambio programado no tenga otro encima, lo comprueba la API: así la fecha de un precio anulado se puede volver a usar (D53(3), D57(6)).
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_PRECIO` | bigint | No | **PK**. |
+| `CONCEPTO` | varchar(20) | No | `MENSUALIDAD`, `DIA_CLIENTE`, `VISITA_NOCHE`, `VISITA_DIA` o `VISITA_24H`, con `CHECK`. |
+| `VALOR` | numeric(9,0) | No | Pesos enteros, de 1 a 1.000.000; un `CHECK` lo exige (D57(5)). |
+| `DESDE` | date | No | Desde cuándo rige. |
+| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló: un cambio sin empezar o un precio corregido (D57(2)). |
+| `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. Va con la fecha: un `CHECK` exige las dos o ninguna. |
+
+## `PRECIO_PROPIO`
+
+PK: `ID_PRECIO_PROPIO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). Mismas reglas de vigencia que `PRECIO`; el precio propio de una moto por días reemplaza a `DIA_CLIENTE` (RF-17, D57(4)).
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_PRECIO_PROPIO` | bigint | No | **PK**. |
+| `ID_MOTO` | bigint | No | **FK** a `MOTO.ID_MOTO`. |
+| `VALOR` | numeric(9,0) | Sí | Pesos enteros, de 1 a 1.000.000. Vacío es «vuelve a la tarifa estándar» desde `DESDE`. |
+| `DESDE` | date | No | Desde cuándo rige. |
+| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló la fila. |
+| `ANULADO_POR` | varchar(255) | Sí | Quién la anuló. Va con la fecha: un `CHECK` exige las dos o ninguna. |
+
 ## Relaciones
 
 | Origen | Cardinalidad | Destino | Clave foránea |
@@ -155,5 +183,6 @@ PK: `ID_PLAN_MOTO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). Rige 
 | `VEHICULO` | 1 a N | `ABONO` | `ABONO.PLACA_VEHICULO` |
 | `CLIENTE` | 1 a N | `MOTO` | `MOTO.ID_CLIENTE` |
 | `MOTO` | 1 a N | `PLAN_MOTO` | `PLAN_MOTO.ID_MOTO` |
+| `MOTO` | 1 a N | `PRECIO_PROPIO` | `PRECIO_PROPIO.ID_MOTO` |
 
-`TARIFA` y `NEGOCIO` no se relacionan con otras tablas.
+`TARIFA`, `PRECIO` y `NEGOCIO` no se relacionan con otras tablas.

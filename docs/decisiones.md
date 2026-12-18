@@ -2369,3 +2369,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: el precio propio y la tarifa estándar se piden aparte al cargar el cliente; tras cada cambio se vuelve a leer todo, como con los planes, y la pantalla no mantiene copias propias del resultado.
 - Decidido por la IA, desvío de `AGENTS.md` («No se escriben guiones nuevos para eso»): el recorrido con clics se hizo con un guion desechable en el directorio de trabajo de la sesión, fuera del repositorio, sin versionar y sin credenciales (lee la clave del entorno de prueba como lo hace `capturas.mjs`). Las 26 capturas quedan fuera del repositorio. Si el dueño prefiere que `capturas.mjs` aprenda a hacer clics, es un encargo aparte.
 - D57(4): sin evidencia de que el cliente que conserva $3.000 tenga varias motos por días; ver el plan.
+
+**Paso 7 del plan (2026-12-17).** CA1 a CA13 comprobados y documentos al día; la tabla de criterios está al final del plan.
+- Decidido por la IA: en `EXPLICACION_SISTEMA.md`, Precios entra en la regla 2 del dinero, en la tabla de pantallas y en «Hoy funcionan», y se recortaron palabras sueltas de otras secciones para seguir en 900 (891 al empezar).
+- Hallazgo: con el jar anterior contra la base con `V4`, Flyway avisa que el esquema tiene una versión más nueva y sigue sin fallar; es el comportamiento que necesita el rollback de Heroku (`specs/00-cd-heroku.md`, 4.4).
+- Hallazgo: `TARIFA` sigue con datos de la versión anterior y la pantalla vieja de Tarifas ya no los usa; BSM-22 la quita en otra release, con el conteo de filas del dueño.
