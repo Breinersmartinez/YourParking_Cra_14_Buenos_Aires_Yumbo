@@ -31,6 +31,20 @@ cd frontend && npm install && npm start
 No versiones `.env`, `backend/.env` ni `data/`. No copies nombres, placas ni datos reales de
 clientes a código, pruebas, issues o documentación; usa datos ficticios.
 
+### Entorno de prueba
+
+Para probar o tomar capturas sin tocar la base de desarrollo ni `.env`. Usa Docker, `openssl`, `htpasswd` (paquete `apache2-utils`) y Google Chrome, con las dependencias del frontend ya instaladas y los puertos 8080 y 4200 libres.
+
+```bash
+scripts/entorno-prueba.sh levantar
+node scripts/capturas.mjs
+scripts/entorno-prueba.sh detener
+```
+
+`levantar` crea una base desechable, arranca la API y `ng serve`, y deja un `ADMIN` y un `OPERATOR` ficticios. La clave de los dos cambia en cada arranque y queda en el archivo que indica al terminar, fuera del repositorio. `detener` borra la base.
+
+`capturas.mjs` toma cada pantalla a 360 px y en escritorio, y avisa si una se desborda, sigue cargando o escribe errores en la consola. Admite rutas (`/admin/tarifas`), `--operador` y `--claro`. Guarda en `~/yourparking-capturas`; `CAPTURAS_DIR` lo cambia.
+
 ## Ramas y flujo
 
 | Rama | Para qué sirve | Cómo recibe cambios |

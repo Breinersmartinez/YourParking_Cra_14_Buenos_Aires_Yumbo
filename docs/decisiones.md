@@ -2287,3 +2287,13 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - La spec sigue en 900 palabras (D38, D40). La tabla de rutas de 4.3 pasó a lista, porque `wc -w` cuenta cada barra como una palabra (unas 30), y se acortó la frase de permisos; no se quitó ninguna regla.
   - D56 no abre un caso en el Anexo A: «sin cargos hasta el inicio» es una regla de cobro y I4 la vuelve caso cuando se especifique.
   - `API.md` dice que `planVigente` puede ser `null`.
+
+### BSM-23 · Herramientas de prueba
+
+**Encargo del dueño (2026-12-16).** Pasar al repositorio los guiones sueltos con que se probaba: levantar y detener un entorno local desechable, y tomar capturas a 360 px y en escritorio. Sin dependencias nuevas y sin tocar `backend/` ni `frontend/`. Uso en `CONTRIBUTING.md`.
+- Los puertos 8080 y 4200 son fijos, porque el frontend llama a `http://localhost:8080`. Si están ocupados, `levantar` se detiene sin tocar nada.
+- Decidido por la IA sin preguntar:
+  - Las claves de la base y la de los JWT solo viven en el entorno de los procesos. La de entrada a la app queda en `$XDG_RUNTIME_DIR/yourparking-prueba/claves.json`, con permiso 600, y se borra al detener.
+  - Chrome se maneja por `--remote-debugging-pipe`, sin puerto, porque Node 20 no trae `WebSocket` por omisión.
+  - No pasaron los recorridos de clientes, atados a las pantallas de BSM-20, ni el cambio de jar sobre una base en marcha.
+- Hallazgo: como `OPERATOR`, Usuarios (`/admin/usuarios`) se queda cargando, porque `GET /api/users` responde 403 y la pantalla no sale del esqueleto. Sigue así con BSM-20 fusionada; es del encargo aparte de Usuarios.
