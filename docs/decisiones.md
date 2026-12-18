@@ -2330,3 +2330,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - La IA lo aplicó también al precio propio de una moto (sin «Cambiar precio propio» ni «Volver a la tarifa estándar» con un cambio programado), porque D57(6) habla de «otro precio nuevo» y dos futuros a la vez serían igual de ambiguos. «Corregir precio» sigue, porque corrige el que rige.
 - El boceto cambió en consecuencia: las tarjetas con cambio programado muestran «Anular cambio», «Corregir precio» y la ayuda «Para poner otro precio, anule antes el cambio programado.»; el `OPERATOR` no ve la ayuda. Los estados de precio nuevo pasaron a Día de cliente, que no tiene cambio programado.
 - Revisadas las capturas que faltaban (`tarifas-operador-360`, `landing-error-360`, `landing-cargando-360`): sin desbordes ni fallos.
+
+**Plan (tramo C, 2026-12-17).** `specs/03-precios-tarifas-plan.md` v0.1: siete pasos, con las tres aprobaciones del dueño (CA5) al inicio: contenido de `V4__precios.sql`, lista de borrado del código viejo y ArchUnit 1.5.1 en alcance de prueba.
+- Decidido por la IA: `VALOR` es `numeric(9, 0)` y no `integer`, para que la entidad lo lea como `BigDecimal` y `validate` lo acepte; el tope de $1.000.000 y la anulación a medias van también como `CHECK`; `db/roles.sql` no cambia, porque los privilegios por omisión ya cubren las tablas nuevas.
+- Decidido por la IA: `MotoResponse` no trae el precio propio; el detalle del cliente lo pide por moto a `/api/motos/{id}/precios`. Con unas pocas motos por cliente no hace falta más.
+- El paso más riesgoso es la corrección de un precio (anular y crear en una sola transacción); lleva su prueba de fallo a medio camino.
