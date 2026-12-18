@@ -2315,3 +2315,6 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - `GET /api/public/tarifas` no cambia `SecurityConfig` (`/api/public/**` ya es público) y suma una excepción exacta en la prueba de 401.
 - El arreglo del encabezado del plan de BSM-20 (`9a07b4d`, de otra sesión) va en esta rama y no en un PR aparte.
 
+**Aprobación de la spec (2026-12-17, v0.2).** El dueño la aprobó con dos ajustes, sin pasar de 900 palabras: CA10 suma CS-09 y CS-10, que la fila de I3 del plan exige; y 4.2 aclara que corregir un precio conserva su fecha y no pasa por la regla de «hoy o después» de los siguientes, como D54(1) con los planes.
+- Consecuencia que anota la IA: como la corrección conserva la fecha, solo corrige el valor. Un precio con la fecha mal escrita que ya rige no se puede cambiar de fecha; se anula si todavía no rige y se vuelve a poner. CS-10 se prueba con un reloj que se puede adelantar, sin esperar los 60 s.
+
