@@ -1,4 +1,4 @@
-package com.example.parking_management.dto.motoDTO;
+package com.example.parking_management.dto;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.ConstraintValidator;

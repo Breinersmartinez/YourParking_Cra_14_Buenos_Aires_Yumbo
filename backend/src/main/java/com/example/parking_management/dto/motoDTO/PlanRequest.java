@@ -1,5 +1,6 @@
 package com.example.parking_management.dto.motoDTO;
 
+import com.example.parking_management.dto.NoAntesDelCuaderno;
 import com.example.parking_management.model.moto.TipoPlan;
 import jakarta.validation.constraints.NotNull;
 import lombok.Getter;

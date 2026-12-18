@@ -79,7 +79,11 @@ class AccesoYEntradaTest {
                         "GET /api/clientes", "POST /api/clientes", "POST /api/clientes/{idCliente}/motos",
                         "POST /api/motos/{id}/planes", "POST /api/motos/{id}/planes/{idPlan}/anulacion",
                         "POST /api/motos/{id}/planes/{idPlan}/correccion",
-                        "POST /api/motos/{id}/baja", "POST /api/clientes/{id}/baja");
+                        "POST /api/motos/{id}/baja", "POST /api/clientes/{id}/baja",
+                        "GET /api/precios", "POST /api/precios", "POST /api/precios/{id}/anulacion",
+                        "POST /api/precios/{id}/correccion", "GET /api/motos/{id}/precios",
+                        "POST /api/motos/{id}/precios", "POST /api/motos/{id}/precios/{idPrecio}/anulacion",
+                        "POST /api/motos/{id}/precios/{idPrecio}/correccion");
         assertThat(sin401).isEmpty();
     }
 

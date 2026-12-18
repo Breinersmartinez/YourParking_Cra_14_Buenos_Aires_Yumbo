@@ -2344,3 +2344,10 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 **Paso 2 del plan (2026-12-17).** `V4` y sus entidades; cifras en el plan.
 - Decidido por la IA: las entidades están en `cuenta/adaptadores` (spec 4.3) y `PrecioPropioJpa` guarda `ID_MOTO` como número y no como relación a `Moto`: el dominio de precios no necesita navegar a la moto y la llave foránea ya la hace cumplir la base.
 - `db/roles.sql` quedó sin cambios, como se aprobó; la comprobación de que `app` no borra sobre `PRECIO` y `PRECIO_PROPIO` va en el paso 7, sobre PostgreSQL.
+
+**Paso 3 del plan (2026-12-17).** API de precios y de precios propios; cifras en el plan.
+- Decidido por la IA: `CambiosDePrecios` es un solo caso de uso con ocho métodos (ver, poner, anular y corregir, para concepto y para moto) porque la lógica es la misma sobre una serie; devuelve la serie ya calculada y el controlador la convierte en el DTO. La respuesta de cada cambio es la historia completa del concepto o de la moto, para que la pantalla se refresque con una sola llamada.
+- Decidido por la IA: el precio propio con `valor` vacío es «volver a la tarifa estándar»; el `POST` sin valor es válido, y con valor pasa las mismas reglas de $1 a $1.000.000. No se exige que la moto sea por días: el precio propio se conserva si la moto cambia de plan, y la pantalla es la que solo lo ofrece a las motos por días (boceto aprobado).
+- Decidido por la IA: ni el dominio ni el caso de uso impiden un «volver a la estándar» de una moto sin precio propio; es una fila sin efecto. Si molesta, se cierra en la pantalla.
+- Decidido por la IA: una regla de precio rota (`PrecioNoPermitidoException`) sale por `ManejoDeErrores` como un `409` igual al de `ConflictoException`; el campo es `desde` en las reglas de fecha.
+- Una prueba nueva de ArchUnit exige que los casos de uso no dependan de los adaptadores.
