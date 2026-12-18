@@ -66,7 +66,7 @@ Formato de cuerpo y respuestas: `application/json`.
 - **Cliente:** `alias` obligatorio, hasta 80 caracteres; `telefono`, 10 dígitos que empiezan por 3, opcional; `nota`, hasta 500.
 - **Moto:** `placa` opcional, 5 o 6 letras y números; se guarda sin espacios y en mayúsculas y no se repite entre motos activas de clientes activos. `descripcion`, hasta 80.
 - **Plan:** `tipo` es `MENSUAL` o `POR_DIAS`. El primer plan, también al corregirlo, acepta cualquier fecha desde el 1 de enero de 2025 (D55); antes, `400`. En una moto de baja, o de un cliente de baja, cambiar, corregir o anular un plan responde `409`.
-- **Respuesta de una moto:** `{ id, placa, descripcion, fechaBaja, planVigente, planesAnteriores, cambiosProgramados }`; cada plan es `{ id, tipo, desde }`. `planesAnteriores` va del más antiguo al más reciente. Los anulados no salen. «Hoy» es el de Bogotá.
+- **Respuesta de una moto:** `{ id, placa, descripcion, fechaBaja, planVigente, planesAnteriores, cambiosProgramados }`; cada plan es `{ id, tipo, desde }`. `planesAnteriores` va del más antiguo al más reciente. Los anulados no salen. `planVigente` es `null` mientras el primer plan empieza en el futuro (D56): ese plan sale en `cambiosProgramados`. «Hoy» es el de Bogotá.
 
 ## Tarifas
 

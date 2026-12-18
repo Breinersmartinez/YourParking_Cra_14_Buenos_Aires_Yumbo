@@ -2276,3 +2276,14 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - La spec 4.2 nombra el alta y la corrección para D55, no la moto agregada; el análisis y `API.md` sí la incluyen.
   - El mínimo está escrito dos veces, en `NoAntesDelCuaderno` y en `shared/formato.ts`, y la corrección no exige orden con los otros planes: lo decidió la IA y el dueño no lo ha confirmado.
 - Se vuelve a especificar, no a programar: una frase en 4.2 que diga si corregir puede dejar la moto sin plan vigente, y que D55 cubre la moto agregada. Después, en ejecutar, las tres pruebas de la reserva 2.
+
+### BSM-24 · Cierre de BSM-20
+
+**Respuesta a las dos reservas de la validación de D54 y D55 (2026-12-17, sobre `a1cc8c7`).**
+- Decisión del dueño, D56 (análisis v0.42, spec v0.8, plan v0.7): una moto puede estar sin plan vigente porque su primer plan empieza en el futuro, también al corregirlo. La regla es que tenga al menos un plan sin anular (RN-01); hasta esa fecha no genera cargos, y la pantalla dice «Empieza el <fecha>». D55 cubre también la moto agregada. Esto decide lo que I4 hará con esas motos.
+- Reserva 2, pruebas: `ClientesApiTest` suma corregir y anular con el cliente de baja, y que `2025-01-01` pase en la moto agregada y en la corrección. Se sumó una cuarta, de D56: el alta con primer plan futuro y la corrección del plan vigente a una fecha futura dan `planVigente: null`, y el único plan no se anula. Cada prueba falló al romper a propósito su regla (mínimo en `2025-01-02`, sin la comprobación del cliente de baja, sin la del único plan); después se deshizo. `clean verify`: 80 pruebas, 0 fallos.
+- Reserva 1, pantalla: con un cliente ficticio de tres motos (primer plan futuro desde el alta, plan vigente corregido a una fecha futura, y una con un cambio programado), a 360 px y en escritorio, la lista y el detalle dicen «Empieza el 27 dic 2026 como mensual.» y «Empieza el 6 ene 2027 como por días.», con el chip «… desde el …»; la tercera conserva «paga el 17». Sin desborde ni errores en la consola. No hubo cambios en el frontend. «Corregir plan» sobre una moto sin plan vigente no se abrió en el navegador; se leyó en el código: abre sobre el primer cambio programado.
+- Decidido por la IA sin preguntar:
+  - La spec sigue en 900 palabras (D38, D40). La tabla de rutas de 4.3 pasó a lista, porque `wc -w` cuenta cada barra como una palabra (unas 30), y se acortó la frase de permisos; no se quitó ninguna regla.
+  - D56 no abre un caso en el Anexo A: «sin cargos hasta el inicio» es una regla de cobro y I4 la vuelve caso cuando se especifique.
+  - `API.md` dice que `planVigente` puede ser `null`.

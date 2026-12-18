@@ -243,6 +243,27 @@ class ClientesApiTest {
                 .andExpect(jsonPath("$.message").value(motivo));
     }
 
+    // D54(2): con el cliente de baja tampoco se corrige ni se anula el plan de sus motos, y el plan queda como estaba.
+    @Test
+    void conElClienteDeBajaElPlanNoSeCorrigeNiSeAnula() throws Exception {
+        JsonNode arcadio = crear(admin, DON_ARCADIO);
+        long moto = arcadio.at("/motos/0/id").asLong();
+        long vigente = arcadio.at("/motos/0/planVigente/id").asLong();
+        long cambio = json.readTree(enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2027-01-03"))
+                .andReturn().getResponse().getContentAsString()).at("/cambiosProgramados/0/id").asLong();
+        enviar(post("/api/clientes/{id}/baja", arcadio.get("id").asLong()), admin).andExpect(status().isOk());
+        String motivo = "Está de baja: el plan no se cambia.";
+
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, vigente), admin, plan("MENSUAL", "2026-10-03"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(motivo));
+        enviar(post("/api/motos/{id}/planes/{idPlan}/anulacion", moto, cambio), admin)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(motivo));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM parqueadero.PLAN_MOTO WHERE ID_MOTO = ? AND FECHA_ANULACION IS NULL",
+                Integer.class, moto)).isEqualTo(2);
+    }
+
     // D55: el primer plan, o su corrección, no empieza antes de enero de 2025, la entrada más antigua del cuaderno.
     @Test
     void elPrimerPlanNoEmpiezaAntesDelCuaderno() throws Exception {
@@ -264,6 +285,46 @@ class ClientesApiTest {
                 admin, plan("MENSUAL", "2024-12-31"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.campos.desde").value(motivo));
+    }
+
+    // D55: el límite es inclusivo; el 1 de enero de 2025 pasa en la moto agregada.
+    @Test
+    void laMotoAgregadaPuedeEmpezarEl1DeEneroDe2025() throws Exception {
+        JsonNode arcadio = crear(admin, DON_ARCADIO);
+        enviar(post("/api/clientes/{id}/motos", arcadio.get("id").asLong()), admin,
+                "{\"descripcion\":\"AKT negra\",\"plan\":" + plan("MENSUAL", "2025-01-01") + "}")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.planVigente.desde").value("2025-01-01"));
+    }
+
+    // D55: el 1 de enero de 2025 también pasa al corregir un plan.
+    @Test
+    void laCorreccionPuedeEmpezarEl1DeEneroDe2025() throws Exception {
+        JsonNode arcadio = crear(admin, DON_ARCADIO);
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", arcadio.at("/motos/0/id").asLong(),
+                arcadio.at("/motos/0/planVigente/id").asLong()), admin, plan("MENSUAL", "2025-01-01"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planVigente.desde").value("2025-01-01"));
+    }
+
+    // D56: una moto puede quedar sin plan vigente porque su primer plan empieza en el futuro, en el alta o al corregirlo;
+    // basta un plan sin anular, así que el único no se anula (RN-01).
+    @Test
+    void unaMotoPuedeQuedarSinPlanVigenteSiSuPrimerPlanEmpiezaDespues() throws Exception {
+        JsonNode arcadio = crear(admin, DON_ARCADIO.replace("2026-11-03", "2027-01-03"));
+        long moto = arcadio.at("/motos/0/id").asLong();
+        long unico = arcadio.at("/motos/0/cambiosProgramados/0/id").asLong();
+        assertThat(arcadio.at("/motos/0/planVigente").isNull()).isTrue();
+        assertThat(arcadio.at("/motos/0/cambiosProgramados/0/desde").asText()).isEqualTo("2027-01-03");
+        enviar(post("/api/motos/{id}/planes/{idPlan}/anulacion", moto, unico), admin)
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Es el único plan de la moto: no se anula."));
+
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", arcadio.at("/motos/1/id").asLong(),
+                arcadio.at("/motos/1/planVigente/id").asLong()), admin, plan("POR_DIAS", "2027-02-03"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.planVigente").value(nullValue()))
+                .andExpect(jsonPath("$.cambiosProgramados[0].desde").value("2027-02-03"));
     }
 
     // CA8: cada 400 dice su campo (RNF-16).
