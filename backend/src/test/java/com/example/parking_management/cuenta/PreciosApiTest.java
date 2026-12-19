@@ -266,6 +266,41 @@ class PreciosApiTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.programados", hasSize(0)));
     }
 
+    // RN-16, D57(3), D57(5): el precio propio tiene las mismas reglas de valor y de fecha que el de un concepto.
+    @Test
+    void unValorOUnaFechaInvalidosDelPrecioPropioDan400ConSuCampo() throws Exception {
+        long moto = idMoto();
+
+        enviar(post("/api/motos/{id}/precios", moto), admin, "{\"valor\":0,\"desde\":\"2026-11-02\"}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.valor").exists());
+        enviar(post("/api/motos/{id}/precios", moto), admin, "{\"valor\":1000001,\"desde\":\"2026-11-02\"}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.valor").exists());
+        enviar(post("/api/motos/{id}/precios", moto), admin, "{\"valor\":3000.5,\"desde\":\"2026-11-02\"}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.valor").exists());
+        enviar(post("/api/motos/{id}/precios", moto), admin, "{\"valor\":3000,\"desde\":\"2024-12-31\"}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.desde").exists());
+        enviar(post("/api/motos/{id}/precios", moto), admin, "{\"valor\":3000}")
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.desde").exists());
+        enviar(get("/api/motos/{id}/precios", moto), admin).andExpect(jsonPath("$.vigente").value(nullValue()));
+    }
+
+    // Corregir el precio propio también es todo o nada (D57(2)): la base rechaza el valor 0 al crear la fila nueva y la
+    // transacción deja la vieja sin anular.
+    @Test
+    void siFallaLaFilaNuevaDelPrecioPropioLaCorregidaNoQuedaAnulada() throws Exception {
+        long moto = idMoto();
+        String puesto = enviar(post("/api/motos/{id}/precios", moto), admin, "{\"valor\":3000,\"desde\":\"2026-11-02\"}")
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        long idPrecio = json.readTree(puesto).get("vigente").get("id").asLong();
+
+        assertThatThrownBy(() -> cambios.corregirDeMoto(moto, idPrecio, BigDecimal.ZERO))
+                .isInstanceOf(DataIntegrityViolationException.class);
+
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM parqueadero.PRECIO_PROPIO WHERE FECHA_ANULACION IS NOT NULL", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM parqueadero.PRECIO_PROPIO", Integer.class)).isEqualTo(1);
+        enviar(get("/api/motos/{id}/precios", moto), admin).andExpect(jsonPath("$.vigente.valor").value(3000));
+    }
+
     @Test
     void elOperatorVeElPrecioPropioYNoLoCambia() throws Exception {
         long moto = idMoto();
