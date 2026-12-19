@@ -2284,7 +2284,7 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
 - No se cambia código de producción: el dominio y `PrecioPropioRequest` ya cubrían las dos reglas.
 - Sin cambio: el `400` y el `409` dentro de la pantalla se comprobaron en la API y en el código, no con clics; el recorrido con clics del paso 6 sí los vio (decisiones del paso 6, arriba).
 - Para quien valide: una corrida de `clean verify` mientras la extensión Java de VS Code compila `backend/target/` da errores de contexto falsos (`jwt.secret.key`); se corre con el editor cerrado o sobre una copia.
-- D57(4) sigue abierto: no se sabe si el cliente que conserva $3.000 tiene más de una moto por días.
+- D57(4) quedó cerrado el 2026-12-18 (BSM-26): el dueño contestó que el cliente que conserva $3.000 tiene una sola moto por días. No hace falta un atajo para repetir el precio propio; la pantalla sigue poniéndolo moto por moto.
 
 ### BSM-24 · Cierre de BSM-20
 
