@@ -7,7 +7,7 @@ import { ClienteDetalleComponent } from './pages/clientes/cliente-detalle.compon
 import { ClienteNuevoComponent } from './pages/clientes/cliente-nuevo.component';
 import { ClientesComponent } from './pages/clientes/clientes.component';
 import { UsersComponent } from './pages/users/users.component';
-import { RatesComponent } from './pages/rates/rates.component';
+import { TarifasComponent } from './pages/tarifas/tarifas.component';
 import { ConfiguracionComponent } from './pages/configuracion/configuracion.component';
 
 export const routes: Routes = [
@@ -24,7 +24,7 @@ export const routes: Routes = [
       { path: 'clientes/nuevo', component: ClienteNuevoComponent },
       { path: 'clientes/:id', component: ClienteDetalleComponent },
       { path: 'usuarios', component: UsersComponent },
-      { path: 'tarifas', component: RatesComponent },
+      { path: 'tarifas', component: TarifasComponent },
       { path: 'configuracion', component: ConfiguracionComponent },
     ],
   },

@@ -18,9 +18,12 @@ src/main/java/com/example/parking_management/
 │   ├── UserController.java
 │   ├── ClienteController.java
 │   ├── MotoController.java
-│   ├── RateController.java
 │   └── NegocioController.java
 ├── dto/                                # Objetos de transferencia (Request/Response)
+├── cuenta/                             # Precios: dominio en Java puro, casos de uso y adaptadores (RNF-23)
+│   ├── dominio/
+│   ├── casosdeuso/
+│   └── adaptadores/                    # Controladores, entidades JPA y DTO de precios
 ├── jwt/
 │   ├── JwtAuthenticationFilter.java    # Filtro que valida el token por petición
 │   └── JwtService.java                 # Generación/validación de JWT
@@ -53,7 +56,8 @@ Entidades principales (paquete `model/`):
 | `Cliente` | Vecino o cliente por días, sin inicio de sesión (RF-01). |
 | `Moto` | Moto de un cliente, con placa opcional (RF-02). |
 | `PlanMoto` | Plan de una moto desde una fecha; los cambios se guardan como historia (D53(5)). |
-| `Rate` | Tarifa configurable por tipo de vehículo y período. |
+| `PrecioJpa` | Precio de un concepto desde una fecha, con anulación (RF-16). En `cuenta/adaptadores/`. |
+| `PrecioPropioJpa` | Precio propio de una moto por días desde una fecha (RF-17). En `cuenta/adaptadores/`. |
 | `Negocio` | Nombre y contacto del negocio, en una sola fila (RF-37). |
 
 ### Enums centrales

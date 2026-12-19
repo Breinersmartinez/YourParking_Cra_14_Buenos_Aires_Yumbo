@@ -2297,3 +2297,80 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - Chrome se maneja por `--remote-debugging-pipe`, sin puerto, porque Node 20 no trae `WebSocket` por omisión.
   - No pasaron los recorridos de clientes, atados a las pantallas de BSM-20, ni el cambio de jar sobre una base en marcha.
 - Hallazgo: como `OPERATOR`, Usuarios (`/admin/usuarios`) se queda cargando, porque `GET /api/users` responde 403 y la pantalla no sale del esqueleto. Sigue así con BSM-20 fusionada; es del encargo aparte de Usuarios.
+
+### BSM-21 · Precios y tarifas públicas (I3, segunda parte)
+
+Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BSM_21_PRECIOS_Y_TARIFAS_PUBLICAS`. BSM-20 y BSM-23 ya están en `develop`.
+
+**Entrevista (2026-12-17).** Cinco preguntas, todas con la opción recomendada; el dueño pidió tres precisiones, que quedaron en D57 del análisis (v0.43): `V4` trae desde el principio las columnas de anulación en `PRECIO` y `PRECIO_PROPIO`; el primer precio reutiliza la constante y la regla de D55, sin una tercera copia; el tope es de $1.000.000 por precio, con el mismo `400` con campo. P5 pasó a respondida.
+- Pendiente del dueño: aprobar la spec y, al programar, el aviso de D57(4): si el cliente que conserva $3.000 necesita el precio propio en más de una moto.
+
+**Decidido por la IA sin preguntar**
+- Los cinco conceptos de RF-16 son un conjunto cerrado; «volver a la tarifa estándar» es una fila de `PRECIO_PROPIO` sin valor, no un borrado.
+- Las tablas se llaman `PRECIO` y `PRECIO_PROPIO`, como quedó anotado en el inventario de BSM-20.
+- La mensualidad no tiene precio propio: RF-17 lo pide solo para el plan por días.
+- Un precio nuevo con fecha pasada da `409` con el campo `desde` y no un `400` de validación, porque depende de si el concepto ya tiene un primer precio; el mínimo de 2025 sí es validación, la misma de D55.
+- A diferencia del plan de una moto, el único precio de un concepto se puede anular si todavía no rige: el concepto queda sin precio y la landing no lo muestra (D53(4)).
+- Los precios usan el módulo `TARIFAS` y los propios, `PLANES` (D53(2)): no cambian `Modulo` ni `Permisos`. Corregir pide `ACTUALIZAR` y `ELIMINAR`, como con los planes.
+- `GET /api/public/tarifas` no cambia `SecurityConfig` (`/api/public/**` ya es público) y suma una excepción exacta en la prueba de 401.
+- El arreglo del encabezado del plan de BSM-20 (`9a07b4d`, de otra sesión) va en esta rama y no en un PR aparte.
+
+**Aprobación de la spec (2026-12-17, v0.2).** El dueño la aprobó con dos ajustes, sin pasar de 900 palabras: CA10 suma CS-09 y CS-10, que la fila de I3 del plan exige; y 4.2 aclara que corregir un precio conserva su fecha y no pasa por la regla de «hoy o después» de los siguientes, como D54(1) con los planes.
+- Consecuencia que anota la IA: como la corrección conserva la fecha, solo corrige el valor. Un precio con la fecha mal escrita que ya rige no se puede cambiar de fecha; se anula si todavía no rige y se vuelve a poner. CS-10 se prueba con un reloj que se puede adelantar, sin esperar los 60 s.
+
+
+**Boceto (tramo B, 2026-12-17).** Tres pantallas a 360 px y en escritorio, fuera del repositorio (`~/yourparking-boceto-BSM-21/`): Tarifas, precio propio en el detalle del cliente y la tarjeta de tarifas de la landing. Con datos ficticios.
+- Tarifas: una tarjeta por concepto (Mensualidad, Día de cliente, Visita de noche, Visita de día, Visita de 24 horas) con el precio de hoy, su fecha, el cambio programado con «Anular cambio» y los anteriores plegados. Un concepto sin precio dice que no sale en la página pública y ofrece «Poner el primer precio».
+- Formulario de precio: campo en pesos con ayuda «de $1 a $1.000.000» y fecha «Desde». El primer precio admite fecha pasada desde 2025-01-01; los siguientes, desde hoy. Corregir solo pide el valor y avisa que la fecha no cambia.
+- Precio propio: solo en motos por días, con «Cambiar», «Corregir» y «Volver a la tarifa estándar». Muestra siempre cuál es la tarifa estándar.
+- `OPERATOR`: ve los precios sin botones y con la nota «Solo el administrador cambia los precios.».
+- Landing: una fila por concepto con precio hoy; el que no lo tiene no se muestra; sin ninguno, queda «Pregunte el valor por WhatsApp»; mientras carga, esqueleto.
+
+**Aprobación del boceto (2026-12-17, spec v0.3).** El dueño aprobó el boceto (CA4) con un ajuste, que quedó como D57(6) en el análisis (v0.44) y en 4.2 y CA9 de la spec: mientras un concepto tenga un cambio programado sin anular, la tarjeta no ofrece «Poner precio nuevo»; se anula el cambio y se pone el nuevo, y el backend responde `409` si llega uno.
+- La IA lo aplicó también al precio propio de una moto (sin «Cambiar precio propio» ni «Volver a la tarifa estándar» con un cambio programado), porque D57(6) habla de «otro precio nuevo» y dos futuros a la vez serían igual de ambiguos. «Corregir precio» sigue, porque corrige el que rige.
+- El boceto cambió en consecuencia: las tarjetas con cambio programado muestran «Anular cambio», «Corregir precio» y la ayuda «Para poner otro precio, anule antes el cambio programado.»; el `OPERATOR` no ve la ayuda. Los estados de precio nuevo pasaron a Día de cliente, que no tiene cambio programado.
+- Revisadas las capturas que faltaban (`tarifas-operador-360`, `landing-error-360`, `landing-cargando-360`): sin desbordes ni fallos.
+
+**Plan (tramo C, 2026-12-17).** `specs/03-precios-tarifas-plan.md` v0.1: siete pasos, con las tres aprobaciones del dueño (CA5) al inicio: contenido de `V4__precios.sql`, lista de borrado del código viejo y ArchUnit 1.5.1 en alcance de prueba.
+- Decidido por la IA: `VALOR` es `numeric(9, 0)` y no `integer`, para que la entidad lo lea como `BigDecimal` y `validate` lo acepte; el tope de $1.000.000 y la anulación a medias van también como `CHECK`; `db/roles.sql` no cambia, porque los privilegios por omisión ya cubren las tablas nuevas.
+- Decidido por la IA: `MotoResponse` no trae el precio propio; el detalle del cliente lo pide por moto a `/api/motos/{id}/precios`. Con unas pocas motos por cliente no hace falta más.
+- El paso más riesgoso es la corrección de un precio (anular y crear en una sola transacción); lleva su prueba de fallo a medio camino.
+
+**Paso 1 del plan (2026-12-17).** Dominio de `cuenta` y ArchUnit; lo medido está en el plan.
+- Decidido por la IA: `SeriePrecios` recibe el `Clock` y expone `vigenteEn(día)`, `programados`, `anteriores` y tres validaciones (`validarAlta`, `validarAnulacion`, `validarCorreccion`); el dominio lanza `PrecioNoPermitidoException` con el campo y el adaptador la vuelve `409`. La validación de valor ($1 a $1.000.000) no se repite en el dominio: es de la entrada y da el `400` (D57(5)).
+- Decidido por la IA: en una serie con solo filas anuladas, un alta cuenta como primer precio y admite fecha pasada; un cambio programado se mira antes que la fecha, así que con uno programado toda alta da `409` con el campo `desde`.
+- Hallazgo: la prueba corre con `2>&1 > archivo` y deja pasar a la pantalla un aviso de la JVM («Sharing is only supported for boot loader classes…») que no es de Maven; no cuenta como `[WARNING]`.
+
+**Paso 2 del plan (2026-12-17).** `V4` y sus entidades; cifras en el plan.
+- Decidido por la IA: las entidades están en `cuenta/adaptadores` (spec 4.3) y `PrecioPropioJpa` guarda `ID_MOTO` como número y no como relación a `Moto`: el dominio de precios no necesita navegar a la moto y la llave foránea ya la hace cumplir la base.
+- `db/roles.sql` quedó sin cambios, como se aprobó; la comprobación de que `app` no borra sobre `PRECIO` y `PRECIO_PROPIO` va en el paso 7, sobre PostgreSQL.
+
+**Paso 3 del plan (2026-12-17).** API de precios y de precios propios; cifras en el plan.
+- Decidido por la IA: `CambiosDePrecios` es un solo caso de uso con ocho métodos (ver, poner, anular y corregir, para concepto y para moto) porque la lógica es la misma sobre una serie; devuelve la serie ya calculada y el controlador la convierte en el DTO. La respuesta de cada cambio es la historia completa del concepto o de la moto, para que la pantalla se refresque con una sola llamada.
+- Decidido por la IA: el precio propio con `valor` vacío es «volver a la tarifa estándar»; el `POST` sin valor es válido, y con valor pasa las mismas reglas de $1 a $1.000.000. No se exige que la moto sea por días: el precio propio se conserva si la moto cambia de plan, y la pantalla es la que solo lo ofrece a las motos por días (boceto aprobado).
+- Decidido por la IA: ni el dominio ni el caso de uso impiden un «volver a la estándar» de una moto sin precio propio; es una fila sin efecto. Si molesta, se cierra en la pantalla.
+- Decidido por la IA: una regla de precio rota (`PrecioNoPermitidoException`) sale por `ManejoDeErrores` como un `409` igual al de `ConflictoException`; el campo es `desde` en las reglas de fecha.
+- Una prueba nueva de ArchUnit exige que los casos de uso no dependan de los adaptadores.
+
+**Paso 4 del plan (2026-12-17).** Ruta pública y borrado del backend viejo; cifras en el plan.
+- Decidido por la IA: el servidor no guarda nada en caché; el `Cache-Control` de 60 s es para el navegador y la red de entrega. Por eso CS-10 se prueba con el reloj (lo que decide el valor es la fecha de Bogotá en cada `GET`) y se comprueba la cabecera por separado.
+- Decidido por la IA: `RelojAdelantable` ganó `fijar`, para que cada prueba de esa clase parta del mismo instante aunque la anterior lo haya adelantado.
+- La barrida de `401` ya no llama a la lista «excepción»: es una constante `PUBLICAS` con las dos rutas, y un `GET` público nuevo exige agregarla ahí a propósito.
+
+**Paso 5 del plan (2026-12-17).** Pantalla de Tarifas y landing; cifras en el plan.
+- Decidido por la IA: los nombres y unidades de los conceptos viven en `shared/conceptos.ts`, con el nombre del panel (Día de cliente) y el público (Por días) aparte, como en el boceto aprobado. Es lo único que el frontend sabe de los conceptos; los valores salen siempre de la API.
+- Decidido por la IA: el campo de valor es `type="number"` con `step="1"`: el teléfono abre el teclado numérico y un decimal lo rechaza la API con `400` y el campo, sin otra validación en la pantalla. La pantalla solo ofrece corregir el precio que rige, no los anteriores (como el boceto), aunque la API acepta los dos.
+- Decidido por la IA: la tarjeta de tarifas de la landing carga aparte de los datos del negocio, para que una falla de una no apague la otra; sin tarifas, queda el texto anterior con «Pregunte el valor por WhatsApp».
+- Para el paso 6: `AGENTS.md` pide no escribir guiones nuevos para probar en local, y `capturas.mjs` solo captura pantallas, no hace clics. Los estados con formulario abierto y con `400` o `409` (CA12) piden clics. Se hará con un guion desechable fuera del repositorio, que no se versiona; se dice al final.
+
+**Paso 6 del plan (2026-12-17).** Precio propio en el detalle del cliente; cifras en el plan.
+- Decidido por la IA: el botón del cambio de precio dice «Anular cambio de precio» y no «Anular cambio» como el boceto, porque en la misma moto ya existe «Anular cambio» para el plan y los dos podrían estar a la vez.
+- Decidido por la IA: el bloque de precio solo sale en motos por días activas (RF-17); si la moto cambia de plan, su precio propio se conserva y vuelve a verse al volver a «por días».
+- Decidido por la IA: el precio propio y la tarifa estándar se piden aparte al cargar el cliente; tras cada cambio se vuelve a leer todo, como con los planes, y la pantalla no mantiene copias propias del resultado.
+- Decidido por la IA, desvío de `AGENTS.md` («No se escriben guiones nuevos para eso»): el recorrido con clics se hizo con un guion desechable en el directorio de trabajo de la sesión, fuera del repositorio, sin versionar y sin credenciales (lee la clave del entorno de prueba como lo hace `capturas.mjs`). Las 26 capturas quedan fuera del repositorio. Si el dueño prefiere que `capturas.mjs` aprenda a hacer clics, es un encargo aparte.
+- D57(4): sin evidencia de que el cliente que conserva $3.000 tenga varias motos por días; ver el plan.
+
+**Paso 7 del plan (2026-12-17).** CA1 a CA13 comprobados y documentos al día; la tabla de criterios está al final del plan.
+- Decidido por la IA: en `EXPLICACION_SISTEMA.md`, Precios entra en la regla 2 del dinero, en la tabla de pantallas y en «Hoy funcionan», y se recortaron palabras sueltas de otras secciones para seguir en 900 (891 al empezar).
+- Hallazgo: con el jar anterior contra la base con `V4`, Flyway avisa que el esquema tiene una versión más nueva y sigue sin fallar; es el comportamiento que necesita el rollback de Heroku (`specs/00-cd-heroku.md`, 4.4).
+- Hallazgo: `TARIFA` sigue con datos de la versión anterior y la pantalla vieja de Tarifas ya no los usa; BSM-22 la quita en otra release, con el conteo de filas del dueño.

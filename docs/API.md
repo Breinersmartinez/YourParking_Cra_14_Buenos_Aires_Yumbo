@@ -68,15 +68,29 @@ Formato de cuerpo y respuestas: `application/json`.
 - **Plan:** `tipo` es `MENSUAL` o `POR_DIAS`. El primer plan, también al corregirlo, acepta cualquier fecha desde el 1 de enero de 2025 (D55); antes, `400`. En una moto de baja, o de un cliente de baja, cambiar, corregir o anular un plan responde `409`.
 - **Respuesta de una moto:** `{ id, placa, descripcion, fechaBaja, planVigente, planesAnteriores, cambiosProgramados }`; cada plan es `{ id, tipo, desde }`. `planesAnteriores` va del más antiguo al más reciente. Los anulados no salen. `planVigente` es `null` mientras el primer plan empieza en el futuro (D56): ese plan sale en `cambiosProgramados`. «Hoy» es el de Bogotá.
 
-## Tarifas
+## Precios y tarifas
+
+Precios de los cinco conceptos y precio propio de una moto (RF-16, RF-17). Todo cambio responde con la historia ya calculada. «Hoy» es el de Bogotá.
 
 | Método | Endpoint | Permiso | Descripción |
 | ------ | -------- | ------- | ----------- |
-| GET | `/api/rates` | `tarifas:VER` | Lista tarifas. |
-| GET | `/api/rates/{id}` | `tarifas:VER` | Obtiene una tarifa. |
-| GET | `/api/rates/calculate?tipoVehiculo=&entry=&exit=` | `tarifas:VER` | Calcula el costo según tipo y horario. |
-| POST | `/api/rates` | `tarifas:CREAR` | Crea una tarifa. |
-| PUT | `/api/rates/{id}` | `tarifas:ACTUALIZAR` | Actualiza una tarifa. |
+| GET | `/api/precios` | `tarifas:VER` | Los cinco conceptos, en orden, cada uno con `vigente`, `programados` y `anteriores`. |
+| POST | `/api/precios` | `tarifas:CREAR` | Pone un precio: `{ concepto, valor, desde }`. |
+| POST | `/api/precios/{id}/anulacion` | `tarifas:ELIMINAR` | Anula un precio que todavía no rige. |
+| POST | `/api/precios/{id}/correccion` | `tarifas:ACTUALIZAR` y `tarifas:ELIMINAR` | Corrige el valor de un precio que rige o pasó: `{ valor }`. Anula la fila y crea otra con la misma fecha. |
+| GET | `/api/motos/{id}/precios` | `planes:VER` | Precio propio de la moto: `vigente`, `programados` y `anteriores`. |
+| POST | `/api/motos/{id}/precios` | `planes:CREAR` | Pone un precio propio: `{ valor, desde }`. Sin `valor`, la moto vuelve a la tarifa estándar desde `desde`. |
+| POST | `/api/motos/{id}/precios/{idPrecio}/anulacion` | `planes:ELIMINAR` | Anula un cambio que todavía no rige. |
+| POST | `/api/motos/{id}/precios/{idPrecio}/correccion` | `planes:ACTUALIZAR` y `planes:ELIMINAR` | Corrige el valor: `{ valor }`. |
+| GET | `/api/public/tarifas` | ninguno | `[{ concepto, valor }]` con el precio de hoy, solo de los conceptos que ya tienen uno y nunca un precio propio (RF-35, CS-09). Sin token. `Cache-Control: max-age=60, public`. |
+
+- **Conceptos:** `MENSUALIDAD`, `DIA_CLIENTE`, `VISITA_NOCHE`, `VISITA_DIA` y `VISITA_24H`.
+- **Valor:** entero de $1 a $1.000.000; si no, `400` con el campo `valor` (D57(5)). `desde` no puede ser anterior al 1 de enero de 2025; si no, `400` con el campo `desde` (D55).
+- **Fecha:** el primer precio de un concepto o de una moto admite cualquier fecha desde 2025. Los siguientes, de hoy en adelante; si no, `409` con el campo `desde`, igual que si ya hay un precio sin anular en esa fecha. Un precio anulado libera su fecha.
+- **Cambio programado:** con uno sin anular, otro precio nuevo responde `409` con el campo `desde`: se anula y se pone el nuevo (D57(6)).
+- **Anular y corregir:** solo se anula un precio que no rige todavía; uno que rige o ya pasó se corrige, y la fila nueva conserva su fecha (D57(2)). Lo contrario responde `409`. Un precio de otra moto o inexistente responde `404`.
+- **Baja:** con la moto o su cliente de baja, poner, anular y corregir su precio propio responde `409` (D54(2)).
+- **Respuesta:** `/api/precios` trae `{ concepto, vigente, programados, anteriores }` por concepto; la del precio propio, lo mismo sin `concepto`. Cada precio es `{ id, valor, desde }`; `vigente` es `null` si no hay y, en el propio, de `valor` nulo si la moto volvió a la estándar. `anteriores` va del más reciente al más antiguo. Los anulados no salen.
 
 ## Negocio
 
@@ -85,7 +99,7 @@ Formato de cuerpo y respuestas: `application/json`.
 | GET | `/api/public/negocio` | ninguno | Devuelve `{ nombre, whatsapp, direccion }` para la página pública (RF-37, CS-11). Sin token; un token vencido no cambia la respuesta. Los dos últimos pueden venir en `null`. |
 | PUT | `/api/negocio` | `configuracion:ACTUALIZAR` | Cambia los tres datos y devuelve lo guardado. `nombre` obligatorio, hasta 80 caracteres; `whatsapp`, 10 dígitos que empiezan por 3, sin el 57; `direccion`, hasta 160. Un texto vacío se guarda como `null`. Solo el `ADMIN` (D50(5)). |
 
-Sobre `/api/public/negocio`, `POST`, `PUT` y `DELETE` piden sesión y responden `401` sin token.
+Sobre `/api/public/negocio` y `/api/public/tarifas`, `POST`, `PUT` y `DELETE` piden sesión y responden `401` sin token.
 
 ## Rutas técnicas
 

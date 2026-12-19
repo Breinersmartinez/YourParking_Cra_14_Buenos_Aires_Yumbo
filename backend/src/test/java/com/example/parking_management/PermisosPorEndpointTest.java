@@ -4,18 +4,19 @@ import com.example.parking_management.model.user.User;
 import com.example.parking_management.model.user.enums.Role;
 import com.example.parking_management.repository.UserRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -25,40 +26,48 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(UsuariosDePrueba.class)
 class PermisosPorEndpointTest {
 
-    private static final String TARIFA = "{\"tipoVehiculo\":\"MOTO\",\"precioDia\":6000}";
+    private static final String PRECIO = "{\"concepto\":\"DIA_CLIENTE\",\"valor\":6000,\"desde\":\"2025-03-05\"}";
+    private static final String CORRECCION = "{\"valor\":7000}";
 
     @Autowired MockMvc mvc;
     @Autowired UsuariosDePrueba usuarios;
     @Autowired UserRepository userRepository;
     @Autowired ObjectMapper objectMapper;
+    @Autowired JdbcTemplate jdbc;
+
+    // La base H2 se comparte entre las pruebas.
+    @AfterEach
+    void borrarPrecios() {
+        jdbc.update("DELETE FROM parqueadero.PRECIO");
+    }
 
     private String registro(int idCard, String rol) {
         return "{\"idCard\":" + idCard + ",\"identificationType\":\"CC\",\"firstName\":\"Luis\",\"lastName\":\"Ficticio\","
                 + "\"email\":\"registro" + idCard + "@ejemplo.test\",\"password\":\"clave-larga-1\",\"role\":\"" + rol + "\"}";
     }
 
-    private long crearTarifa(String token) throws Exception {
-        String cuerpo = mvc.perform(post("/api/rates").header("Authorization", token)
-                        .contentType(MediaType.APPLICATION_JSON).content(TARIFA))
+    private long crearPrecio(String token) throws Exception {
+        String cuerpo = mvc.perform(post("/api/precios").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(PRECIO))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
-        return objectMapper.readTree(cuerpo).get("idTarifa").asLong();
+        return objectMapper.readTree(cuerpo).get("vigente").get("id").asLong();
     }
 
     // RF-24: el OPERATOR no edita precios.
     @Test
-    void editarTarifaEsDelAdmin() throws Exception {
+    void editarPreciosEsDelAdmin() throws Exception {
         String admin = usuarios.token(usuarios.crear(Role.ADMIN, true));
         String operador = usuarios.token(usuarios.crear(Role.OPERATOR, true));
-        long id = crearTarifa(admin);
+        long id = crearPrecio(admin);
 
-        mvc.perform(put("/api/rates/{id}", id).header("Authorization", operador)
-                        .contentType(MediaType.APPLICATION_JSON).content(TARIFA))
+        mvc.perform(post("/api/precios/{id}/correccion", id).header("Authorization", operador)
+                        .contentType(MediaType.APPLICATION_JSON).content(CORRECCION))
                 .andExpect(status().isForbidden());
-        mvc.perform(put("/api/rates/{id}", id).header("Authorization", admin)
-                        .contentType(MediaType.APPLICATION_JSON).content(TARIFA))
+        mvc.perform(post("/api/precios/{id}/correccion", id).header("Authorization", admin)
+                        .contentType(MediaType.APPLICATION_JSON).content(CORRECCION))
                 .andExpect(status().isOk());
-        mvc.perform(get("/api/rates").header("Authorization", operador)).andExpect(status().isOk());
+        mvc.perform(get("/api/precios").header("Authorization", operador)).andExpect(status().isOk());
     }
 
     // D44(7): crear usuarios pide usuarios:CREAR, y se guarda el rol pedido.
