@@ -2277,6 +2277,15 @@ Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM
   - El mínimo está escrito dos veces, en `NoAntesDelCuaderno` y en `shared/formato.ts`, y la corrección no exige orden con los otros planes: lo decidió la IA y el dueño no lo ha confirmado.
 - Se vuelve a especificar, no a programar: una frase en 4.2 que diga si corregir puede dejar la moto sin plan vigente, y que D55 cubre la moto agregada. Después, en ejecutar, las tres pruebas de la reserva 2.
 
+### BSM-25 · Cierre de BSM-21
+
+**Respuesta a la reserva de la validación de BSM-21 (2026-12-18, sobre `ea736c3`; BSM-21 ya estaba en `develop`, `03ac573`).** Veredicto «sirve con reservas»: CA1 a CA13 se cumplen y no hay que rehacer nada.
+- Reserva de pruebas: `PreciosApiTest` no probaba por la API el precio propio con valor 0, mayor a $1.000.000, con decimales, fecha anterior a 2025 ni sin fecha (`400` con su campo), ni que corregirlo sea todo o nada (D57(2)). Se sumaron las dos pruebas; con ellas, `clean verify` da 127 pruebas, 0 fallos.
+- No se cambia código de producción: el dominio y `PrecioPropioRequest` ya cubrían las dos reglas.
+- Sin cambio: el `400` y el `409` dentro de la pantalla se comprobaron en la API y en el código, no con clics; el recorrido con clics del paso 6 sí los vio (decisiones del paso 6, arriba).
+- Para quien valide: una corrida de `clean verify` mientras la extensión Java de VS Code compila `backend/target/` da errores de contexto falsos (`jwt.secret.key`); se corre con el editor cerrado o sobre una copia.
+- D57(4) sigue abierto: no se sabe si el cliente que conserva $3.000 tiene más de una moto por días.
+
 ### BSM-24 · Cierre de BSM-20
 
 **Respuesta a las dos reservas de la validación de D54 y D55 (2026-12-17, sobre `a1cc8c7`).**
