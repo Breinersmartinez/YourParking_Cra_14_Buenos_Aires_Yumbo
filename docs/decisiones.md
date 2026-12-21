@@ -2399,3 +2399,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Hallazgo: fuera de las migraciones y de documentos, ninguna ruta de `backend/`, `frontend/`, `db/`, `scripts/` ni `.github/` nombra las tres tablas.
 - Decidido por la IA: una prueba sobre H2 que falla si las tablas vuelven; es el caso (CA5) que justifica la prueba, no una protección extra (RNF-26).
 - Decidido por la IA: el jar de `develop` para la comprobación sale de una copia de trabajo aparte, como en BSM-21, para que no traiga `V5`.
+
+**Aprobaciones y pasos 1 y 2 (2026-12-21).** El dueño aprobó las cuatro aprobaciones del plan sin cambios: `V5` como se mostró, `db/roles.sql` sin cambios, la lista de documentos y ni dependencias ni borrados ni `.github/workflows/`.
+- Decidido por la IA: `TablasViejasTest` tiene dos pruebas (las tres tablas ausentes y las de la app presentes) en lugar de una; la segunda evita que la primera pase en una base vacía.
+- Decidido por la IA: el paso 1 se midió sin commit propio porque no cambia nada; sus cifras quedan en el registro del plan.
+- La prueba muerde: sin `DROP TABLE TARIFA` falla y nombra `TARIFA`.

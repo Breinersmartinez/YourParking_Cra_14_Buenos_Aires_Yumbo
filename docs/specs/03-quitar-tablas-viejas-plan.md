@@ -72,3 +72,9 @@ El paso 3, el jar de `develop` contra la base con `V5`. Es la única prueba de q
 - El texto del PR, el texto para validar en una sesión nueva y los tres comandos del conteo para pegar en Neon, sin comentarios.
 - Lo que la IA decidió sin preguntar, dicho al final.
 - Pendiente del dueño, antes de fusionar: la release de `develop` a `main` en verde en Heroku y el conteo de filas en Neon (CA10).
+
+## Registro de pasos
+
+- [x] 1. Punto de partida. `clean verify`: 127 pruebas, 0 fallos, 0 `[WARNING]`, jar de 65.447.448 bytes. `lint`: 0 errores y 7 avisos. `build`: 455,52 kB. El `grep` de las tres tablas da solo `V1`, `V3` y `V4` (comentarios) y documentos.
+- [x] 2. `V5` y `TablasViejasTest`. `clean verify`: 129 pruebas (dos nuevas), 0 fallos, 0 `[WARNING]`. Quitando `DROP TABLE TARIFA` de `V5`, la prueba falla y nombra `TARIFA`; con `V5` restaurada, en verde. El frontend no cambió: `lint` y `build` quedan como en el paso 1.
+  > Pasaron dos pruebas y no una (las que nombra el plan: que las tres ya no estén y que las de la app sigan).
