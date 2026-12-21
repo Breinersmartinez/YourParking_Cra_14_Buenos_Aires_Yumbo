@@ -2393,3 +2393,9 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: el rollback de Heroku después de `V5` llega al jar de la release 1 y no más atrás; ese jar ya no nombra las tres tablas (`Vehicle`, `Subscription` y `Rate` salieron en BSM-20 y BSM-21). Se prueba en CA6 con el jar de `develop`.
 - Hallazgo: el código y las pruebas no nombran las tres tablas fuera de comentarios; lo que queda son `V1`, `V3`, `V4`, `DICCIONARIO_DATOS.md`, `MODELO_DOMINIO.md` y documentos históricos.
 - Siguen esperando: la release `develop` → `main` en verde en Heroku (la hace el dueño) y el conteo de filas de las tres tablas en Neon.
+
+**Tramo C, plan (2026-12-21).** `docs/specs/03-quitar-tablas-viejas-plan.md` v0.1: cinco pasos y las aprobaciones juntas al inicio (`V5`, `db/roles.sql` sin cambios y la lista de documentos). La rama pasó de `feat/…` a `chore/BSM_22_QUITAR_TABLAS_VIEJAS`, que es el tipo que pidió el dueño para una limpieza; no se había pusheado. La spec subió a 814 palabras con la línea de riesgo.
+- Hallazgo: las seis llaves foráneas de `V1` a `V4` confirman el orden `ABONO`, `VEHICULO`, `TARIFA`; ninguna tabla nueva apunta a las viejas.
+- Hallazgo: fuera de las migraciones y de documentos, ninguna ruta de `backend/`, `frontend/`, `db/`, `scripts/` ni `.github/` nombra las tres tablas.
+- Decidido por la IA: una prueba sobre H2 que falla si las tablas vuelven; es el caso (CA5) que justifica la prueba, no una protección extra (RNF-26).
+- Decidido por la IA: el jar de `develop` para la comprobación sale de una copia de trabajo aparte, como en BSM-21, para que no traiga `V5`.

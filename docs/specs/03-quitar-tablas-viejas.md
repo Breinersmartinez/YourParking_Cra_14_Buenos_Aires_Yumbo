@@ -1,6 +1,6 @@
 # Quitar las tablas viejas: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.1 · 2026-12-21 · spec de la tercera parte de I3 (BSM-22) · clientes y motos (BSM-20) y precios (BSM-21) ya están en `develop`; esta rama no se fusiona hasta que su release esté en verde en Heroku y el dueño cuente las filas en Neon
+**Estado:** v0.1 · 2026-12-21 · spec de la tercera parte de I3 (BSM-22) · clientes y motos (BSM-20) y precios (BSM-21) ya están en `develop`; esta rama (`chore/BSM_22_QUITAR_TABLAS_VIEJAS`) no se fusiona hasta que su release esté en verde en Heroku y el dueño cuente las filas en Neon
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.45, [`03-clientes-motos.md`](./03-clientes-motos.md), [`03-precios-tarifas.md`](./03-precios-tarifas.md) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -51,6 +51,7 @@
 - **Rollback después de `V5`:** vuelve al jar de la release 1, que arranca sin las tablas (4.1).
 - **Una tabla con filas:** se detiene, no se borra (D53(1), RN-10).
 - **Base nueva:** `V1` las crea y `V5` las quita: el resultado es el mismo que una base migrada de antes.
+- **Riesgo:** una tabla quitada no vuelve con el rollback de Heroku. Lo cubren el conteo previo (4.3) y el orden de 4.1; no se agrega otra protección (RNF-26).
 
 ## 6. Criterios de aceptación (sí o no)
 

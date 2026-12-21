@@ -1,0 +1,74 @@
+# Plan de Quitar las tablas viejas (I3, BSM-22)
+
+**Estado:** v0.1 · 2026-12-21 · plan de [`03-quitar-tablas-viejas.md`](./03-quitar-tablas-viejas.md) v0.1 · sin boceto: no hay pantalla · las aprobaciones de abajo (CA4) esperan el «apruebo» del dueño; hasta entonces no existe `V5` ni se toca `db/roles.sql`
+**Depende de:** [`03-quitar-tablas-viejas.md`](./03-quitar-tablas-viejas.md), [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.45 (RN-10, RNF-26 a RNF-28, D42, D43, D53(1), D53(10)) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+
+Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-22. Cada paso deja su commit, a nombre del dueño y sin firma; el `git push` y el PR los hace el dueño, y la sesión no toca Neon, Heroku ni Vercel.
+
+## Aprobaciones que pide este plan (CA4)
+
+Todas juntas, para un solo «apruebo». Mientras no lleguen, el paso 2 no empieza.
+
+**1. Contenido completo de `backend/src/main/resources/db/migration/V5__quitar_tablas_viejas.sql`:**
+
+```sql
+-- Quita las tablas del sistema genérico (V1) que BSM-20 y BSM-21 dejaron sin uso (D53(1), D53(10)).
+-- El jar de la release anterior ya no las nombra; el de antes de BSM-20 todavía lee TARIFA, por eso esta migración
+-- se fusiona solo con esa release en verde en Heroku (specs/00-cd-heroku.md, 4.4).
+-- Sin CASCADE: si algo más dependiera de ellas, la migración falla en lugar de borrar de más.
+-- ABONO apunta a VEHICULO y a USUARIO; VEHICULO, a USUARIO, que se queda. Por eso ABONO va primero.
+
+DROP TABLE ABONO;
+DROP TABLE VEHICULO;
+DROP TABLE TARIFA;
+```
+
+Las llaves foráneas reales de `V1` a `V4` son seis y ninguna apunta a estas tablas desde fuera: `FK_VEHICULO_USUARIO`, `FK_ABONO_USUARIO` y `FK_ABONO_VEHICULO` (`V1`), y `FK_MOTO_CLIENTE`, `FK_PLAN_MOTO_MOTO` y `FK_PRECIO_PROPIO_MOTO` (`V3` y `V4`). Con ese orden, `TARIFA` no tiene nada que la ligue.
+
+**2. `db/roles.sql`: sin cambios.** `migrador` es dueño de las tablas y las quita; `app` sigue con `SELECT`, `INSERT` y `UPDATE` por privilegios por omisión y sin `DELETE` ni DDL (RN-10, D42(3), D43(1)). Quitar una tabla no toca ningún privilegio. El paso 3 lo comprueba con `app`.
+
+**3. Archivos de `docs/` que se actualizan:**
+
+- `DICCIONARIO_DATOS.md`: salen las tres tablas de la lista y de sus secciones, las tres relaciones con `VEHICULO` y `ABONO`, la frase de «siguen en la base» y la nota de que `TARIFA` no se relaciona.
+- `MODELO_DOMINIO.md`: `TARIFA` y `ABONO` dejan de presentarse como parte del modelo vigente.
+- `PLAN_DESARROLLO.md`: I3 pasa a terminada cuando BSM-22 está desplegada; mientras tanto, queda «en la rama».
+- `decisiones.md`: la entrada de BSM-22.
+- No cambian `API.md`, `BACKEND.md` ni `EXPLICACION_SISTEMA.md`: ninguno nombra las tablas (el paso 1 lo confirma con `grep`).
+
+**4. Sin dependencias nuevas, sin borrar archivos y sin tocar `.github/workflows/`.** El único cambio de esquema es `V5`.
+
+## Línea base
+
+Se mide en el paso 1; no se estima. La última conocida es la de BSM-21: `clean verify` con 127 pruebas, 0 fallos, 0 `[WARNING]`.
+
+## Pasos
+
+| # | Paso | Qué produce | Qué se mira al terminarlo |
+|---|------|-------------|---------------------------|
+| 1 | Medir el punto de partida sin cambiar nada: `clean verify`, `lint` y `build`; buscar las tres tablas y sus clases viejas en `backend/`, `frontend/`, `db/`, `scripts/`, `.github/` y `docs/` | Cifras de la línea base y la lista de lo que nombra las tablas | Solo `V1`, `V3` y `V4` (comentarios) y los documentos de 3 las nombran; ninguna entidad, consulta ni ruta |
+| 2 | Escribir `V5` aprobada y una prueba que falle si las tablas vuelven: sobre H2, con `V1` a `V5` aplicadas, `information_schema` no lista `VEHICULO`, `TARIFA` ni `ABONO` y sí `USUARIO`, `CLIENTE`, `MOTO`, `PLAN_MOTO`, `PRECIO`, `PRECIO_PROPIO` y `NEGOCIO` | `V5__quitar_tablas_viejas.sql` y su prueba | `clean verify` en verde, con una prueba más que la línea base y sin `[WARNING]` nuevos; la prueba en rojo si se quita una línea de `V5` |
+| 3 | Comprobar sobre PostgreSQL 18 desechable con `scripts/entorno-prueba.sh`, sin guiones nuevos: `V1` a `V5`; con `app`, `DELETE`, `DROP` y `ALTER` rechazados; el jar de `develop` (copia de trabajo aparte, sin esta rama) contra esa base: `health` `UP`, inicio de sesión, `GET /api/clientes` y `GET /api/precios` en `200` | Las cifras de CA5 a CA7 | Las tres tablas ausentes y las demás con sus filas; `app` rechazado en los tres; el jar arranca y responde; solo se apaga lo que se levantó, por su PID |
+| 4 | Poner los documentos al día (aprobación 3) | Los cuatro archivos de `docs/` | `grep` de las tres tablas en `docs/` solo da `legado/`, `decisiones.md`, specs y planes históricos y el análisis; `EXPLICACION_SISTEMA.md` sigue en 900 palabras |
+| 5 | Cerrar: informe de CA1 a CA10, texto del PR y texto para validar en una sesión nueva, fuera del repositorio | `/home/breiner/yourparking-boceto-BSM-22/` con `pr-BSM-22.md`, `valida-BSM-22.md` y los tres comandos del conteo para Neon | Cada CA con su valor obtenido; el PR con título `chore(db): quitar tablas viejas VEHICULO, ABONO y TARIFA BSM-22` |
+
+## El paso más riesgoso
+
+El paso 3, el jar de `develop` contra la base con `V5`. Es la única prueba de que el rollback de Heroku sirve después de esta migración (4.1 de la spec). Si el jar no arranca porque algo todavía nombra una de las tablas, `V5` no se fusiona: se vuelve al paso 1 y se busca qué la usa. No se arregla quitando la migración a medias.
+
+## Dónde se puede caer
+
+| Paso | Qué puede salir mal | Cómo se nota |
+|------|---------------------|--------------|
+| 1 | Algo fuera de las migraciones nombra una tabla | El `grep` da una ruta que no es de las esperadas |
+| 2 | H2 acepta lo que PostgreSQL rechaza, o la prueba pasa aunque `V5` falte | `V5` falla en el paso 3; la prueba sigue en verde al quitar una línea de `V5` |
+| 3 | El jar de `develop` toma `V5` de esta rama por error | El jar trae `V5` en su carpeta de migraciones, no solo `V1` a `V4` |
+| 3 | Queda un proceso o contenedor de la prueba encendido | `ps` y `docker ps` muestran algo que esta sesión levantó |
+| 4 | Un documento queda con una relación a una tabla que ya no existe | El `grep` del paso 4 da una ruta inesperada |
+
+## Qué se entrega al final
+
+- La rama `chore/BSM_22_QUITAR_TABLAS_VIEJAS` con un commit por paso, sin pushear.
+- Un informe de CA1 a CA10 con el valor obtenido de cada uno; CA10 queda para el dueño.
+- El texto del PR, el texto para validar en una sesión nueva y los tres comandos del conteo para pegar en Neon, sin comentarios.
+- Lo que la IA decidió sin preguntar, dicho al final.
+- Pendiente del dueño, antes de fusionar: la release de `develop` a `main` en verde en Heroku y el conteo de filas en Neon (CA10).
