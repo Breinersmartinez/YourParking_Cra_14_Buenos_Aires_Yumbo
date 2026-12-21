@@ -2404,3 +2404,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: `TablasViejasTest` tiene dos pruebas (las tres tablas ausentes y las de la app presentes) en lugar de una; la segunda evita que la primera pase en una base vacía.
 - Decidido por la IA: el paso 1 se midió sin commit propio porque no cambia nada; sus cifras quedan en el registro del plan.
 - La prueba muerde: sin `DROP TABLE TARIFA` falla y nombra `TARIFA`.
+
+**Paso 3 del plan (2026-12-21).** `V1` a `V5` sobre PostgreSQL 18 y el jar de `develop` contra esa base; cifras en el plan.
+- Decidido por la IA: los privilegios de `app` se probaron con `SET ROLE app` desde el dueño del contenedor, porque `entorno-prueba.sh` genera la clave de `app` y no la guarda. El resultado es el del rol real: `DELETE` negado, `DROP` y `ALTER` «must be owner», `CREATE` negado en el esquema.
+- Decidido por la IA: el jar de `develop` corrió en el 8081 contra la misma base que la API de esta rama en el 8080, con claves nuevas para `migrador` y `app` puestas a mano en la base desechable. No hizo falta otro contenedor ni un guion nuevo.
+- Hallazgo: con `V5` aplicada, el jar de `develop` arranca; Flyway avisa que el esquema tiene la versión 5, más nueva que la que conoce, y sigue, como con `V4`. El rollback de Heroku después de `V5` llega a ese jar.
