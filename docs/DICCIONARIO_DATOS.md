@@ -5,7 +5,7 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 - Motor: PostgreSQL 18, esquema `parqueadero`. El rol `migrador` es su dueño y crea las tablas; el rol `app` lee, inserta y actualiza, pero no borra (RN-10, D43).
 - Las tablas y columnas se llaman como en `@Table` y `@Column`, en mayúsculas (`PhysicalNamingStrategyStandardImpl`).
 - Los enum se guardan como texto (`@Enumerated(EnumType.STRING)`) y un `CHECK` repite sus valores. Espejo en el frontend: `frontend/src/app/core/enums.ts`.
-- `V1` deja las tablas del sistema genérico que quedaron tras la poda de I0. `V3` crea las de clientes y motos y `V4`, las de precios. `VEHICULO`, `ABONO` y `TARIFA` ya no tienen entidad ni rutas, pero siguen en la base para que la versión anterior arranque; BSM-22 las quita junto con `TARIFA` (D53(1), D53(10)).
+- `V1` crea `USUARIO` y las tablas del sistema genérico que `V5` quitó: `VEHICULO`, `TARIFA` y `ABONO` ya no existen (D53(1), D53(10)). `V2` crea `NEGOCIO`; `V3`, las de clientes y motos; `V4`, las de precios.
 - Modelo del negocio y decisiones: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md). El esquema del sistema anterior queda en [`legado/parking_management.sql`](./legado/parking_management.sql) solo como referencia.
 
 ## Resumen
@@ -13,9 +13,6 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 | Tabla | Migración | Entidad | Qué guarda |
 | ----- | --------- | ------- | ---------- |
 | `USUARIO` | `V1` | `User` | Las personas que entran a la app. |
-| `VEHICULO` | `V1` | ninguna | Vehículos del sistema anterior; sin uso. |
-| `TARIFA` | `V1` | ninguna | Tarifas del sistema anterior; sin uso. |
-| `ABONO` | `V1` | ninguna | Abonos del sistema anterior; sin uso. |
 | `NEGOCIO` | `V2` | `Negocio` | Nombre y contacto del negocio, en una sola fila (RF-37). |
 | `CLIENTE` | `V3` | `Cliente` | Vecinos y clientes por días. |
 | `MOTO` | `V3` | `Moto` | Motos de cada cliente. |
@@ -53,52 +50,6 @@ PK: `IDENTIFICACION`. El correo es el nombre de usuario del login.
 | `FECHA_REGISTRO` | timestamp(6) | Sí | Cuándo se registró. |
 | `ROL` | varchar(255) | No | `ADMIN` u `OPERATOR`. El `CHECK` de `V1` todavía admite cinco valores; solo el código escribe el rol (D48(4)). |
 | `ACTIVO` | boolean | Sí | Si puede entrar. |
-
-## `VEHICULO`
-
-PK: `PLACA_VEHICULO`.
-
-| Columna | Tipo | Nulo | Qué guarda |
-| ------- | ---- | ---- | ---------- |
-| `PLACA_VEHICULO` | varchar(255) | No | **PK**. Placa. |
-| `TIPO_VEHICULO` | varchar(255) | Sí | Tipo, como texto y sin `CHECK`. |
-| `MARCA_VEHICULO` | varchar(255) | Sí | Marca. |
-| `COLOR_VEHICULO` | varchar(255) | Sí | Color. |
-| `TARJETA_PROPIEDAD` | varchar(255) | Sí | Tarjeta de propiedad. |
-| `HORA_ENTRADA` | timestamp(6) | Sí | Entrada. |
-| `HORA_SALIDA` | timestamp(6) | Sí | Salida. |
-| `ID_USUARIO` | integer | Sí | **FK** a `USUARIO.IDENTIFICACION`. Dueño. |
-
-## `TARIFA`
-
-PK: `ID_TARIFA`, generada por la base.
-
-| Columna | Tipo | Nulo | Qué guarda |
-| ------- | ---- | ---- | ---------- |
-| `ID_TARIFA` | bigint | No | **PK**. |
-| `TIPO_VEHICULO` | varchar(255) | No | Tipo, como texto y sin `CHECK`. |
-| `PRECIO_HORA` | numeric(12,2) | Sí | Precio por hora. |
-| `PRECIO_FRACCION` | numeric(12,2) | Sí | Precio por fracción. |
-| `PRECIO_DIA` | numeric(12,2) | Sí | Precio por día. |
-| `PRECIO_MES` | numeric(12,2) | Sí | Precio por mes. |
-| `PRECIO_ANIO` | numeric(12,2) | Sí | Precio por año. |
-| `FECHA_VIGENCIA_INICIO` | date | Sí | Desde cuándo vale. |
-| `FECHA_VIGENCIA_FIN` | date | Sí | Hasta cuándo vale. |
-
-## `ABONO`
-
-PK: `ID_ABONO`, generada por la base.
-
-| Columna | Tipo | Nulo | Qué guarda |
-| ------- | ---- | ---- | ---------- |
-| `ID_ABONO` | bigint | No | **PK**. |
-| `ID_USUARIO` | integer | No | **FK** a `USUARIO.IDENTIFICACION`. |
-| `PLACA_VEHICULO` | varchar(255) | Sí | **FK** a `VEHICULO.PLACA_VEHICULO`. |
-| `TIPO_ABONO` | varchar(255) | No | `MENSUAL`, `TRIMESTRAL` o `ANUAL`. |
-| `FECHA_INICIO` | date | No | Inicio. |
-| `FECHA_FIN` | date | No | Fin. |
-| `MONTO` | numeric(12,2) | Sí | Valor. |
-| `ESTADO` | varchar(255) | No | `ACTIVO`, `VENCIDO` o `CANCELADO`. |
 
 ## `NEGOCIO`
 
@@ -178,11 +129,8 @@ PK: `ID_PRECIO_PROPIO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). M
 
 | Origen | Cardinalidad | Destino | Clave foránea |
 | ------ | ------------ | ------- | ------------- |
-| `USUARIO` | 1 a N | `VEHICULO` | `VEHICULO.ID_USUARIO` |
-| `USUARIO` | 1 a N | `ABONO` | `ABONO.ID_USUARIO` |
-| `VEHICULO` | 1 a N | `ABONO` | `ABONO.PLACA_VEHICULO` |
 | `CLIENTE` | 1 a N | `MOTO` | `MOTO.ID_CLIENTE` |
 | `MOTO` | 1 a N | `PLAN_MOTO` | `PLAN_MOTO.ID_MOTO` |
 | `MOTO` | 1 a N | `PRECIO_PROPIO` | `PRECIO_PROPIO.ID_MOTO` |
 
-`TARIFA`, `PRECIO` y `NEGOCIO` no se relacionan con otras tablas.
+`PRECIO` y `NEGOCIO` no se relacionan con otras tablas.
