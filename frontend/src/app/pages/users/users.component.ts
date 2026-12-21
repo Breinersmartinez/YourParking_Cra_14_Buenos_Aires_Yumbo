@@ -5,7 +5,7 @@ import { ApiService } from '../../core/services/api.service';
 import { ENUMS } from '../../core/enums';
 import { RegisterRequest, User } from '../../core/models';
 import { AuthService } from '../../core/services/auth.service';
-import { formatDate as formatDateUtil } from '../../core/utils/format';
+import { formatDate as formatDateUtil } from '../../shared/formato';
 import { BadgeComponent } from '../../shared/ui/badge.component';
 import { DataTableComponent, TableColumn } from '../../shared/ui/data-table.component';
 import { ModalComponent } from '../../shared/ui/modal.component';

@@ -6,5 +6,6 @@ public enum Modulo {
     TARIFAS,
     MOTOS,
     PLANES,
-    CONFIGURACION
+    CONFIGURACION,
+    CLIENTES
 }

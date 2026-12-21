@@ -3,6 +3,7 @@ package com.example.parking_management;
 import com.example.parking_management.model.user.User;
 import com.example.parking_management.model.user.enums.Role;
 import com.example.parking_management.repository.UserRepository;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -11,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
@@ -34,10 +36,22 @@ class AccesoYEntradaTest {
 
     private static final String INYECCION = "' OR '1'='1' --";
 
+    // Los únicos GET sin token: los datos del negocio (RF-37) y las tarifas de hoy (RF-35, CS-09).
+    private static final List<String> PUBLICAS = List.of("/api/public/negocio", "/api/public/tarifas");
+
     @Autowired MockMvc mvc;
     @Autowired UsuariosDePrueba usuarios;
     @Autowired UserRepository userRepository;
+    @Autowired JdbcTemplate jdbc;
     @Autowired @Qualifier("requestMappingHandlerMapping") RequestMappingHandlerMapping rutas;
+
+    // La base H2 se comparte entre las pruebas y la de clientes espera encontrarla sin ninguno.
+    @AfterEach
+    void borrarClientes() {
+        jdbc.update("DELETE FROM parqueadero.PLAN_MOTO");
+        jdbc.update("DELETE FROM parqueadero.MOTO");
+        jdbc.update("DELETE FROM parqueadero.CLIENTE");
+    }
 
     private String login(String email, String clave) {
         return "{\"email\":\"" + email + "\",\"password\":\"" + clave + "\"}";
@@ -55,7 +69,7 @@ class AccesoYEntradaTest {
                 if (!patron.startsWith("/api/") || patron.equals("/api/auth/login")) continue;
                 String ruta = patron.replaceAll("\\{[^}]+}", "1");
                 for (RequestMethod metodo : info.getMethodsCondition().getMethods()) {
-                    if (metodo == RequestMethod.GET && patron.equals("/api/public/negocio")) continue;
+                    if (metodo == RequestMethod.GET && PUBLICAS.contains(patron)) continue;
                     int codigo = mvc.perform(request(HttpMethod.valueOf(metodo.name()), ruta))
                             .andReturn().getResponse().getStatus();
                     probadas.add(metodo + " " + patron);
@@ -64,7 +78,15 @@ class AccesoYEntradaTest {
             }
         }
         assertThat(probadas).hasSizeGreaterThanOrEqualTo(24)
-                .contains("PUT /api/rates/{id}", "POST /api/auth/register", "PUT /api/vehicles/{plate}", "PUT /api/negocio");
+                .contains("POST /api/auth/register", "PUT /api/negocio",
+                        "GET /api/clientes", "POST /api/clientes", "POST /api/clientes/{idCliente}/motos",
+                        "POST /api/motos/{id}/planes", "POST /api/motos/{id}/planes/{idPlan}/anulacion",
+                        "POST /api/motos/{id}/planes/{idPlan}/correccion",
+                        "POST /api/motos/{id}/baja", "POST /api/clientes/{id}/baja",
+                        "GET /api/precios", "POST /api/precios", "POST /api/precios/{id}/anulacion",
+                        "POST /api/precios/{id}/correccion", "GET /api/motos/{id}/precios",
+                        "POST /api/motos/{id}/precios", "POST /api/motos/{id}/precios/{idPrecio}/anulacion",
+                        "POST /api/motos/{id}/precios/{idPrecio}/correccion");
         assertThat(sin401).isEmpty();
     }
 
@@ -121,10 +143,10 @@ class AccesoYEntradaTest {
     // permitido; un origen fuera de la lista lo corta antes el CORS con 403 (CS-04).
     @Test
     void cookieSinAuthorizationResponde401() throws Exception {
-        mvc.perform(post("/api/rates").contentType(MediaType.APPLICATION_JSON)
+        mvc.perform(post("/api/precios").contentType(MediaType.APPLICATION_JSON)
                         .header("Cookie", "JSESSIONID=ABCDEF0123456789")
                         .header("Origin", "http://localhost:4200")
-                        .content("{\"tipoVehiculo\":\"MOTO\"}"))
+                        .content("{\"concepto\":\"MENSUALIDAD\",\"valor\":25000,\"desde\":\"2026-12-01\"}"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -137,8 +159,11 @@ class AccesoYEntradaTest {
 
         User admin = usuarios.crear(Role.ADMIN, true);
         String token = usuarios.token(admin);
-        mvc.perform(get("/api/vehicles/{plate}", INYECCION).header("Authorization", token))
-                .andExpect(status().isNotFound());
+        String cliente = "{\"alias\":\"" + INYECCION + "\",\"motos\":[{\"plan\":{\"tipo\":\"MENSUAL\",\"desde\":\"2026-12-01\"}}]}";
+        mvc.perform(post("/api/clientes").header("Authorization", token)
+                        .contentType(MediaType.APPLICATION_JSON).content(cliente))
+                .andExpect(status().isCreated());
+        assertThat(jdbc.queryForList("SELECT ALIAS FROM parqueadero.CLIENTE", String.class)).containsExactly(INYECCION);
 
         long antes = userRepository.count();
         String registro = "{\"idCard\":880001,\"identificationType\":\"CC\",\"firstName\":\"" + INYECCION.replace("'", "\\u0027")
