@@ -2383,3 +2383,13 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: en `EXPLICACION_SISTEMA.md`, Precios entra en la regla 2 del dinero, en la tabla de pantallas y en «Hoy funcionan», y se recortaron palabras sueltas de otras secciones para seguir en 900 (891 al empezar).
 - Hallazgo: con el jar anterior contra la base con `V4`, Flyway avisa que el esquema tiene una versión más nueva y sigue sin fallar; es el comportamiento que necesita el rollback de Heroku (`specs/00-cd-heroku.md`, 4.4).
 - Hallazgo: `TARIFA` sigue con datos de la versión anterior y la pantalla vieja de Tarifas ya no los usa; BSM-22 la quita en otra release, con el conteo de filas del dueño.
+
+## BSM-22 · Quitar `VEHICULO`, `TARIFA` y `ABONO` (I3, tercera parte)
+
+**Tramo A, spec (2026-12-21).** `docs/specs/03-quitar-tablas-viejas.md` v0.1, 785 palabras. Rama `feat/BSM_22_QUITAR_TABLAS_VIEJAS` desde `develop`. Se escribe sin esperar la release ni el conteo de Neon; el plan y `V5` esperan a las dos cosas.
+- Decidido por la IA: `V5` hace tres `DROP TABLE` sin `CASCADE` (`ABONO`, `VEHICULO`, `TARIFA`), para que falle en lugar de borrar de más si algo dependiera de ellas.
+- Decidido por la IA: `V5` no lleva una guarda que cuente filas. El conteo del dueño en Neon (D53(1)) es la protección; una guarda dentro de la migración sería una capa sin caso que la pida (RNF-26) y, si fallara en producción, dejaría el arranque de la release en un bucle.
+- Decidido por la IA: `db/roles.sql` no cambia. `migrador` es dueño de las tablas y puede quitarlas; `app` no gana ni pierde privilegios (RN-10). Se muestra igual al dueño con `V5`, para su aprobación.
+- Decidido por la IA: el rollback de Heroku después de `V5` llega al jar de la release 1 y no más atrás; ese jar ya no nombra las tres tablas (`Vehicle`, `Subscription` y `Rate` salieron en BSM-20 y BSM-21). Se prueba en CA6 con el jar de `develop`.
+- Hallazgo: el código y las pruebas no nombran las tres tablas fuera de comentarios; lo que queda son `V1`, `V3`, `V4`, `DICCIONARIO_DATOS.md`, `MODELO_DOMINIO.md` y documentos históricos.
+- Siguen esperando: la release `develop` → `main` en verde en Heroku (la hace el dueño) y el conteo de filas de las tres tablas en Neon.
