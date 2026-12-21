@@ -2409,3 +2409,7 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: los privilegios de `app` se probaron con `SET ROLE app` desde el dueño del contenedor, porque `entorno-prueba.sh` genera la clave de `app` y no la guarda. El resultado es el del rol real: `DELETE` negado, `DROP` y `ALTER` «must be owner», `CREATE` negado en el esquema.
 - Decidido por la IA: el jar de `develop` corrió en el 8081 contra la misma base que la API de esta rama en el 8080, con claves nuevas para `migrador` y `app` puestas a mano en la base desechable. No hizo falta otro contenedor ni un guion nuevo.
 - Hallazgo: con `V5` aplicada, el jar de `develop` arranca; Flyway avisa que el esquema tiene la versión 5, más nueva que la que conoce, y sigue, como con `V4`. El rollback de Heroku después de `V5` llega a ese jar.
+
+**Paso 4 del plan (2026-12-21).** Documentos al día; cifras en el plan.
+- Decidido por la IA: en `MODELO_DOMINIO.md` no bastó con quitar `TARIFA` y `ABONO`. `VEHÍCULO`, la composición con `Vehicle` y la herencia de `Car` y `Motorcycle` hablaban de una entidad que ya no existe, así que se reemplazaron por `Cliente` y `Moto` y se quitó la herencia. Es lo que pidió el dueño para ese archivo («las tres tablas ya no existen»), aunque la aprobación del plan solo nombraba `TARIFA` y `ABONO`.
+- Hallazgo, sin tocar: `OPERADOR/EMPLEADO` y el ejemplo de `Role` (`ADMIN`, `USER`) siguen en `MODELO_DOMINIO.md` y no coinciden con el código; son de I9, que rehace usuarios y roles (D53(8)).

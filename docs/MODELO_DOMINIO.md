@@ -18,27 +18,34 @@ Documento conceptual de entidades, relaciones y decisiones de modelado. El esque
 - fecha_registro
 - estado (activo/inactivo)
 
-### 2. **VEHÍCULO**
-- id_vehiculo (PK)
-- id_usuario (FK)
-- placa
-- marca
-- modelo
-- color
-- tipo_vehiculo (auto, moto, camioneta, etc.)
-- año
+### 2. **CLIENTE**
+- id_cliente (PK)
+- alias
+- teléfono (opcional)
+- nota (opcional)
+- fecha_baja
 
-### 3. **TARIFA**
-- id_tarifa (PK)
-- tipo_vehiculo
-- precio_hora
-- precio_fraccion
-- precio_dia
-- precio_mes
-- fecha_vigencia_inicio
-- fecha_vigencia_fin
+### 3. **MOTO**
+- id_moto (PK)
+- id_cliente (FK)
+- placa (opcional)
+- descripción
+- fecha_baja
 
-### 4. **OPERADOR/EMPLEADO**
+### 4. **PLAN_MOTO**
+- id_plan_moto (PK)
+- id_moto (FK)
+- tipo (mensual, por días)
+- desde
+- anulación (fecha y usuario)
+
+### 5. **PRECIO y PRECIO_PROPIO**
+- concepto (en `PRECIO`) o id_moto (FK, en `PRECIO_PROPIO`)
+- valor
+- desde
+- anulación (fecha y usuario)
+
+### 6. **OPERADOR/EMPLEADO**
 - id_operador (PK)
 - nombre
 - apellido
@@ -48,25 +55,11 @@ Documento conceptual de entidades, relaciones y decisiones de modelado. El esque
 - turno
 - estado
 
-### 5. **ABONO/MENSUALIDAD**
-- id_abono (PK)
-- id_usuario (FK)
-- id_vehiculo (FK)
-- tipo_abono (mensual, trimestral, anual)
-- fecha_inicio
-- fecha_fin
-- monto
-- estado (activo, vencido, cancelado)
-
 ## Relaciones principales
 
-- **USUARIO** → **VEHÍCULO** (1:N) - Un usuario puede tener varios vehículos
-- **USUARIO** → **ABONO** (1:N) - Un usuario puede tener varios abonos
-
-
-
-
-
+- **CLIENTE** → **MOTO** (1:N) - Un cliente puede tener varias motos
+- **MOTO** → **PLAN_MOTO** (1:N) - Cada cambio de plan es una fila con su fecha
+- **MOTO** → **PRECIO_PROPIO** (1:N) - Cada cambio de precio propio es una fila con su fecha
 
 ## Decisiones de modelado
 
@@ -100,20 +93,20 @@ Esto se alinea con el principio de **KISS (Keep It Simple, Stupid)**:
 
 #### Por qué se usa composición
 
-El usuario tiene relaciones con otras entidades como **Vehicle**.
+El cliente tiene relaciones con otras entidades como **Moto**.
 Esto se maneja con **composición**, porque:
 
-* Un usuario posee o está asociado a esos objetos, pero no es un tipo de ellos.
+* Un cliente posee o está asociado a esos objetos, pero no es un tipo de ellos.
 * Se cumple el principio de **composición sobre herencia**, es decir, preferir relaciones “tiene un” antes que “es un” cuando no hay jerarquía lógica.
 
 **Ejemplo:**
 
 ```java
-@OneToMany(mappedBy = "user")
-private List<Vehicle> vehicles;
+@OneToMany(mappedBy = "cliente")
+private List<Moto> motos;
 ```
 
-Esto representa que el usuario **tiene vehículos**, no que **hereda** de una clase vehículo.
+Esto representa que el cliente **tiene motos**, no que **hereda** de una clase moto.
 
 En resumen:
 
@@ -122,49 +115,12 @@ En resumen:
 
 ---
 
-### Herencia en `Vehicle`
-
-En el caso de los vehículos, sí tiene sentido usar herencia, porque existen tipos de vehículos con atributos o comportamientos diferentes.
-
-**Ejemplo:**
-
-```java
-@Entity
-@Inheritance(strategy = InheritanceType.JOINED)
-public abstract class Vehicle {
-    @Id
-    private String plate;
-    private String brand;
-}
-
-@Entity
-public class Car extends Vehicle {
-    private int doors;
-}
-
-@Entity
-public class Motorcycle extends Vehicle {
-    private int cylinderCapacity;
-}
-```
-
-#### Ventajas
-
-* Permite reutilizar atributos comunes (placa, marca, color).
-* Facilita el polimorfismo, es decir, manejar todos los tipos de vehículos con una misma interfaz (`List<Vehicle>`).
-* Si en el futuro se agrega un nuevo tipo de vehículo (como `Truck`), no es necesario modificar la lógica general.
-
-En resumen, se aplica herencia cuando una clase base comparte estructura y comportamiento con sus subclases, pero estas tienen características adicionales propias.
-
----
-
 ## Conclusión
 
 | Concepto                           | Aplicación                         | Justificación                                                          | Tipo de relación                 |
 | ---------------------------------- | ---------------------------------- | ---------------------------------------------------------------------- | -------------------------------- |
 | `Enums` (Role, IdentificationType) | En `User`                          | Los valores son fijos y no cambian. Simplifica validaciones.           | Enumeración (constantes)         |
-| **Composición**                    | Entre `User` y `Vehicle`          | Representa relaciones del tipo “tiene un”. Favorece bajo acoplamiento. | Asociación / dependencia         |
-| **Herencia**                       | En `Vehicle`                       | Permite extender comportamiento común con variaciones específicas.     | Generalización / especialización |
+| **Composición**                    | Entre `Cliente` y `Moto`          | Representa relaciones del tipo “tiene un”. Favorece bajo acoplamiento. | Asociación / dependencia         |
 
 ---
 
