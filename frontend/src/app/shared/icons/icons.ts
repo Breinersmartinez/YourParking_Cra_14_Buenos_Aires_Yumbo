@@ -10,11 +10,11 @@ export class MenuIconComponent {
 }
 
 @Component({
-  selector: 'app-icon-vehicles',
+  selector: 'app-icon-clientes',
   standalone: true,
   template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l1-7H4l1 7z"/><path d="M4 10l-1 4M21 10l1 4"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>`,
 })
-export class VehiclesIconComponent {
+export class ClientesIconComponent {
   @Input() size = 'h-5 w-5';
 }
 
@@ -61,5 +61,14 @@ export class ConfiguracionIconComponent {
   template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>`,
 })
 export class CerrarIconComponent {
+  @Input() size = 'h-5 w-5';
+}
+
+@Component({
+  selector: 'app-icon-chevron',
+  standalone: true,
+  template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>`,
+})
+export class ChevronIconComponent {
   @Input() size = 'h-5 w-5';
 }

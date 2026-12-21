@@ -2087,3 +2087,299 @@ Spec en `specs/02-configuracion-negocio.md`, sobre `69b772e`, en la rama `feat/B
   - El agujero del pin se pinta con `ink-950`, el fondo de la página; sobre la tarjeta del login (`ink-900`) se ve de otro tono. Es estético y ningún criterio lo mide.
   - El h1 dice «Yumbo»: es la ciudad, no la dirección, y D41 la permite.
 
+
+**Cierre de I2 (2026-12-13).** El PR #133 se fusionó en `develop` y la release #134 en `main` (`1886d82`). El CI de `main` pasó y el CD desplegó la API en Heroku como v25: health 200 a los 6 s y dyno arriba a los 7 s, así que Flyway aplicó `V2__negocio.sql` en Neon. Vercel publicó el frontend. Qodana terminó en verde en el PR y en `main`. El dueño puso el nombre, el WhatsApp y la dirección reales en Configuración, en producción: no están en el repositorio (CS-11).
+- Comprobado por el dueño en producción, sin mostrar los datos: `GET /api/public/negocio` trae los tres campos con valor; desde el dominio de producción de Vercel responde 200 y desde la vista previa de la release, 403 (D48(3)); Vercel envía la CSP con `connect-src` solo hacia la API.
+- En el navegador, comprobado por el dueño: la landing de producción muestra los datos y el pie con el nombre, en escritorio y a 360 px con emulación; el login entra al panel como `ADMIN`; al recargar, la consola no muestra errores. La primera carga marcó 1 error que no se leyó y no volvió a salir: si se repite, se lee con «Preserve log» antes de recargar. En la vista previa, la landing muestra el aviso sin datos y el login no entra (D48(3)).
+- Anotado, sin cambio: Heroku sigue instalando OpenJDK 25 porque `backend/` no tiene `system.properties`, como se decidió en BSM-17.
+- Quedan para otros encargos, fuera de I2: el error de guardar detrás del fondo del modal en Tarifas y Vehículos, `NG0100` y `NG0955` en Usuarios, y `./run.sh stop`.
+- `DEPLOYMENT.md` explica cómo crear el primer administrador local y que `make restart` no vuelve a leer `.env`. Salió de la base local del dueño: la clave de `migrador` no coincidía, la API no arrancó, Flyway no creó las tablas y el `INSERT` daba `relation "usuario" does not exist`. El bloque se probó con zsh y con bash en una base desechable: `INSERT 0 1` y un hash `$2y$` de 60 caracteres.
+- `PLAN_DESARROLLO.md` v0.33 marca I1 e I2 como terminados y deja como siguiente paso la spec de I3. I1 no se había marcado al cerrarlo.
+
+## I3
+
+### BSM-20 · Clientes y motos (I3, primera parte)
+
+Spec en `specs/03-clientes-motos.md` v0.1, sobre `268c1c1`, en la rama `feat/BSM_20_CLIENTES_Y_MOTOS`. Antes de escribirla, la sesión entregó la tabla «hay hoy / falta» de RF-01 a RF-04, RF-16, RF-17, RF-35 y RNF-23, leyendo el código de `develop` en `268c1c1`.
+
+**Hallazgos del inventario (2026-12-13)**
+- La nota de BSM-07 que dice que la placa puede quedar vacía ya no es cierta: desde I1, `VehicleRequest` la marca `@NotBlank`. Hoy pasa lo contrario: la placa es obligatoria y es la llave primaria, y RF-02 la pide opcional.
+- `/admin/clientes` abre la pantalla de Usuarios; el menú dice «Usuarios».
+- CD-15, CD-16 y CD-20 hablan de días cargados, pero los días de cliente llegan en I7 (RF-11) y los cargos en I4. El criterio de RF-16 pide CD-09, que el plan asignaba a I4.
+- La tabla nueva de precios no puede llamarse `TARIFA` mientras exista la vieja; BSM-21 usará `PRECIO` y `PRECIO_PROPIO`.
+- `GET /api/public/**` ya es público por BSM-18: las tarifas públicas de BSM-21 no cambian `SecurityConfig`, solo suman una excepción exacta en la prueba de 401.
+- `ABONO` tiene llave foránea hacia `VEHICULO`: ninguna de las dos se puede borrar sola.
+
+**Decisiones del dueño (2026-12-13)**, en el análisis v0.39 como D53, las once con su letra: partir I3 en BSM-20, BSM-21 y BSM-22; el `OPERATOR` ve, crea y edita clientes, y el plan y la baja son del `ADMIN`; vigencia de precios desde hoy o después, salvo el primer precio de cada concepto y el primer precio propio de un plan, que pueden empezar en cualquier fecha; la migración no inserta precios; historia del plan con fecha «desde»; día de pago = día de inicio del plan mensual; un cliente inactivo deja sin cargos a sus motos sin cambiarlas; `USUARIO` no se toca hasta I9; el cliente sin cédula; `Subscription` sale en BSM-20; CD-09, CD-15, CD-16 y CD-20 en I3 solo en su parte de precio.
+- El dueño pidió además: la (11) corrige la fila de I3 de `PLAN_DESARROLLO.md` (v0.34), no solo la spec; la (9) corrige la línea de `AGENTS.md` que decía «Placa y cédula son opcionales»; antes de fusionar BSM-22, el dueño cuenta en Neon las filas de `ABONO`, `VEHICULO` y `TARIFA` en producción y, si alguna tiene datos, se detiene y se decide. La sesión le pasa la consulta cuando toque.
+- Aprobó lo que la IA propuso decidir sola: caché de las tarifas públicas con `Cache-Control: max-age=60`, sin caché en el servidor; placa única comprobada en el servicio; `format.ts` a `shared/formato.ts`; recortar `EXPLICACION_SISTEMA.md` para seguir en 900 palabras.
+
+**Decidido por la IA sin preguntar, a revisar con la spec** (las dos primeras las confirmó el dueño el 2026-12-14 y pasaron al análisis v0.39 como D53(12) y D53(13); la spec v0.2 las cita)
+- Un cambio de plan rige desde hoy o después, con la misma regla de D53(3) para los precios, y el primer plan de la moto puede empezar en cualquier fecha (D53(6)). Dos cambios en la misma fecha dan `409`; anular un cambio de plan futuro queda fuera de BSM-20.
+- Reactivar un cliente o una moto queda fuera de BSM-20: RF-04 solo pide desactivar, y qué pasa con el tiempo de baja se decide con los cargos de I4. La baja guarda `FECHA_BAJA`, nula mientras está activo.
+- El teléfono del cliente usa la regla del WhatsApp de BSM-18 (10 dígitos que empiezan por 3). La placa, 5 o 6 letras y números sin espacios y en mayúsculas (`ABC12` o `ABC12D`). Alias de 80 caracteres o menos y nota de 500 o menos.
+- El alta del cliente trae sus motos en la misma petición, con su plan inicial (RN-01: un cliente tiene una o más motos).
+- Un cliente de baja no recibe motos nuevas (`409`), y dar de baja dos veces da `409`.
+- BSM-20 corrige también `formatCurrency` al mover `format.ts`: quitar `formatDateTime`, que deja de usarse con Vehículos, obliga a tocar el archivo, y la bitácora de BSM-19 dice que `core/utils/` desaparece al tocarlo.
+- La spec mide 900 palabras sin la línea de estado (D40); la primera versión midió 1.191 y se recortó sin quitar reglas.
+
+**Boceto (tramo B, 2026-12-14).** HTML estático con datos ficticios, que el dueño guarda fuera del repositorio (`~/yourparking-boceto-BSM-20`), sobre las variables del boceto aprobado de I2 y los radios de las pantallas privadas (8 y 12 px). Capturado con Chrome sin ventana y emulación de dispositivo (360 × 780 móvil y 1366 × 800), en los dos temas: 15 capturas, ninguna desborda.
+- Pantallas: lista de clientes (activos y de baja, búsqueda por alias o placa), alta con sus motos, detalle del cliente con cambio de plan, baja de una moto y la vista del `OPERATOR`; con un `400` (alias vacío y placa mal formada) y un `409` (placa repetida).
+- Hallazgo del primer intento: la lista salía vacía porque el script de la página redeclaraba una constante de `logo.js`, y las pestañas tomaban el estilo del menú por ser un `nav`. Corregido antes de mostrarlo.
+- Decidido por la IA sin preguntar, a revisar en el boceto:
+  - El alta y el detalle son páginas propias (`/admin/clientes/nuevo` y `/admin/clientes/{id}`), no ventanas: así el error nunca queda detrás de un fondo (hallazgo de BSM-17) y a 360 px el formulario usa todo el alto.
+  - El cambio de plan y la confirmación de baja se abren dentro de la tarjeta de la moto, sin ventana.
+  - La lista muestra el plan como «Mensual · paga el 20» o «Por días»; el detalle muestra la historia del plan en una línea y el cambio futuro ya programado.
+  - El alta abre con una moto; «Agregar otra moto» suma un bloque, y «Quitar» solo aparece desde la segunda (RN-01).
+  - La ayuda de la fecha dice el día de pago que resulta («Paga el 14 de cada mes») y cómo registrar a un cliente del cuaderno (D53(6)).
+  - El `409` de la placa nombra al cliente que ya la tiene, porque quien registra necesita saber dónde está la otra moto; es una pantalla privada.
+  - El menú queda Clientes, Tarifas, Usuarios y Configuración, y la palabra «Gestión» no se dibuja.
+
+**Boceto aprobado (2026-12-14)**, con dos ajustes del dueño, ya hechos en el boceto y vueltos a capturar:
+- Mientras reactivar quede fuera de BSM-20 (D53(13)), la confirmación de la baja, de la moto y del cliente, dice que por ahora no se puede deshacer desde la app.
+- En la lista, cada moto lleva su plan en la misma línea, también cuando el cliente tiene varias. A 360 px, una descripción larga se corta con «…» para que el plan quepa; la descripción completa se ve en el detalle.
+- Hallazgo al aplicar el segundo ajuste: con el plan en la misma línea, los chips se salían de la tarjeta, porque las columnas de la fila no se encogían. Corregido en el boceto (`min-width: 0`); el paso 6 del plan lo vuelve a mirar en la pantalla real.
+
+**Plan (tramo C, 2026-12-14).** `specs/03-clientes-motos-plan.md` v0.1, siete pasos: medir; tablas y entidades; API; quitar `Vehicle` y `Subscription`; pantalla; recorrido local; criterios y PR. Piden aprobación el 2 (contenido de `V3`), el 3 (`Modulo` y `Permisos`) y el 4 (la lista de archivos que se borran). Ninguno trae dependencias ni toca `SecurityConfig`.
+- Decidido por la IA sin preguntar, a revisar con el plan:
+  - Quitar `Vehicle` y `Subscription` va en un paso propio (el 4), después de la API nueva y antes de la pantalla: así el borrado se revisa solo y la pantalla de Clientes no convive con la de Vehículos.
+  - La compatibilidad de `V3` (4.4) se prueba arrancando el jar de `main` en `1886d82`, el que está en Heroku, sobre la base migrada en PostgreSQL.
+  - Las pruebas que dependen de «hoy» fijan el reloj en el 2026-12-14 de Bogotá.
+  - El recorrido en local con los dos roles es un paso aparte (el 6), con sus capturas comparadas con el boceto.
+
+**Plan aprobado (2026-12-14), v0.2**, con dos condiciones del dueño:
+- En la lista a 360 px, la descripción de la moto no se corta con «…»: pasa completa a una segunda línea y el chip del plan queda a la derecha, en la misma fila. Motivo: una moto sin placa solo se reconoce por su descripción, y dos parecidas («Pulsar blanca» y «Pulsar blanca del hijo») quedarían iguales cortadas. Reemplaza el corte con «…» del boceto anterior. Hecho en el boceto (la segunda moto de «Hermanos Ruiz» pasa a «Pulsar blanca del hijo») y vuelto a capturar a 360 px en los dos temas y en escritorio, sin desborde. Se aplica en el paso 5.
+- El inventario del paso 1 dice si `Rate` o Tarifas dependen de algo de `Vehicle` (por ejemplo `VehicleType`). Si es así, el paso 4 lo deja vivo hasta BSM-21 y se le dice al dueño antes de pedirle la lista de borrado.
+
+**Paso 1 (2026-12-14, sobre `d6d7a8f`).** Punto de partida igual a la línea base, inventario del borrado y sonda de H2; las cifras están en el plan.
+- Hallazgo: `User` tiene una relación `@OneToMany` hacia `Vehicle`, sin columna propia. Quitarla toca la entidad del inicio de sesión, pero no el esquema ni `USUARIO` (D53(8)).
+- Hallazgo, condición del dueño: Tarifas depende de `Vehicle` solo en el frontend (`ENUMS.VehicleType` y el tipo `VehicleType` de `core/enums.ts`). Quedan vivos hasta BSM-21. El `VehicleType` del backend no lo usa nadie y sale en el paso 4.
+- Hallazgo: `ManejoDeErrores` no tiene forma de dar un 400 con campo fuera de Bean Validation, y el 409 no dice campo. Se le pregunta al dueño antes del paso 3.
+- Hallazgo: dos pruebas de I1 usan las rutas de vehículos y abonos (la de inyección y la de permisos del `OPERATOR`). El paso 4 las pasa a las rutas de clientes y motos sin perder lo que prueban.
+- Decidido por la IA sin preguntar: la sonda de H2 usó una base propia en memoria y JDBC directo, sin Spring, para medir solo las restricciones, y se borró al terminar.
+
+**Paso 2, antes de escribir `V3` (2026-12-14).** El dueño revisó el primer borrador y pidió poder anular un cambio de plan futuro: sin eso, un cambio puesto por error entraría en vigor solo, porque `app` no borra filas. Queda en el análisis como D53(14), en la spec v0.3 y en el plan v0.3.
+- `PLAN_MOTO` suma `FECHA_ANULACION` y `ANULADO_POR`, nulas mientras el cambio vale, con un `CHECK` que exige las dos o ninguna.
+- Decidido por la IA sin preguntar:
+  - El choque con `UNIQUE (ID_MOTO, DESDE)` se resuelve quitando el `UNIQUE` y comprobando en el servicio que no haya otro cambio sin anular en esa fecha, como la placa (D43(5)). Reutilizar la fila borraría quién anuló y cuándo. Queda un índice común en `(ID_MOTO, DESDE)` para leer la historia.
+  - La anulación es `POST /api/motos/{id}/planes/{idPlan}/anulacion` con `PLANES` `ELIMINAR`, porque en AGENTS.md `ELIMINAR` significa anular o desactivar; el `OPERATOR` no tiene `ELIMINAR` en ningún módulo (D48(1)).
+  - Un cambio que dejaría la moto sin ningún plan sin anular no se anula (`409`), porque toda moto tiene plan (RN-01). Solo pasa si el primer plan de la moto empieza en el futuro.
+  - Anular no pide motivo: D53(14) pide fecha y usuario, y el motivo es una regla de cargos y pagos.
+  - En el boceto, «Anular cambio» aparece en la tarjeta solo cuando la moto tiene un cambio que aún no rige, y no para el `OPERATOR`. Capturado a 360 px en tema claro, en escritorio y como `OPERATOR`.
+- Comprobado con el borrador corregido, en H2 con una prueba temporal ya borrada y en una PostgreSQL 18 desechable ya detenida: las dos bases aceptan programar, anular y volver a programar la misma fecha (la fila anulada se conserva) y rechazan un `TIPO` fuera de la lista, la anulación a medias en los dos sentidos y una moto sin cliente.
+- Hallazgo: en la PostgreSQL desechable, `pg_isready` responde antes del reinicio que hace la imagen al terminar de crear la base, y el primer `psql` falló con «the database system is starting up». La espera ahora pide tres consultas seguidas que respondan.
+- Decidido por la IA sin preguntar: la spec volvió a 900 palabras recortando redacción, sin quitar reglas; el caso borde «dos motos sin placa» salió porque CA6 lo prueba.
+
+**Paso 2 (2026-12-14, sobre `106872e`).** Tablas y entidades de clientes y motos; las cifras están en el plan.
+- Aprobado por el dueño: `V3__clientes_y_motos.sql` tal como se mostró, con la anulación de D53(14).
+- Comprobado: el jar de `main` en `1886d82`, el que está en Heroku, arranca y trabaja sobre la base migrada a `V3`; Flyway solo avisa que la versión de la base es más nueva que la última que conoce. Un rollback de Heroku después de esta release no deja la API caída (4.4, CA10).
+- Hallazgo: el jar se llama `parking_management-0.0.1-SNAPSHOT.jar`, con guion bajo; el primer intento de arrancarlo usó un patrón con guion y no arrancó nada.
+- Decidido por la IA sin preguntar:
+  - `Cliente` y `Moto` tienen sus listas (`motos` y `planes`) con `CascadeType.PERSIST`, para que el alta guarde cliente, motos y planes de una vez (RN-01). Sin `REMOVE`: nada se borra (RN-10).
+  - `PlanMoto` no tiene repositorio en este paso, porque nadie lo usaría todavía (RNF-28).
+  - `TipoPlan` va en `model/moto/`, junto a `PlanMoto`, y no en una carpeta `enums` aparte: es el único enum del módulo.
+  - La prueba de tablas usa `@Transactional` para deshacer cada caso, porque la base H2 se comparte entre clases de prueba.
+  - El `ADMIN` de la comprobación en PostgreSQL se creó por SQL con un hash de `htpasswd`, como en `DEPLOYMENT.md`, con clave al azar que no se mostró.
+
+**Paso 3 (2026-12-14, sobre `a3ca5d3`).** API de clientes, motos y planes; las cifras están en el plan.
+- Aprobado por el dueño: `Modulo.CLIENTES` y la fila del `OPERATOR` (`VER`, `CREAR`, `ACTUALIZAR`; en `PLANES` solo `VER`). El alta pide `CLIENTES` y `MOTOS` `CREAR` y nunca `PLANES` `CREAR`, con la prueba positiva del `OPERATOR` (alta con dos motos, una sin placa, y una moto con su plan agregada a un cliente que ya existe). La spec pasa a v0.4 con esa fila.
+- Las dos decisiones del paso 1, como se le propusieron al dueño: la fecha pasada del cambio de plan sale como `400` de Bean Validation (`@FutureOrPresent`), con el `Clock` de Bogotá como `ClockProvider` del validador; el `409` de la placa trae el campo en `campos` (`motos[1].placa` en el alta, `placa` en una moto), y la pantalla lo pone junto a la casilla.
+- Comprobado: con el reloj de la prueba movido al 2026-12-20, la baja toma ese día y el cambio del 14 da `400`. El validador y los servicios leen el mismo reloj, y la prueba no depende del día en que corre.
+- Hallazgo: con un token válido, `@Valid` corre antes que `@PreAuthorize`, así que un `OPERATOR` que manda un cuerpo inválido a `/planes` recibe `400` y no `403`. No expone nada (el `400` solo describe la forma del cuerpo) y sin token sigue saliendo `401` antes de la validación, como prueba `sinTokenUnCuerpoInvalidoResponde401`. Se anota para no confundirlo en el paso 6.
+- Decidido por la IA sin preguntar:
+  - `NoEncontradoException` da `404` con mensaje, en lugar de la `RuntimeException` genérica que usan los servicios viejos (`AGENTS.md`).
+  - `POST /api/clientes/{id}/motos` vive en `MotoController`, porque pide `MOTOS` `CREAR`; la ruta sigue la tabla de 4.3.
+  - La respuesta de una moto trae `planVigente` y `cambiosProgramados` (sin los anulados): la pantalla necesita el id del cambio para «Anular cambio». Por eso `cambiarPlan` hace `flush` antes de responder; sigue sin `PlanMotoRepository`.
+  - El primer plan de una moto acepta cualquier fecha, también futura (D53(12)); si es futura, la moto no tiene plan vigente hasta ese día y ese plan no se anula, porque es el único.
+  - Un cambio de plan con el mismo tipo que el vigente se acepta: en el plan mensual mueve el día de pago (D53(6)).
+  - La placa se normaliza en el `setter` del DTO (sin espacios y en mayúsculas) antes de validar el patrón, y una placa vacía queda nula. Dos motos del mismo alta con la misma placa dan `409` con el campo de la segunda.
+  - Los mensajes de validación van en español y dicen qué hacer («escriba el alias», «agregue al menos una moto», «el cambio rige desde hoy o después»), porque la pantalla los muestra bajo la casilla.
+  - La spec volvió a 900 palabras recortando dos frases, sin quitar reglas.
+
+**Paso 4 (2026-12-15, sobre `f6500db`).** Sale lo que reemplaza BSM-20; las cifras están en el plan.
+- Aprobado por el dueño: borrar los 16 archivos y los cambios de la lista, con el ícono de vehículos para la entrada Clientes del paso 5. El `400` antes del `403` de `/planes` queda como está. En el paso 7 se actualiza `FRONTEND.md`, que todavía lista `/admin/vehiculos`.
+- Decidido por la IA sin preguntar:
+  - `VehiclesIconComponent` queda en `icons.ts` pero se quitó de los `imports` del panel, para no dejar un aviso de import sin uso entre los pasos 4 y 5.
+  - La prueba de inyección limpia los clientes al terminar, porque la base H2 se comparte y la de clientes la espera vacía.
+  - La prueba del `OPERATOR` manda un cambio de plan válido con fecha en 2099: con un cuerpo inválido respondería `400` y no probaría el `403`, y esa clase no fija el reloj.
+
+**Pasos 5 y 6 (2026-12-16, sobre `a59477e`).** Pantalla de Clientes y recorrido en local; las cifras están en el plan.
+- Sin puntos de control: no hubo migración, permisos, dependencias, borrados de la lista ni `SecurityConfig`.
+- Decidido por la IA sin preguntar:
+  - La moto trae `planAnterior` además de `planVigente` y `cambiosProgramados`, porque el boceto aprobado muestra el plan anterior en la tarjeta.
+  - En un cliente de baja, el detalle solo deja «Editar datos»: sin agregar ni editar motos, sin plan y sin bajas.
+  - «Anular cambio» no se ofrece cuando es el único plan de la moto (la API daría `409`); con varios cambios programados, cada botón dice su fecha.
+  - La baja del cliente pide confirmación como la de la moto (ajuste 1 del boceto). «Anular cambio» no la pide: se vuelve a programar.
+  - Después del alta se vuelve a la lista, para seguir pasando clientes del cuaderno.
+  - La búsqueda no distingue tildes ni mayúsculas, y la placa se busca sin espacios.
+  - El ícono de vehículos pasó a llamarse `ClientesIconComponent`.
+  - Configuración usa ahora `shared/errores.ts` para los motivos por campo, en lugar de repetir el código; en el recorrido su `400` siguió bajo el campo.
+- Hallazgo: si se escribe en la barra la dirección de otro cliente estando en el detalle de uno, Angular reutiliza el componente y sigue mostrando el anterior. Desde la app no se llega así (siempre se pasa por la lista); no se agregó código para eso (RNF-26).
+
+**Paso 7 (2026-12-16, sobre `048fc09`).** Criterios de la spec de BSM-20.
+
+| CA | Cumple | Evidencia |
+|----|--------|-----------|
+| CA1 | Sí | Cada viñeta, fila y caso borde de la spec cita su requisito o decisión; releída entera. |
+| CA2 | Sí | En el diff solo hay celulares con 555, correos `@ejemplo.test` y ninguna dirección. |
+| CA3 | Sí | 900 palabras (D40). |
+| CA4 | Sí | El dueño aprobó el boceto el 2026-12-14, con dos ajustes. |
+| CA5 | Sí | El dueño aprobó `V3` antes de escribirla y la lista de 16 borrados antes del paso 4. |
+| CA6 | Sí | `ClientesApiTest.elAdminCreaClientesConMotosConYSinPlaca`. |
+| CA7 | Sí | `AccesoYEntradaTest.sinTokenCadaRutaDeLaApiResponde401` y las dos pruebas del `OPERATOR` en `ClientesApiTest`; en local, los cuatro `403`. |
+| CA8 | Sí | `losDatosMalFormadosRespondenConSuCampo` y `losChoquesConLoQueYaExisteResponden409`. |
+| CA9 | Sí | La prueba de 401 sin excepciones nuevas y `PermisosTest` con `CLIENTES`; las rutas viejas dieron 401 sin token y 404 con token (paso 4). |
+| CA10 | Sí | Paso 2, en PostgreSQL 18: Flyway aplicó `V1` a `V3`, el jar de `main` en `1886d82` arrancó sobre la base migrada y `app` no borra. `origin/main` sigue en `1886d82` y `V3` no cambió desde entonces. |
+| CA11 | Sí | Búsqueda de RNF-28 sobre `backend/` y `frontend/`: solo clases de Spring y JPA (`AuthenticationManager`, `AuthorityUtils`, `EntityManager`), `ServicePointManager` de `mvnw.cmd` e `importHelpers` de `tsconfig.json`. |
+| CA12 | Sí | `clean verify`, `lint` y `build` en verde; pantalla a 360 px con emulación y en escritorio, con `400` y `409` (paso 6). |
+| CA13 | Sí | `API.md` y `DICCIONARIO_DATOS.md` al día; `EXPLICACION_SISTEMA.md` cuenta Clientes en 889 palabras. |
+
+- Hallazgo: `rates.component.ts` usa «→» como texto entre dos fechas. Ya estaba antes de la rama y esa página se rehace en BSM-21.
+- Hallazgo: al publicar, Vercel y Heroku no terminan a la vez. Si el frontend nuevo sale antes que el backend, Clientes muestra un error hasta que Heroku acabe; no se pierde nada.
+- Decidido por la IA sin preguntar: en `BACKEND.md` se corrigieron, además de lo de BSM-20, los roles y dónde se piden los permisos, que estaban en las mismas secciones y eran falsos.
+
+**Validación en sesión nueva (2026-12-16, sobre `a882689`).** Veredicto: sirve con reservas; cumple 12 de 13 criterios. Fallaba CA1 por una cita.
+- Corregido: la cita de la spec (v0.5); `"motos":[null]` respondía `500` y ahora da `400` con `motos[0]`, con su prueba; un texto largo sin espacios desbordaba el detalle y la lista; en «De baja», una moto que ya estaba de baja ahora dice «De baja». `clean verify` 72 pruebas, `lint` 8 avisos y `build` en verde; a 360 px y en escritorio con textos de 80 y 500 caracteres, sin desborde, contra datos falsos.
+- Pendiente de decisión del dueño, antes de I4: corregir un plan mal escrito (también el del alta, que hoy no se puede); año mínimo del primer plan; `409` al cambiar el plan de algo de baja; y el choque entre RF-01 («se crea con solo el nombre») y el alta, que exige una moto.
+
+**Paso 8 (2026-12-16, sobre `fcf0e62`).** Respuestas del dueño a lo pendiente (D54); queda abierto el año mínimo del primer plan (P26).
+- Sin puntos de control: no hubo migración, cambios en `Modulo` o `Permisos`, dependencias, borrados ni `SecurityConfig`.
+- Decidido por la IA sin preguntar:
+  - Con la moto o el cliente de baja también se rechazan la corrección y la anulación de un cambio programado, no solo el cambio: las tres tocan el plan.
+  - La corrección pide `PLANES` `ACTUALIZAR` y `ELIMINAR`, porque anula y crea (RN-19). Con la matriz actual es solo del `ADMIN`.
+  - La respuesta de una moto trae `planesAnteriores` en lugar de `planAnterior`: con dos cambios después del alta, la pantalla no podía ofrecer corregir el plan del alta.
+  - La pantalla abre la corrección sobre el plan que rige y deja elegir otro en una lista cuando hay más de uno.
+  - La corrección no exige que la fecha nueva conserve el orden con los demás planes; solo que no coincida con la de otro.
+
+**Comentarios de `V3` (2026-12-16, antes del primer `push` de la rama).** El dueño aprobó editar `V3__clientes_y_motos.sql` por última vez: después de llegar a `main` ya no se toca (4.4).
+- Cambiaron solo comentarios, ninguna sentencia: la placa se revisa entre motos activas de clientes activos, y un plan se anula también al corregirlo (D54(1)). El resto de los comentarios de la migración se releyó contra el servicio y `db/roles.sql`, y sigue cierto.
+- **Quien tenga una base con `V3` ya aplicada debe recrearla.** Flyway calcula el checksum del archivo entero, comentarios incluidos, y al arrancar rechaza la migración cambiada («Migration checksum mismatch»). Vale para el PostgreSQL local de desarrollo y para una rama de Neon de desarrollo, si se usó. Las bases desechables de las pruebas no se ven afectadas, y `main`, Heroku y la base de producción tampoco: `V3` aún no llegó a `main`.
+
+**Paso 9 (2026-12-16, sobre `c365699`).** El dueño dio el año de ingreso más antiguo del cuaderno, enero de 2025 (P26, D55).
+- Sin puntos de control: no hubo migración, cambios en `Modulo` o `Permisos`, dependencias, borrados ni `SecurityConfig`.
+- Decidido por la IA sin preguntar:
+  - El mínimo es el 1 de enero de 2025: el dueño dio el mes y no un día.
+  - La regla es una anotación propia, `@NoAntesDelCuaderno`, y no una comprobación en el servicio: así el `400` sale con su campo, como los demás. Va en `PlanRequest`, que usan el alta, «Agregar moto» y la corrección; el cambio de plan no la necesita porque ya exige hoy o después.
+  - No hay `CHECK` en la base: sería otra migración para una regla que la API ya aplica, y ninguna ruta escribe sin pasar por ella (RNF-26).
+  - La pantalla pone el mismo mínimo al calendario como ayuda (`PRIMERA_ENTRADA` en `shared/formato.ts`); la regla la aplica la API.
+
+**Validación de D54 y D55 en sesión nueva (2026-12-16, sobre `5734c3e`, `valida-resultado`).** Alcance: lo que BSM-20 agregó después de `a882689`, contra `03-clientes-motos.md` v0.7 y la evidencia del plan v0.6. Veredicto: sirve con reservas; cumple todas las condiciones que la spec escribió, y queda una pregunta de la spec sin respuesta (corregir un plan a una fecha futura).
+- Evidencia propia: `clean verify` con 76 pruebas, 0 fallos y 0 avisos (`ClientesApiTest`, 14). Además, 28 llamadas a la API contra una PostgreSQL desechable y la API del `5734c3e`, con datos ficticios y fechas calculadas en Bogotá: 27 dieron lo que dice la spec y 1 se explica abajo. El frontend se leyó en el código; no se abrió en el navegador.
+- Cumple:
+  - Corregir anula la fila y crea otra en una sola transacción (D54(1)). Con una fecha ocupada da `409` antes de anular y el plan sigue vigente. Anular un cambio da `409` si ya rige o si es el único plan de la moto, y con un plan vigente da `200` y este sigue.
+  - Con la moto de baja, cambiar, corregir y anular dan `409`; con el cliente de baja, también las tres (D54(2)).
+  - El `OPERATOR` recibe `403` al cambiar, corregir o anular un plan y en la baja de moto y de cliente; el plan queda igual. Sin token, `401`. «Corregir plan» solo se ofrece al `ADMIN` y sin baja.
+  - El mínimo del 1 de enero de 2025 da `400` con el campo en el alta (`motos[0].plan.desde`), en la moto agregada (`plan.desde`) y en la corrección (`desde`); también `0026`. El 31 de diciembre de 2024 se rechaza y el 1 de enero de 2025 pasa en las tres. El cambio de plan sigue pidiendo hoy o después (`[min]="hoy"`); el calendario del alta, de la moto agregada y de la corrección lleva `[min]` con `PRIMERA_ENTRADA`.
+- Reserva 1, para la spec: corregir el plan vigente a una fecha futura da `200` y deja la moto sin plan que rija hoy (`planVigente: null`, dos cambios programados). Pasa lo mismo con un alta de fecha futura, así que es coherente con el alta, pero la spec solo dice que anular no deja la moto sin plan y calla sobre corregir. Antes de I4 hay que decidir si se permite, porque el primer cargo depende de ello.
+- Reserva 2, de pruebas: las comprobadas con la API no están fijas en `ClientesApiTest`. Falta corregir y anular con el cliente de baja (solo está cambiar), y que `2025-01-01` pase en la moto agregada y en la corrección (solo está en el alta).
+- Anotado, sin cambio:
+  - La spec 4.2 nombra el alta y la corrección para D55, no la moto agregada; el análisis y `API.md` sí la incluyen.
+  - El mínimo está escrito dos veces, en `NoAntesDelCuaderno` y en `shared/formato.ts`, y la corrección no exige orden con los otros planes: lo decidió la IA y el dueño no lo ha confirmado.
+- Se vuelve a especificar, no a programar: una frase en 4.2 que diga si corregir puede dejar la moto sin plan vigente, y que D55 cubre la moto agregada. Después, en ejecutar, las tres pruebas de la reserva 2.
+
+### BSM-25 · Cierre de BSM-21
+
+**Respuesta a la reserva de la validación de BSM-21 (2026-12-18, sobre `ea736c3`; BSM-21 ya estaba en `develop`, `03ac573`).** Veredicto «sirve con reservas»: CA1 a CA13 se cumplen y no hay que rehacer nada.
+- Reserva de pruebas: `PreciosApiTest` no probaba por la API el precio propio con valor 0, mayor a $1.000.000, con decimales, fecha anterior a 2025 ni sin fecha (`400` con su campo), ni que corregirlo sea todo o nada (D57(2)). Se sumaron las dos pruebas; con ellas, `clean verify` da 127 pruebas, 0 fallos.
+- No se cambia código de producción: el dominio y `PrecioPropioRequest` ya cubrían las dos reglas.
+- Sin cambio: el `400` y el `409` dentro de la pantalla se comprobaron en la API y en el código, no con clics; el recorrido con clics del paso 6 sí los vio (decisiones del paso 6, arriba).
+- Para quien valide: una corrida de `clean verify` mientras la extensión Java de VS Code compila `backend/target/` da errores de contexto falsos (`jwt.secret.key`); se corre con el editor cerrado o sobre una copia.
+- D57(4) quedó cerrado el 2026-12-18 (BSM-26): el dueño contestó que el cliente que conserva $3.000 tiene una sola moto por días. No hace falta un atajo para repetir el precio propio; la pantalla sigue poniéndolo moto por moto.
+
+### BSM-24 · Cierre de BSM-20
+
+**Respuesta a las dos reservas de la validación de D54 y D55 (2026-12-17, sobre `a1cc8c7`).**
+- Decisión del dueño, D56 (análisis v0.42, spec v0.8, plan v0.7): una moto puede estar sin plan vigente porque su primer plan empieza en el futuro, también al corregirlo. La regla es que tenga al menos un plan sin anular (RN-01); hasta esa fecha no genera cargos, y la pantalla dice «Empieza el <fecha>». D55 cubre también la moto agregada. Esto decide lo que I4 hará con esas motos.
+- Reserva 2, pruebas: `ClientesApiTest` suma corregir y anular con el cliente de baja, y que `2025-01-01` pase en la moto agregada y en la corrección. Se sumó una cuarta, de D56: el alta con primer plan futuro y la corrección del plan vigente a una fecha futura dan `planVigente: null`, y el único plan no se anula. Cada prueba falló al romper a propósito su regla (mínimo en `2025-01-02`, sin la comprobación del cliente de baja, sin la del único plan); después se deshizo. `clean verify`: 80 pruebas, 0 fallos.
+- Reserva 1, pantalla: con un cliente ficticio de tres motos (primer plan futuro desde el alta, plan vigente corregido a una fecha futura, y una con un cambio programado), a 360 px y en escritorio, la lista y el detalle dicen «Empieza el 27 dic 2026 como mensual.» y «Empieza el 6 ene 2027 como por días.», con el chip «… desde el …»; la tercera conserva «paga el 17». Sin desborde ni errores en la consola. No hubo cambios en el frontend. «Corregir plan» sobre una moto sin plan vigente no se abrió en el navegador; se leyó en el código: abre sobre el primer cambio programado.
+- Decidido por la IA sin preguntar:
+  - La spec sigue en 900 palabras (D38, D40). La tabla de rutas de 4.3 pasó a lista, porque `wc -w` cuenta cada barra como una palabra (unas 30), y se acortó la frase de permisos; no se quitó ninguna regla.
+  - D56 no abre un caso en el Anexo A: «sin cargos hasta el inicio» es una regla de cobro y I4 la vuelve caso cuando se especifique.
+  - `API.md` dice que `planVigente` puede ser `null`.
+
+### BSM-23 · Herramientas de prueba
+
+**Encargo del dueño (2026-12-16).** Pasar al repositorio los guiones sueltos con que se probaba: levantar y detener un entorno local desechable, y tomar capturas a 360 px y en escritorio. Sin dependencias nuevas y sin tocar `backend/` ni `frontend/`. Uso en `CONTRIBUTING.md`.
+- Los puertos 8080 y 4200 son fijos, porque el frontend llama a `http://localhost:8080`. Si están ocupados, `levantar` se detiene sin tocar nada.
+- Decidido por la IA sin preguntar:
+  - Las claves de la base y la de los JWT solo viven en el entorno de los procesos. La de entrada a la app queda en `$XDG_RUNTIME_DIR/yourparking-prueba/claves.json`, con permiso 600, y se borra al detener.
+  - Chrome se maneja por `--remote-debugging-pipe`, sin puerto, porque Node 20 no trae `WebSocket` por omisión.
+  - No pasaron los recorridos de clientes, atados a las pantallas de BSM-20, ni el cambio de jar sobre una base en marcha.
+- Hallazgo: como `OPERATOR`, Usuarios (`/admin/usuarios`) se queda cargando, porque `GET /api/users` responde 403 y la pantalla no sale del esqueleto. Sigue así con BSM-20 fusionada; es del encargo aparte de Usuarios.
+
+### BSM-21 · Precios y tarifas públicas (I3, segunda parte)
+
+Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BSM_21_PRECIOS_Y_TARIFAS_PUBLICAS`. BSM-20 y BSM-23 ya están en `develop`.
+
+**Entrevista (2026-12-17).** Cinco preguntas, todas con la opción recomendada; el dueño pidió tres precisiones, que quedaron en D57 del análisis (v0.43): `V4` trae desde el principio las columnas de anulación en `PRECIO` y `PRECIO_PROPIO`; el primer precio reutiliza la constante y la regla de D55, sin una tercera copia; el tope es de $1.000.000 por precio, con el mismo `400` con campo. P5 pasó a respondida.
+- Pendiente del dueño: aprobar la spec y, al programar, el aviso de D57(4): si el cliente que conserva $3.000 necesita el precio propio en más de una moto.
+
+**Decidido por la IA sin preguntar**
+- Los cinco conceptos de RF-16 son un conjunto cerrado; «volver a la tarifa estándar» es una fila de `PRECIO_PROPIO` sin valor, no un borrado.
+- Las tablas se llaman `PRECIO` y `PRECIO_PROPIO`, como quedó anotado en el inventario de BSM-20.
+- La mensualidad no tiene precio propio: RF-17 lo pide solo para el plan por días.
+- Un precio nuevo con fecha pasada da `409` con el campo `desde` y no un `400` de validación, porque depende de si el concepto ya tiene un primer precio; el mínimo de 2025 sí es validación, la misma de D55.
+- A diferencia del plan de una moto, el único precio de un concepto se puede anular si todavía no rige: el concepto queda sin precio y la landing no lo muestra (D53(4)).
+- Los precios usan el módulo `TARIFAS` y los propios, `PLANES` (D53(2)): no cambian `Modulo` ni `Permisos`. Corregir pide `ACTUALIZAR` y `ELIMINAR`, como con los planes.
+- `GET /api/public/tarifas` no cambia `SecurityConfig` (`/api/public/**` ya es público) y suma una excepción exacta en la prueba de 401.
+- El arreglo del encabezado del plan de BSM-20 (`9a07b4d`, de otra sesión) va en esta rama y no en un PR aparte.
+
+**Aprobación de la spec (2026-12-17, v0.2).** El dueño la aprobó con dos ajustes, sin pasar de 900 palabras: CA10 suma CS-09 y CS-10, que la fila de I3 del plan exige; y 4.2 aclara que corregir un precio conserva su fecha y no pasa por la regla de «hoy o después» de los siguientes, como D54(1) con los planes.
+- Consecuencia que anota la IA: como la corrección conserva la fecha, solo corrige el valor. Un precio con la fecha mal escrita que ya rige no se puede cambiar de fecha; se anula si todavía no rige y se vuelve a poner. CS-10 se prueba con un reloj que se puede adelantar, sin esperar los 60 s.
+
+
+**Boceto (tramo B, 2026-12-17).** Tres pantallas a 360 px y en escritorio, fuera del repositorio (`~/yourparking-boceto-BSM-21/`): Tarifas, precio propio en el detalle del cliente y la tarjeta de tarifas de la landing. Con datos ficticios.
+- Tarifas: una tarjeta por concepto (Mensualidad, Día de cliente, Visita de noche, Visita de día, Visita de 24 horas) con el precio de hoy, su fecha, el cambio programado con «Anular cambio» y los anteriores plegados. Un concepto sin precio dice que no sale en la página pública y ofrece «Poner el primer precio».
+- Formulario de precio: campo en pesos con ayuda «de $1 a $1.000.000» y fecha «Desde». El primer precio admite fecha pasada desde 2025-01-01; los siguientes, desde hoy. Corregir solo pide el valor y avisa que la fecha no cambia.
+- Precio propio: solo en motos por días, con «Cambiar», «Corregir» y «Volver a la tarifa estándar». Muestra siempre cuál es la tarifa estándar.
+- `OPERATOR`: ve los precios sin botones y con la nota «Solo el administrador cambia los precios.».
+- Landing: una fila por concepto con precio hoy; el que no lo tiene no se muestra; sin ninguno, queda «Pregunte el valor por WhatsApp»; mientras carga, esqueleto.
+
+**Aprobación del boceto (2026-12-17, spec v0.3).** El dueño aprobó el boceto (CA4) con un ajuste, que quedó como D57(6) en el análisis (v0.44) y en 4.2 y CA9 de la spec: mientras un concepto tenga un cambio programado sin anular, la tarjeta no ofrece «Poner precio nuevo»; se anula el cambio y se pone el nuevo, y el backend responde `409` si llega uno.
+- La IA lo aplicó también al precio propio de una moto (sin «Cambiar precio propio» ni «Volver a la tarifa estándar» con un cambio programado), porque D57(6) habla de «otro precio nuevo» y dos futuros a la vez serían igual de ambiguos. «Corregir precio» sigue, porque corrige el que rige.
+- El boceto cambió en consecuencia: las tarjetas con cambio programado muestran «Anular cambio», «Corregir precio» y la ayuda «Para poner otro precio, anule antes el cambio programado.»; el `OPERATOR` no ve la ayuda. Los estados de precio nuevo pasaron a Día de cliente, que no tiene cambio programado.
+- Revisadas las capturas que faltaban (`tarifas-operador-360`, `landing-error-360`, `landing-cargando-360`): sin desbordes ni fallos.
+
+**Plan (tramo C, 2026-12-17).** `specs/03-precios-tarifas-plan.md` v0.1: siete pasos, con las tres aprobaciones del dueño (CA5) al inicio: contenido de `V4__precios.sql`, lista de borrado del código viejo y ArchUnit 1.5.1 en alcance de prueba.
+- Decidido por la IA: `VALOR` es `numeric(9, 0)` y no `integer`, para que la entidad lo lea como `BigDecimal` y `validate` lo acepte; el tope de $1.000.000 y la anulación a medias van también como `CHECK`; `db/roles.sql` no cambia, porque los privilegios por omisión ya cubren las tablas nuevas.
+- Decidido por la IA: `MotoResponse` no trae el precio propio; el detalle del cliente lo pide por moto a `/api/motos/{id}/precios`. Con unas pocas motos por cliente no hace falta más.
+- El paso más riesgoso es la corrección de un precio (anular y crear en una sola transacción); lleva su prueba de fallo a medio camino.
+
+**Paso 1 del plan (2026-12-17).** Dominio de `cuenta` y ArchUnit; lo medido está en el plan.
+- Decidido por la IA: `SeriePrecios` recibe el `Clock` y expone `vigenteEn(día)`, `programados`, `anteriores` y tres validaciones (`validarAlta`, `validarAnulacion`, `validarCorreccion`); el dominio lanza `PrecioNoPermitidoException` con el campo y el adaptador la vuelve `409`. La validación de valor ($1 a $1.000.000) no se repite en el dominio: es de la entrada y da el `400` (D57(5)).
+- Decidido por la IA: en una serie con solo filas anuladas, un alta cuenta como primer precio y admite fecha pasada; un cambio programado se mira antes que la fecha, así que con uno programado toda alta da `409` con el campo `desde`.
+- Hallazgo: la prueba corre con `2>&1 > archivo` y deja pasar a la pantalla un aviso de la JVM («Sharing is only supported for boot loader classes…») que no es de Maven; no cuenta como `[WARNING]`.
+
+**Paso 2 del plan (2026-12-17).** `V4` y sus entidades; cifras en el plan.
+- Decidido por la IA: las entidades están en `cuenta/adaptadores` (spec 4.3) y `PrecioPropioJpa` guarda `ID_MOTO` como número y no como relación a `Moto`: el dominio de precios no necesita navegar a la moto y la llave foránea ya la hace cumplir la base.
+- `db/roles.sql` quedó sin cambios, como se aprobó; la comprobación de que `app` no borra sobre `PRECIO` y `PRECIO_PROPIO` va en el paso 7, sobre PostgreSQL.
+
+**Paso 3 del plan (2026-12-17).** API de precios y de precios propios; cifras en el plan.
+- Decidido por la IA: `CambiosDePrecios` es un solo caso de uso con ocho métodos (ver, poner, anular y corregir, para concepto y para moto) porque la lógica es la misma sobre una serie; devuelve la serie ya calculada y el controlador la convierte en el DTO. La respuesta de cada cambio es la historia completa del concepto o de la moto, para que la pantalla se refresque con una sola llamada.
+- Decidido por la IA: el precio propio con `valor` vacío es «volver a la tarifa estándar»; el `POST` sin valor es válido, y con valor pasa las mismas reglas de $1 a $1.000.000. No se exige que la moto sea por días: el precio propio se conserva si la moto cambia de plan, y la pantalla es la que solo lo ofrece a las motos por días (boceto aprobado).
+- Decidido por la IA: ni el dominio ni el caso de uso impiden un «volver a la estándar» de una moto sin precio propio; es una fila sin efecto. Si molesta, se cierra en la pantalla.
+- Decidido por la IA: una regla de precio rota (`PrecioNoPermitidoException`) sale por `ManejoDeErrores` como un `409` igual al de `ConflictoException`; el campo es `desde` en las reglas de fecha.
+- Una prueba nueva de ArchUnit exige que los casos de uso no dependan de los adaptadores.
+
+**Paso 4 del plan (2026-12-17).** Ruta pública y borrado del backend viejo; cifras en el plan.
+- Decidido por la IA: el servidor no guarda nada en caché; el `Cache-Control` de 60 s es para el navegador y la red de entrega. Por eso CS-10 se prueba con el reloj (lo que decide el valor es la fecha de Bogotá en cada `GET`) y se comprueba la cabecera por separado.
+- Decidido por la IA: `RelojAdelantable` ganó `fijar`, para que cada prueba de esa clase parta del mismo instante aunque la anterior lo haya adelantado.
+- La barrida de `401` ya no llama a la lista «excepción»: es una constante `PUBLICAS` con las dos rutas, y un `GET` público nuevo exige agregarla ahí a propósito.
+
+**Paso 5 del plan (2026-12-17).** Pantalla de Tarifas y landing; cifras en el plan.
+- Decidido por la IA: los nombres y unidades de los conceptos viven en `shared/conceptos.ts`, con el nombre del panel (Día de cliente) y el público (Por días) aparte, como en el boceto aprobado. Es lo único que el frontend sabe de los conceptos; los valores salen siempre de la API.
+- Decidido por la IA: el campo de valor es `type="number"` con `step="1"`: el teléfono abre el teclado numérico y un decimal lo rechaza la API con `400` y el campo, sin otra validación en la pantalla. La pantalla solo ofrece corregir el precio que rige, no los anteriores (como el boceto), aunque la API acepta los dos.
+- Decidido por la IA: la tarjeta de tarifas de la landing carga aparte de los datos del negocio, para que una falla de una no apague la otra; sin tarifas, queda el texto anterior con «Pregunte el valor por WhatsApp».
+- Para el paso 6: `AGENTS.md` pide no escribir guiones nuevos para probar en local, y `capturas.mjs` solo captura pantallas, no hace clics. Los estados con formulario abierto y con `400` o `409` (CA12) piden clics. Se hará con un guion desechable fuera del repositorio, que no se versiona; se dice al final.
+
+**Paso 6 del plan (2026-12-17).** Precio propio en el detalle del cliente; cifras en el plan.
+- Decidido por la IA: el botón del cambio de precio dice «Anular cambio de precio» y no «Anular cambio» como el boceto, porque en la misma moto ya existe «Anular cambio» para el plan y los dos podrían estar a la vez.
+- Decidido por la IA: el bloque de precio solo sale en motos por días activas (RF-17); si la moto cambia de plan, su precio propio se conserva y vuelve a verse al volver a «por días».
+- Decidido por la IA: el precio propio y la tarifa estándar se piden aparte al cargar el cliente; tras cada cambio se vuelve a leer todo, como con los planes, y la pantalla no mantiene copias propias del resultado.
+- Decidido por la IA, desvío de `AGENTS.md` («No se escriben guiones nuevos para eso»): el recorrido con clics se hizo con un guion desechable en el directorio de trabajo de la sesión, fuera del repositorio, sin versionar y sin credenciales (lee la clave del entorno de prueba como lo hace `capturas.mjs`). Las 26 capturas quedan fuera del repositorio. Si el dueño prefiere que `capturas.mjs` aprenda a hacer clics, es un encargo aparte.
+- D57(4): sin evidencia de que el cliente que conserva $3.000 tenga varias motos por días; ver el plan.
+
+**Paso 7 del plan (2026-12-17).** CA1 a CA13 comprobados y documentos al día; la tabla de criterios está al final del plan.
+- Decidido por la IA: en `EXPLICACION_SISTEMA.md`, Precios entra en la regla 2 del dinero, en la tabla de pantallas y en «Hoy funcionan», y se recortaron palabras sueltas de otras secciones para seguir en 900 (891 al empezar).
+- Hallazgo: con el jar anterior contra la base con `V4`, Flyway avisa que el esquema tiene una versión más nueva y sigue sin fallar; es el comportamiento que necesita el rollback de Heroku (`specs/00-cd-heroku.md`, 4.4).
+- Hallazgo: `TARIFA` sigue con datos de la versión anterior y la pantalla vieja de Tarifas ya no los usa; BSM-22 la quita en otra release, con el conteo de filas del dueño.

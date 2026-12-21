@@ -1,5 +1,6 @@
 package com.example.parking_management.exception;
 
+import com.example.parking_management.cuenta.dominio.PrecioNoPermitidoException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -47,6 +48,18 @@ public class ManejoDeErrores {
 
     @ExceptionHandler(ConflictoException.class)
     public ResponseEntity<ErrorResponse> conflicto(ConflictoException e) {
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(e.getMessage(), null));
+        Map<String, String> campos = e.getCampo() == null ? null : Map.of(e.getCampo(), e.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse(e.getMessage(), campos));
+    }
+
+    // Una regla de precio del dominio (spec 03-precios-tarifas, 4.2) responde como cualquier otro conflicto.
+    @ExceptionHandler(PrecioNoPermitidoException.class)
+    public ResponseEntity<ErrorResponse> precioNoPermitido(PrecioNoPermitidoException e) {
+        return conflicto(new ConflictoException(e.getMessage(), e.getCampo()));
+    }
+
+    @ExceptionHandler(NoEncontradoException.class)
+    public ResponseEntity<ErrorResponse> noEncontrado(NoEncontradoException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(new ErrorResponse(e.getMessage(), null));
     }
 }
