@@ -2383,3 +2383,37 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Decidido por la IA: en `EXPLICACION_SISTEMA.md`, Precios entra en la regla 2 del dinero, en la tabla de pantallas y en «Hoy funcionan», y se recortaron palabras sueltas de otras secciones para seguir en 900 (891 al empezar).
 - Hallazgo: con el jar anterior contra la base con `V4`, Flyway avisa que el esquema tiene una versión más nueva y sigue sin fallar; es el comportamiento que necesita el rollback de Heroku (`specs/00-cd-heroku.md`, 4.4).
 - Hallazgo: `TARIFA` sigue con datos de la versión anterior y la pantalla vieja de Tarifas ya no los usa; BSM-22 la quita en otra release, con el conteo de filas del dueño.
+
+## BSM-22 · Quitar `VEHICULO`, `TARIFA` y `ABONO` (I3, tercera parte)
+
+**Tramo A, spec (2026-12-21).** `docs/specs/03-quitar-tablas-viejas.md` v0.1, 785 palabras. Rama `feat/BSM_22_QUITAR_TABLAS_VIEJAS` desde `develop`. Se escribe sin esperar la release ni el conteo de Neon; el plan y `V5` esperan a las dos cosas.
+- Decidido por la IA: `V5` hace tres `DROP TABLE` sin `CASCADE` (`ABONO`, `VEHICULO`, `TARIFA`), para que falle en lugar de borrar de más si algo dependiera de ellas.
+- Decidido por la IA: `V5` no lleva una guarda que cuente filas. El conteo del dueño en Neon (D53(1)) es la protección; una guarda dentro de la migración sería una capa sin caso que la pida (RNF-26) y, si fallara en producción, dejaría el arranque de la release en un bucle.
+- Decidido por la IA: `db/roles.sql` no cambia. `migrador` es dueño de las tablas y puede quitarlas; `app` no gana ni pierde privilegios (RN-10). Se muestra igual al dueño con `V5`, para su aprobación.
+- Decidido por la IA: el rollback de Heroku después de `V5` llega al jar de la release 1 y no más atrás; ese jar ya no nombra las tres tablas (`Vehicle`, `Subscription` y `Rate` salieron en BSM-20 y BSM-21). Se prueba en CA6 con el jar de `develop`.
+- Hallazgo: el código y las pruebas no nombran las tres tablas fuera de comentarios; lo que queda son `V1`, `V3`, `V4`, `DICCIONARIO_DATOS.md`, `MODELO_DOMINIO.md` y documentos históricos.
+- Siguen esperando: la release `develop` → `main` en verde en Heroku (la hace el dueño) y el conteo de filas de las tres tablas en Neon.
+
+**Tramo C, plan (2026-12-21).** `docs/specs/03-quitar-tablas-viejas-plan.md` v0.1: cinco pasos y las aprobaciones juntas al inicio (`V5`, `db/roles.sql` sin cambios y la lista de documentos). La rama pasó de `feat/…` a `chore/BSM_22_QUITAR_TABLAS_VIEJAS`, que es el tipo que pidió el dueño para una limpieza; no se había pusheado. La spec subió a 814 palabras con la línea de riesgo.
+- Hallazgo: las seis llaves foráneas de `V1` a `V4` confirman el orden `ABONO`, `VEHICULO`, `TARIFA`; ninguna tabla nueva apunta a las viejas.
+- Hallazgo: fuera de las migraciones y de documentos, ninguna ruta de `backend/`, `frontend/`, `db/`, `scripts/` ni `.github/` nombra las tres tablas.
+- Decidido por la IA: una prueba sobre H2 que falla si las tablas vuelven; es el caso (CA5) que justifica la prueba, no una protección extra (RNF-26).
+- Decidido por la IA: el jar de `develop` para la comprobación sale de una copia de trabajo aparte, como en BSM-21, para que no traiga `V5`.
+
+**Aprobaciones y pasos 1 y 2 (2026-12-21).** El dueño aprobó las cuatro aprobaciones del plan sin cambios: `V5` como se mostró, `db/roles.sql` sin cambios, la lista de documentos y ni dependencias ni borrados ni `.github/workflows/`.
+- Decidido por la IA: `TablasViejasTest` tiene dos pruebas (las tres tablas ausentes y las de la app presentes) en lugar de una; la segunda evita que la primera pase en una base vacía.
+- Decidido por la IA: el paso 1 se midió sin commit propio porque no cambia nada; sus cifras quedan en el registro del plan.
+- La prueba muerde: sin `DROP TABLE TARIFA` falla y nombra `TARIFA`.
+
+**Paso 3 del plan (2026-12-21).** `V1` a `V5` sobre PostgreSQL 18 y el jar de `develop` contra esa base; cifras en el plan.
+- Decidido por la IA: los privilegios de `app` se probaron con `SET ROLE app` desde el dueño del contenedor, porque `entorno-prueba.sh` genera la clave de `app` y no la guarda. El resultado es el del rol real: `DELETE` negado, `DROP` y `ALTER` «must be owner», `CREATE` negado en el esquema.
+- Decidido por la IA: el jar de `develop` corrió en el 8081 contra la misma base que la API de esta rama en el 8080, con claves nuevas para `migrador` y `app` puestas a mano en la base desechable. No hizo falta otro contenedor ni un guion nuevo.
+- Hallazgo: con `V5` aplicada, el jar de `develop` arranca; Flyway avisa que el esquema tiene la versión 5, más nueva que la que conoce, y sigue, como con `V4`. El rollback de Heroku después de `V5` llega a ese jar.
+
+**Paso 4 del plan (2026-12-21).** Documentos al día; cifras en el plan.
+- Decidido por la IA: en `MODELO_DOMINIO.md` no bastó con quitar `TARIFA` y `ABONO`. `VEHÍCULO`, la composición con `Vehicle` y la herencia de `Car` y `Motorcycle` hablaban de una entidad que ya no existe, así que se reemplazaron por `Cliente` y `Moto` y se quitó la herencia. Es lo que pidió el dueño para ese archivo («las tres tablas ya no existen»), aunque la aprobación del plan solo nombraba `TARIFA` y `ABONO`.
+- Hallazgo, sin tocar: `OPERADOR/EMPLEADO` y el ejemplo de `Role` (`ADMIN`, `USER`) siguen en `MODELO_DOMINIO.md` y no coinciden con el código; son de I9, que rehace usuarios y roles (D53(8)).
+
+**Paso 5 del plan (2026-12-21).** Informe de CA1 a CA10 al final del plan; el CA10 queda para el dueño. Texto del PR, texto para validar y conteo para Neon en `/home/breiner/yourparking-boceto-BSM-22/`.
+- Decidido por la IA: el PR lleva el título `chore(db): quitar tablas viejas VEHICULO, ABONO y TARIFA BSM-22` que pidió el dueño; el CA10 se deja como «pendiente» y no como «cumplido», porque lo cierran la release y el conteo, que no puede hacer la sesión.
+- BSM-22 queda lista en su rama, con cinco commits y sin push.
