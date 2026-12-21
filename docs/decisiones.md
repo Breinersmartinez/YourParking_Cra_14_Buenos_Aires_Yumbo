@@ -2413,3 +2413,7 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 **Paso 4 del plan (2026-12-21).** Documentos al día; cifras en el plan.
 - Decidido por la IA: en `MODELO_DOMINIO.md` no bastó con quitar `TARIFA` y `ABONO`. `VEHÍCULO`, la composición con `Vehicle` y la herencia de `Car` y `Motorcycle` hablaban de una entidad que ya no existe, así que se reemplazaron por `Cliente` y `Moto` y se quitó la herencia. Es lo que pidió el dueño para ese archivo («las tres tablas ya no existen»), aunque la aprobación del plan solo nombraba `TARIFA` y `ABONO`.
 - Hallazgo, sin tocar: `OPERADOR/EMPLEADO` y el ejemplo de `Role` (`ADMIN`, `USER`) siguen en `MODELO_DOMINIO.md` y no coinciden con el código; son de I9, que rehace usuarios y roles (D53(8)).
+
+**Paso 5 del plan (2026-12-21).** Informe de CA1 a CA10 al final del plan; el CA10 queda para el dueño. Texto del PR, texto para validar y conteo para Neon en `/home/breiner/yourparking-boceto-BSM-22/`.
+- Decidido por la IA: el PR lleva el título `chore(db): quitar tablas viejas VEHICULO, ABONO y TARIFA BSM-22` que pidió el dueño; el CA10 se deja como «pendiente» y no como «cumplido», porque lo cierran la release y el conteo, que no puede hacer la sesión.
+- BSM-22 queda lista en su rama, con cinco commits y sin push.

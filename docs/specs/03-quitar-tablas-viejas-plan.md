@@ -83,3 +83,19 @@ El paso 3, el jar de `develop` contra la base con `V5`. Es la única prueba de q
   > Se usó `SET ROLE app` desde el dueño del contenedor para probar privilegios, en vez de abrir una sesión con la clave de `app`, porque `entorno-prueba.sh` no guarda esa clave. Los privilegios son los mismos. Para arrancar el jar de `develop` se pusieron claves nuevas a `migrador` y `app` en esa base desechable.
 - [x] 4. Documentos. `DICCIONARIO_DATOS.md`: salen las secciones `VEHICULO`, `TARIFA` y `ABONO`, sus tres filas del resumen, las tres relaciones y la frase de «siguen en la base» (54 líneas menos). `MODELO_DOMINIO.md`: las entidades 2, 3 y 5 pasan a `CLIENTE`, `MOTO`, `PLAN_MOTO` y `PRECIO`/`PRECIO_PROPIO`, las relaciones son las de `V3` y `V4`, la composición habla de `Cliente` y `Moto` y sale la sección de herencia de `Vehicle` con su fila de la tabla. `PLAN_DESARROLLO.md` v0.36: BSM-22 «hecha en su rama» hasta el despliegue. `grep` de las tres tablas en `docs/`, sin `legado/`, `decisiones.md`, el análisis ni las specs: solo la fila de I3 de `PLAN_DESARROLLO.md` (el nombre del encargo) y la frase nueva del diccionario. `API.md`, `BACKEND.md`, `FRONTEND.md`, `DEPLOYMENT.md`, `README.md` y `EXPLICACION_SISTEMA.md` no las nombran; esta última sigue en 900 palabras.
   > `MODELO_DOMINIO.md` traía también `Vehicle`, `Car` y `Motorcycle`; salieron con la tabla `VEHICULO`, porque sin ella no tenían ejemplo que explicar. Quedan sin tocar la entidad `OPERADOR/EMPLEADO` y el ejemplo de `Role` con `USER`, que ya estaban desfasados antes de BSM-22 y son de I9.
+- [x] 5. Cierre. Informe de criterios abajo; texto del PR, texto para validar y los tres comandos del conteo para Neon, fuera del repositorio.
+
+## Informe de criterios
+
+| CA | Qué se miró | Valor obtenido | Cuadra |
+|----|-------------|----------------|--------|
+| 1 | Cada viñeta y caso borde de la spec cita requisito o decisión | Leída de punta a punta: todas citan D53(1), D53(10), D42, D43, RN-10, RNF-26 o 4.4 | sí |
+| 2 | Sin datos reales ni contradicciones con el análisis | `git diff develop`: ocho archivos, ningún `.env` ni `data/`, sin claves ni correos; las claves del entorno de prueba se generaron y se desecharon | sí |
+| 3 | Una página (D40) | 814 palabras de 900 | sí |
+| 4 | El dueño aprobó `V5` y que `db/roles.sql` no cambia | «Apruebo … V5 tal como la mostraste … db/roles.sql sin cambios» (2026-12-21) | sí |
+| 5 | `V1` a `V5` sobre PostgreSQL 18; las tres tablas ausentes; las de la app con sus filas | 5 migraciones con éxito; `vehiculo`, `tarifa` y `abono` ausentes; `cliente`, `moto`, `negocio`, `plan_moto`, `precio`, `precio_propio` y `usuario` presentes, `usuario` con sus 2 filas | sí |
+| 6 | El jar de `develop` arranca con `V5` | Arrancó en 63 s: `health` `UP`, inicio de sesión, `/api/clientes`, `/api/precios` y `/api/public/tarifas` en `200` | sí |
+| 7 | `app` no borra ni altera | `DELETE`: permission denied; `DROP` y `ALTER`: must be owner; `CREATE`: permission denied for schema | sí |
+| 8 | `clean verify`, `lint` y `build` | 129 pruebas (127 + 2), 0 fallos, 0 `[WARNING]`; jar de 65.448.098 bytes (65.447.448 en la línea base); `lint` 0 errores y 7 avisos; `build` 455,52 kB | sí |
+| 9 | Ninguna referencia fuera de migraciones viejas, decisiones y documentos históricos | `grep` de las tres tablas y de `Vehicle`, `Subscription` y `Rate` en `backend/src`, `frontend/src`, `db`, `scripts` y `.github`: solo `V1`, `V3`, `V4`, `V5` y `TablasViejasTest` | sí |
+| 10 | El dueño confirmó la release en verde y entregó el conteo de Neon | Pendiente del dueño; no se toca Neon ni Heroku desde la sesión | pendiente |
