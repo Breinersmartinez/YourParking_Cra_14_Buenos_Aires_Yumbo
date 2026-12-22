@@ -5,7 +5,7 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 - Motor: PostgreSQL 18, esquema `parqueadero`. El rol `migrador` es su dueño y crea las tablas; el rol `app` lee, inserta y actualiza, pero no borra (RN-10, D43).
 - Las tablas y columnas se llaman como en `@Table` y `@Column`, en mayúsculas (`PhysicalNamingStrategyStandardImpl`).
 - Los enum se guardan como texto (`@Enumerated(EnumType.STRING)`) y un `CHECK` repite sus valores. Espejo en el frontend: `frontend/src/app/core/enums.ts`.
-- `V1` crea `USUARIO` y las tablas del sistema genérico que `V5` quitó: `VEHICULO`, `TARIFA` y `ABONO` ya no existen (D53(1), D53(10)). `V2` crea `NEGOCIO`; `V3`, las de clientes y motos; `V4`, las de precios.
+- `V1` crea `USUARIO` y las tablas del sistema genérico que `V5` quitó: `VEHICULO`, `TARIFA` y `ABONO` ya no existen (D53(1), D53(10)). `V2` crea `NEGOCIO`; `V3`, las de clientes y motos; `V4`, las de precios; `V6`, la de cargos y la fecha de inicio de `NEGOCIO`.
 - Modelo del negocio y decisiones: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md). El esquema del sistema anterior queda en [`legado/parking_management.sql`](./legado/parking_management.sql) solo como referencia.
 
 ## Resumen
@@ -19,6 +19,7 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 | `PLAN_MOTO` | `V3` | `PlanMoto` | Historia del plan de cada moto. |
 | `PRECIO` | `V4` | `PrecioJpa` | Historia del precio de cada concepto (RF-16). |
 | `PRECIO_PROPIO` | `V4` | `PrecioPropioJpa` | Historia del precio propio de cada moto (RF-17). |
+| `CARGO` | `V6` | `CargoJpa` | Lo que se cobra a cada moto por ciclo (RF-05). |
 
 ## Columnas de auditoría
 
@@ -61,6 +62,7 @@ Una sola fila: `CHECK (ID = 1)` impide otra, y la API solo la actualiza (D50(4))
 | `NOMBRE` | varchar(80) | No | Nombre que ve el público. |
 | `WHATSAPP` | varchar(10) | Sí | Celular de WhatsApp y Nequi: 10 dígitos que empiezan por 3, sin el 57. La API lo valida. |
 | `DIRECCION` | varchar(160) | Sí | Dirección, como la escribe el `ADMIN`. |
+| `CUENTA_DESDE` | date | Sí | «Usar la app desde el» (D58(8), D58(16)): sin valor no se genera ningún cargo. `V6` la agrega nula; no sale en la lectura pública (CS-11). |
 
 ## `CLIENTE`
 
@@ -125,6 +127,21 @@ PK: `ID_PRECIO_PROPIO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). M
 | `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló la fila. |
 | `ANULADO_POR` | varchar(255) | Sí | Quién la anuló. Va con la fecha: un `CHECK` exige las dos o ninguna. |
 
+## `CARGO`
+
+PK: `ID_CARGO`, generada por la base. Una fila por moto, tipo y fecha de ciclo (`UNIQUE`), anuladas incluidas: reintentar no duplica (RNF-25) y un cargo anulado no se regenera (D58(1)). El valor es el de la mensualidad ese día y no cambia si el precio cambia (RN-09). `app` lee, inserta y actualiza, pero no borra (D43(1)).
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_CARGO` | bigint | No | **PK**. |
+| `ID_MOTO` | bigint | No | **FK** a `MOTO.ID_MOTO`. |
+| `TIPO` | varchar(20) | No | `MENSUALIDAD` o `DIA`, con `CHECK`. Hoy solo se escribe `MENSUALIDAD`; `DIA` llega en I7. |
+| `FECHA` | date | No | El día del ciclo que se cobra. |
+| `VALOR` | numeric(9,0) | No | Pesos enteros, de 1 a 1.000.000; un `CHECK` lo exige. |
+| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló (BSM-31). |
+| `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. |
+| `MOTIVO_ANULACION` | varchar(200) | Sí | Por qué. Un `CHECK` exige fecha, usuario y motivo, o ninguno (RN-10). |
+
 ## Relaciones
 
 | Origen | Cardinalidad | Destino | Clave foránea |
@@ -132,5 +149,6 @@ PK: `ID_PRECIO_PROPIO`, generada por la base. Índice en (`ID_MOTO`, `DESDE`). M
 | `CLIENTE` | 1 a N | `MOTO` | `MOTO.ID_CLIENTE` |
 | `MOTO` | 1 a N | `PLAN_MOTO` | `PLAN_MOTO.ID_MOTO` |
 | `MOTO` | 1 a N | `PRECIO_PROPIO` | `PRECIO_PROPIO.ID_MOTO` |
+| `MOTO` | 1 a N | `CARGO` | `CARGO.ID_MOTO` |
 
 `PRECIO` y `NEGOCIO` no se relacionan con otras tablas.
