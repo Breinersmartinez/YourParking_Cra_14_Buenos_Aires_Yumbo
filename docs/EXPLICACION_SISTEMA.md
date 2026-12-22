@@ -1,6 +1,6 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.8 · 2026-12-17 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
+> Versión 0.9 · 2026-12-21 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
@@ -23,18 +23,18 @@ Reglas que lo hacen confiable:
 4. Cada pago guarda quién lo **registró** y quién lo **recibió**.
 5. Efectivo o transferencia es solo un dato: la app no cobra por sí sola.
 6. Dinero en pesos enteros; fechas de negocio en hora de Bogotá.
-7. Los cargos se generan al abrir la app, sin duplicarse nunca (la base lo impide).
+7. Los cargos se generan al abrir la app, sin duplicarse nunca (la base lo impide). Sin fecha de inicio no se genera ninguno.
 
 ## 4. Qué se ve en pantalla
 | Pantalla | Para qué |
 |---|---|
-| Clientes | Cada cliente con sus motos y el plan de cada una |
+| Clientes | Cada cliente con sus motos, planes, cargos y saldo |
 | Cuaderno digital | Clientes por mes con su estado; la más usada |
 | Registrar pago | Máximo 3 toques |
 | Deudores y comprobante | Quién debe y recibo en PDF |
 | Días y visitantes | Cobro rápido por noche, día o 24 h |
 | Tarifas | Precio de cada concepto, con su vigencia |
-| Configuración | Nombre y contacto del negocio |
+| Configuración | Nombre y contacto del negocio y fecha de inicio |
 | Página pública | Contacto, dirección, formas de pago y tarifas |
 
 ## 5. Cómo está construido (3 piezas)
@@ -68,7 +68,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 **Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2) y el registro de clientes, motos, planes y precios (I3); todavía no hay cargos ni pagos.
+**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2) el registro de clientes, motos, planes y precios (I3) y los cargos con el saldo (I4, primera parte); todavía no hay pagos.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 

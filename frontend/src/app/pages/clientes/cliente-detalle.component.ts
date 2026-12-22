@@ -3,7 +3,7 @@ import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import type { Cliente, ClienteDatos, Moto, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
+import type { Cliente, ClienteDatos, Cuenta, Moto, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { camposDe, mensajeDe } from '../../shared/errores';
@@ -78,6 +78,42 @@ interface Panel {
             </dl>
           </section>
         }
+
+
+        <section class="card mt-7 grid gap-3.5 p-5" aria-label="Cuenta del cliente">
+          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 class="text-lg font-semibold text-white">Cuenta</h2>
+            @if (cuenta) {
+              <p class="text-[22px] font-semibold [font-variant-numeric:tabular-nums]">
+                <span class="mr-1.5 text-sm font-normal text-neutral-400">{{ cuenta.saldo > 0 ? 'Debe' : 'Saldo' }}</span>{{ moneda(cuenta.saldo) }}
+              </p>
+            }
+          </div>
+          @if (cuenta && !cuenta.cuentaDesde) {
+            <p class="rounded-lg border border-primary-500/40 bg-primary-500/10 px-3.5 py-3 text-sm" role="status">
+              Falta la fecha de inicio en la app. Sin ella no se anotan mensualidades.<br />
+              @if (esAdmin) {
+                <a class="font-medium text-primary-400 hover:underline" routerLink="/admin/configuracion">Ponerla en Configuración</a>
+              } @else {
+                Pídale al administrador que la ponga.
+              }
+            </p>
+          } @else if (cuenta && !cuenta.cargos.length) {
+            <p class="text-sm text-neutral-400">Todavía no hay mensualidades anotadas.</p>
+          } @else if (cuenta) {
+            <ul class="grid">
+              @for (c of cuenta.cargos; track c.id) {
+                <li class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-t border-neutral-800 py-3">
+                  <span class="font-medium">{{ fecha(c.fecha) }}</span>
+                  <span class="text-right [font-variant-numeric:tabular-nums]">{{ moneda(c.valor) }}</span>
+                  <span class="col-span-2 text-sm text-neutral-400">
+                    <span [class.font-semibold]="c.placa" [class.tracking-wide]="c.placa">{{ c.placa || 'Sin placa' }}</span>{{ c.descripcion ? ' · ' + c.descripcion : '' }}
+                  </span>
+                </li>
+              }
+            </ul>
+          }
+        </section>
 
         <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-semibold text-white">Motos</h2>
@@ -154,13 +190,18 @@ interface Panel {
                   </form>
                 } @else if (panel?.moto === m.id && panel?.que === 'plan') {
                   <form class="grid gap-3.5 border-t border-neutral-800 pt-3.5" (ngSubmit)="guardarPlan(m)" novalidate aria-label="Cambiar plan">
-                    <app-tipo-plan titulo="Nuevo plan" [nombre]="'cambio' + m.id" [(valor)]="nuevoPlan.tipo"></app-tipo-plan>
+                    <div>
+                      <app-tipo-plan titulo="Nuevo plan" [nombre]="'cambio' + m.id" [(valor)]="nuevoPlan.tipo"></app-tipo-plan>
+                      @if (campos['tipo']) {
+                        <p class="mt-1 text-xs text-danger-500" role="alert">{{ campos['tipo'] }}</p>
+                      }
+                    </div>
                     <div class="max-w-[280px]">
                       <label class="label" [for]="'desde' + m.id">Desde</label>
                       <input type="date" class="input min-h-11" [id]="'desde' + m.id" name="desde" [min]="hoy" [(ngModel)]="nuevoPlan.desde"
                         [attr.aria-invalid]="!!campos['desde']" [attr.aria-describedby]="'desde-ayuda' + m.id" />
                       <p class="mt-1 text-xs" [id]="'desde-ayuda' + m.id" [class]="campos['desde'] ? 'text-danger-500' : 'text-neutral-400'">
-                        {{ campos['desde'] || 'Hoy o una fecha futura. Los cargos anteriores no cambian.' }}
+                        {{ campos['desde'] || 'Hoy o una fecha futura. Las mensualidades ya anotadas no cambian.' }}
                       </p>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -238,7 +279,7 @@ interface Panel {
                 } @else if (panel?.moto === m.id && panel?.que === 'baja-moto') {
                   <div class="rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" [attr.aria-labelledby]="'baja' + m.id">
                     <p class="font-semibold" [id]="'baja' + m.id">¿Dar de baja la moto {{ m.placa || 'sin placa' }}{{ !m.placa && m.descripcion ? ' (' + m.descripcion + ')' : '' }}?</p>
-                    <p class="mt-1">Deja de generar cargos desde hoy. Su deuda y su historial se conservan. Por ahora no se puede deshacer desde la app.</p>
+                    <p class="mt-1">Después de hoy no se anotan más mensualidades. Su deuda y su historial se conservan. Por ahora no se puede deshacer desde la app.</p>
                     <div class="mt-3 flex flex-wrap gap-2">
                       <button type="button" class="btn-danger min-h-11" [disabled]="guardando" (click)="bajaMoto(m)">Dar de baja</button>
                       <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
@@ -283,7 +324,7 @@ interface Panel {
         @if (esAdmin && !cliente.fechaBaja) {
           <section class="mt-8 border-t border-neutral-800 pt-5">
             <h2 class="font-semibold text-white">Dar de baja al cliente</h2>
-            <p class="mt-1.5 max-w-xl text-sm text-neutral-400">Sus motos dejan de generar cargos desde hoy. La deuda y el historial se conservan. Por ahora no se puede deshacer desde la app.</p>
+            <p class="mt-1.5 max-w-xl text-sm text-neutral-400">Después de hoy no se anotan más mensualidades de sus motos. La deuda y el historial se conservan. Por ahora no se puede deshacer desde la app.</p>
             @if (panel?.que === 'baja') {
               <div class="mt-3 rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" aria-labelledby="baja-cliente">
                 <p class="font-semibold" id="baja-cliente">¿Dar de baja a {{ cliente.alias }}?</p>
@@ -306,6 +347,7 @@ interface Panel {
 })
 export class ClienteDetalleComponent implements OnInit {
   cliente?: Cliente;
+  cuenta?: Cuenta;
   cargando = true;
   guardando = false;
   aviso = '';
@@ -530,12 +572,21 @@ export class ClienteDetalleComponent implements OnInit {
         this.cargando = false;
         this.guardando = false;
         this.cargarPrecios(cliente);
+        this.cargarCuenta();
       },
       error: (err: HttpErrorResponse) => {
         this.aviso = mensajeDe(err, 'No se pudo cargar el cliente.');
         this.cargando = false;
         this.guardando = false;
       },
+    });
+  }
+
+  // Leer la cuenta genera los cargos que se omitieron hasta hoy (RF-05); el saldo lo calcula la API (RN-06).
+  private cargarCuenta(): void {
+    this.api.getCuenta(this.id).subscribe({
+      next: (cuenta) => (this.cuenta = cuenta),
+      error: (err: HttpErrorResponse) => (this.aviso = mensajeDe(err, 'No se pudo cargar la cuenta.')),
     });
   }
 

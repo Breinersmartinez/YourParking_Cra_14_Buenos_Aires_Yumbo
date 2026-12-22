@@ -122,6 +122,26 @@ export interface AuthResponse {
   role: Role;
 }
 
+// RF-05, RN-06: la cuenta de un cliente. Sin «Usar la app desde el» (D58(16)) no hay cargos y la tarjeta avisa.
+export interface Cuenta {
+  cuentaDesde: string | null;
+  saldo: number;
+  cargos: CargoDeCuenta[];
+}
+
+export interface CargoDeCuenta {
+  id: number;
+  fecha: string;
+  valor: number;
+  idMoto: number;
+  placa: string | null;
+  descripcion: string | null;
+}
+
+export interface CuentaDesde {
+  cuentaDesde: string | null;
+}
+
 // RF-37: lo que entrega GET /api/public/negocio; el WhatsApp es también el Nequi (D50(2)).
 export interface Negocio {
   nombre: string;

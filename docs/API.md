@@ -65,7 +65,7 @@ Formato de cuerpo y respuestas: `application/json`.
 
 - **Cliente:** `alias` obligatorio, hasta 80 caracteres; `telefono`, 10 dígitos que empiezan por 3, opcional; `nota`, hasta 500.
 - **Moto:** `placa` opcional, 5 o 6 letras y números; se guarda sin espacios y en mayúsculas y no se repite entre motos activas de clientes activos. `descripcion`, hasta 80.
-- **Plan:** `tipo` es `MENSUAL` o `POR_DIAS`. El primer plan, también al corregirlo, acepta cualquier fecha desde el 1 de enero de 2025 (D55); antes, `400`. En una moto de baja, o de un cliente de baja, cambiar, corregir o anular un plan responde `409`.
+- **Plan:** `tipo` es `MENSUAL` o `POR_DIAS`. El primer plan, también al corregirlo, acepta cualquier fecha desde el 1 de enero de 2025 (D55); antes, `400`. En una moto de baja, o de un cliente de baja, cambiar, corregir o anular un plan responde `409`. Cambiar a `MENSUAL` una moto que ya es mensual en la fecha del cambio responde `409` «La moto ya es mensual» con el campo `tipo`; el día de pago se mueve corrigiendo el plan (D58(15)). Corregir un plan con cargos sin anular en su vigencia responde `409` (D58(1)).
 - **Respuesta de una moto:** `{ id, placa, descripcion, fechaBaja, planVigente, planesAnteriores, cambiosProgramados }`; cada plan es `{ id, tipo, desde }`. `planesAnteriores` va del más antiguo al más reciente. Los anulados no salen. `planVigente` es `null` mientras el primer plan empieza en el futuro (D56): ese plan sale en `cambiosProgramados`. «Hoy» es el de Bogotá.
 
 ## Precios y tarifas
@@ -88,7 +88,7 @@ Precios de los cinco conceptos y precio propio de una moto (RF-16, RF-17). Todo 
 - **Valor:** entero de $1 a $1.000.000; si no, `400` con el campo `valor` (D57(5)). `desde` no puede ser anterior al 1 de enero de 2025; si no, `400` con el campo `desde` (D55).
 - **Fecha:** el primer precio de un concepto o de una moto admite cualquier fecha desde 2025. Los siguientes, de hoy en adelante; si no, `409` con el campo `desde`, igual que si ya hay un precio sin anular en esa fecha. Un precio anulado libera su fecha.
 - **Cambio programado:** con uno sin anular, otro precio nuevo responde `409` con el campo `desde`: se anula y se pone el nuevo (D57(6)).
-- **Anular y corregir:** solo se anula un precio que no rige todavía; uno que rige o ya pasó se corrige, y la fila nueva conserva su fecha (D57(2)). Lo contrario responde `409`. Un precio de otra moto o inexistente responde `404`.
+- **Anular y corregir:** solo se anula un precio que no rige todavía; uno que rige o ya pasó se corrige, y la fila nueva conserva su fecha (D57(2)). Lo contrario responde `409`, y también corregir una mensualidad con cargos sin anular en su vigencia (D58(1)). Un precio de otra moto o inexistente responde `404`.
 - **Baja:** con la moto o su cliente de baja, poner, anular y corregir su precio propio responde `409` (D54(2)).
 - **Respuesta:** `/api/precios` trae `{ concepto, vigente, programados, anteriores }` por concepto; la del precio propio, lo mismo sin `concepto`. Cada precio es `{ id, valor, desde }`; `vigente` es `null` si no hay y, en el propio, de `valor` nulo si la moto volvió a la estándar. `anteriores` va del más reciente al más antiguo. Los anulados no salen.
 
@@ -98,6 +98,8 @@ Precios de los cinco conceptos y precio propio de una moto (RF-16, RF-17). Todo 
 | ------ | -------- | ------- | ----------- |
 | GET | `/api/public/negocio` | ninguno | Devuelve `{ nombre, whatsapp, direccion }` para la página pública (RF-37, CS-11). Sin token; un token vencido no cambia la respuesta. Los dos últimos pueden venir en `null`. |
 | PUT | `/api/negocio` | `configuracion:ACTUALIZAR` | Cambia los tres datos y devuelve lo guardado. `nombre` obligatorio, hasta 80 caracteres; `whatsapp`, 10 dígitos que empiezan por 3, sin el 57; `direccion`, hasta 160. Un texto vacío se guarda como `null`. Solo el `ADMIN` (D50(5)). |
+| GET | `/api/negocio/cuenta-desde` | `configuracion:VER` | Devuelve `{ cuentaDesde }`, la fecha desde la que la app anota mensualidades, o `null` si el `ADMIN` no la ha puesto (D58(8), D58(16)). No sale en `/api/public/negocio` (CS-11). |
+| PUT | `/api/negocio/cuenta-desde` | `configuracion:ACTUALIZAR` | Pone la fecha: `{ cuentaDesde }`, obligatoria y no anterior al 1 de enero de 2025; si no, `400` con el campo `cuentaDesde` (D55). Mover la fecha no borra los cargos ya generados (RN-10). |
 
 Sobre `/api/public/negocio` y `/api/public/tarifas`, `POST`, `PUT` y `DELETE` piden sesión y responden `401` sin token.
 
@@ -107,3 +109,14 @@ Sobre `/api/public/negocio` y `/api/public/tarifas`, `POST`, `PUT` y `DELETE` pi
 - Swagger (`/swagger-ui.html`) y OpenAPI (`/v3/api-docs`): solo fuera de producción. Con el perfil `prod` responden `404` (RNF-19).
 
 > Los endpoints que usa el frontend están en `frontend/src/app/core/services/api.service.ts`. Si se agrega uno, se actualizan ese archivo y esta referencia a la vez.
+
+## Cuenta del cliente
+
+Cargos y saldo de un cliente (RF-05, RN-06). Pedir la cuenta genera antes los cargos mensuales que se omitieron hasta hoy, sin duplicar aunque dos peticiones lleguen a la vez (CD-22); «hoy» es el de Bogotá.
+
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/clientes/{id}/cuenta` | `cargos:VER` | `{ cuentaDesde, saldo, cargos }`. Cliente inexistente: `404`. |
+
+- **Respuesta:** `cuentaDesde` es `null` mientras no esté la fecha de inicio: sin ella no hay cargos y el saldo es 0 (CD-29). `saldo` es la suma de los cargos válidos, en pesos enteros. Cada cargo es `{ id, fecha, valor, idMoto, placa, descripcion }`, del más nuevo al más viejo; `valor` es el de la mensualidad ese día (RN-09). Los anulados no salen hasta BSM-31.
+- **Permisos:** el `OPERATOR` solo tiene `cargos:VER` (D58(9)).

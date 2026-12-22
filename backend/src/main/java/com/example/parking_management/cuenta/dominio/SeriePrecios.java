@@ -44,6 +44,11 @@ public final class SeriePrecios {
                 .orElse(List.of());
     }
 
+    // Un precio rige hasta antes de que empiece el siguiente sin anular; el último, sin fin.
+    public Optional<LocalDate> siguienteDesde(Precio fila) {
+        return sinAnular.stream().map(Precio::desde).filter(d -> d.isAfter(fila.desde())).findFirst();
+    }
+
     public Optional<Precio> fila(Long id) {
         return todas.stream().filter(f -> id.equals(f.id())).findFirst();
     }

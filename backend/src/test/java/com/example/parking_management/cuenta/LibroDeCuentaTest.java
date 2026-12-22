@@ -1,0 +1,181 @@
+package com.example.parking_management.cuenta;
+
+import com.example.parking_management.cuenta.casosdeuso.LibroDeCuenta;
+import com.example.parking_management.cuenta.dominio.Cargo;
+import com.example.parking_management.cuenta.dominio.CargoNuevo;
+import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
+import com.example.parking_management.cuenta.dominio.Concepto;
+import com.example.parking_management.cuenta.dominio.FilasDePrecios;
+import com.example.parking_management.cuenta.dominio.MotoACobrar;
+import com.example.parking_management.cuenta.dominio.PlanDeMoto;
+import com.example.parking_management.cuenta.dominio.Precio;
+import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
+import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
+import com.example.parking_management.cuenta.dominio.TipoDeCargo;
+import com.example.parking_management.exception.NoEncontradoException;
+import org.junit.jupiter.api.Test;
+
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// El caso de uso de la cuenta sobre repositorios en memoria, sin Spring ni base: genera lo omitido una sola vez y,
+// si otra petición se le adelanta (RNF-25), relee y no duplica (CD-22). «Hoy» es el 12-nov-2026 de Bogotá.
+class LibroDeCuentaTest {
+
+    private final RelojAdelantable reloj = new RelojAdelantable("2026-11-12T10:00:00");
+
+    private static class CargosEnMemoria implements RepositorioDeCargos {
+        Optional<LocalDate> inicio = Optional.of(LocalDate.parse("2026-09-01"));
+        final List<Cargo> guardados = new ArrayList<>();
+        List<CargoNuevo> competencia = List.of();
+        int intentosDeGuardar;
+
+        @Override
+        public boolean existeElCliente(Long idCliente) {
+            return idCliente == 1L;
+        }
+
+        @Override
+        public Optional<LocalDate> cuentaDesde() {
+            return inicio;
+        }
+
+        @Override
+        public void ponerCuentaDesde(LocalDate fecha) {
+            inicio = Optional.of(fecha);
+        }
+
+        @Override
+        public List<MotoACobrar> motosDelCliente(Long idCliente) {
+            return List.of(new MotoACobrar(7L, "ABC12D", "AKT negra",
+                    List.of(new PlanDeMoto(LocalDate.parse("2026-01-09"), true)), null));
+        }
+
+        @Override
+        public List<Cargo> cargosDelCliente(Long idCliente) {
+            return List.copyOf(guardados);
+        }
+
+        @Override
+        public boolean hayCargosSinAnularDeLaMoto(Long idMoto, LocalDate desde, LocalDate hastaAntesDe) {
+            return false;
+        }
+
+        @Override
+        public boolean hayCargosSinAnularDeMensualidad(LocalDate desde, LocalDate hastaAntesDe) {
+            return false;
+        }
+
+        // Si hay «competencia», otra petición guarda sus cargos justo antes que esta, y esta choca (RNF-25).
+        @Override
+        public void guardar(List<CargoNuevo> nuevos) {
+            intentosDeGuardar++;
+            if (!competencia.isEmpty()) {
+                almacenar(competencia);
+                competencia = List.of();
+                throw new CargoRepetidoException("Otra petición ya guardó uno de estos cargos", null);
+            }
+            almacenar(nuevos);
+        }
+
+        private void almacenar(List<CargoNuevo> nuevos) {
+            nuevos.forEach(n -> guardados.add(new Cargo((long) guardados.size() + 1, n.idMoto(),
+                    TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), false)));
+        }
+    }
+
+    private RepositorioDePrecios veinticincoMil() {
+        return new RepositorioDePrecios() {
+            @Override
+            public FilasDePrecios deConcepto(Concepto concepto) {
+                return new FilasDePrecios() {
+                    @Override
+                    public List<Precio> filas() {
+                        return List.of(new Precio(1L, BigDecimal.valueOf(25000), LocalDate.parse("2026-01-01"), false));
+                    }
+
+                    @Override
+                    public void agregar(BigDecimal valor, LocalDate desde) {
+                        throw new UnsupportedOperationException();
+                    }
+
+                    @Override
+                    public void anular(Long id) {
+                        throw new UnsupportedOperationException();
+                    }
+                };
+            }
+
+            @Override
+            public Optional<Concepto> conceptoDelPrecio(Long idPrecio) {
+                return Optional.empty();
+            }
+
+            @Override
+            public Optional<FilasDePrecios> deMoto(Long idMoto) {
+                return Optional.empty();
+            }
+
+            @Override
+            public boolean motoDeBaja(Long idMoto) {
+                return false;
+            }
+        };
+    }
+
+    // CD-22: abrir la cuenta genera lo omitido y abrirla otra vez no genera nada más.
+    @Test
+    void generaLosOmitidosUnaSolaVez() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), reloj);
+
+        LibroDeCuenta.Cuenta primera = libro.cuentaDe(1L);
+        LibroDeCuenta.Cuenta segunda = libro.cuentaDe(1L);
+
+        assertThat(primera.cargos()).hasSize(3);
+        assertThat(primera.saldo()).isEqualByComparingTo("75000");
+        assertThat(segunda.cargos()).hasSize(3);
+        assertThat(cargos.intentosDeGuardar).isEqualTo(1);
+    }
+
+    // RNF-25: otra apertura guardó los mismos cargos entre la lectura y el guardado; se relee y no se duplica.
+    @Test
+    void siOtraPeticionSeAdelantaRelee() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        cargos.competencia = List.of(
+                new CargoNuevo(7L, LocalDate.parse("2026-09-09"), BigDecimal.valueOf(25000)),
+                new CargoNuevo(7L, LocalDate.parse("2026-10-09"), BigDecimal.valueOf(25000)),
+                new CargoNuevo(7L, LocalDate.parse("2026-11-09"), BigDecimal.valueOf(25000)));
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), reloj);
+
+        LibroDeCuenta.Cuenta cuenta = libro.cuentaDe(1L);
+
+        assertThat(cuenta.cargos()).hasSize(3);
+        assertThat(cuenta.saldo()).isEqualByComparingTo("75000");
+    }
+
+    // CD-29: sin la fecha de inicio no se genera nada y la cuenta lo dice.
+    @Test
+    void sinFechaDeInicioLaCuentaVieneVacia() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        cargos.inicio = Optional.empty();
+
+        LibroDeCuenta.Cuenta cuenta = new LibroDeCuenta(cargos, veinticincoMil(), reloj).cuentaDe(1L);
+
+        assertThat(cuenta.cuentaDesde()).isEmpty();
+        assertThat(cuenta.cargos()).isEmpty();
+        assertThat(cuenta.saldo()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void unClienteQueNoExisteEsNoEncontrado() {
+        assertThatThrownBy(() -> new LibroDeCuenta(new CargosEnMemoria(), veinticincoMil(), reloj).cuentaDe(99L))
+                .isInstanceOf(NoEncontradoException.class);
+    }
+}

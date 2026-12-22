@@ -3,6 +3,7 @@ package com.example.parking_management.cuenta.casosdeuso;
 import com.example.parking_management.cuenta.dominio.Concepto;
 import com.example.parking_management.cuenta.dominio.FilasDePrecios;
 import com.example.parking_management.cuenta.dominio.Precio;
+import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
 import com.example.parking_management.cuenta.dominio.SeriePrecios;
 import com.example.parking_management.exception.ConflictoException;
@@ -26,10 +27,12 @@ public class CambiosDePrecios {
     }
 
     private final RepositorioDePrecios precios;
+    private final RepositorioDeCargos cargos;
     private final Clock reloj;
 
-    public CambiosDePrecios(RepositorioDePrecios precios, Clock reloj) {
+    public CambiosDePrecios(RepositorioDePrecios precios, RepositorioDeCargos cargos, Clock reloj) {
         this.precios = precios;
+        this.cargos = cargos;
         this.reloj = reloj;
     }
 
@@ -52,7 +55,8 @@ public class CambiosDePrecios {
     @Transactional
     public SerieDeConcepto corregirDeConcepto(Long idPrecio, BigDecimal valor) {
         Concepto concepto = conceptoDelPrecio(idPrecio);
-        return new SerieDeConcepto(concepto, corregir(precios.deConcepto(concepto), idPrecio, valor));
+        return new SerieDeConcepto(concepto,
+                corregir(precios.deConcepto(concepto), idPrecio, valor, concepto == Concepto.MENSUALIDAD));
     }
 
     @Transactional(readOnly = true)
@@ -72,7 +76,7 @@ public class CambiosDePrecios {
 
     @Transactional
     public SeriePrecios corregirDeMoto(Long idMoto, Long idPrecio, BigDecimal valor) {
-        return corregir(deMotoParaTocar(idMoto), idPrecio, valor);
+        return corregir(deMotoParaTocar(idMoto), idPrecio, valor, false);
     }
 
     private SeriePrecios poner(FilasDePrecios filas, BigDecimal valor, LocalDate desde) {
@@ -88,11 +92,16 @@ public class CambiosDePrecios {
         return serie(filas);
     }
 
-    // D54(1): la fila nueva conserva la fecha de la corregida y no pasa por la regla de «hoy o después».
-    private SeriePrecios corregir(FilasDePrecios filas, Long idPrecio, BigDecimal valor) {
+    // D54(1): la fila nueva conserva la fecha de la corregida y no pasa por la regla de «hoy o después». D58(1): una
+    // mensualidad con cargos sin anular en su vigencia no se corrige (CD-31); el día de cliente y el precio propio
+    // llegan con sus cargos en I7.
+    private SeriePrecios corregir(FilasDePrecios filas, Long idPrecio, BigDecimal valor, boolean cobraCargos) {
         SeriePrecios antes = serie(filas);
         Precio fila = buscar(antes, idPrecio);
         antes.validarCorreccion(fila);
+        if (cobraCargos && cargos.hayCargosSinAnularDeMensualidad(fila.desde(), antes.siguienteDesde(fila).orElse(null))) {
+            throw new ConflictoException("Ya hay mensualidades anotadas con este precio: no se corrige. Ponga un precio nuevo.");
+        }
         filas.anular(idPrecio);
         filas.agregar(valor, fila.desde());
         return serie(filas);

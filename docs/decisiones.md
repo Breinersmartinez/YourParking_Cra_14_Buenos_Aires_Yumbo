@@ -2421,3 +2421,77 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Pendiente del dueño, sin bloquear I3: cargar en producción, como `ADMIN`, los cinco precios de la pantalla de Tarifas; mientras no estén, la landing dice «Pregunte el valor por WhatsApp».
 - Decidido por la IA: el PR lleva el título `chore(db): quitar tablas viejas VEHICULO, ABONO y TARIFA BSM-22` que pidió el dueño; el CA10 se deja como «pendiente» y no como «cumplido», porque lo cierran la release y el conteo, que no puede hacer la sesión.
 - BSM-22 queda lista en su rama, con cinco commits y sin push.
+
+## I4
+
+### BSM-28 · Cargos y saldo (I4, primera parte)
+
+Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM_28_CARGOS_Y_SALDO`. Antes de escribirla, la sesión entregó el tramo A: la tabla «hay hoy / falta» de I4, una partición en ramas y diez dudas de negocio, leyendo el código de `develop` y los documentos de la lista del encargo.
+
+**Respuestas del dueño (2026-12-21)**, en el análisis v0.46 como D58, con sus catorce numerales: cómo se recalcula al anular (D58(1)), pago del cliente (2), pago inicial opcional (3), sin reactivar en la v1 (4), comprobante en I5 (5), N = 5 y la etiqueta sobre `DEBE` y `PARCIAL` (6), cuaderno vacío y `/admin` abre el cuaderno (7), «La cuenta empieza el» sin valor por omisión (8), permisos del `OPERATOR` (9), «Recibido por» obligatorio (10), partición BSM-28 a BSM-34 con cada módulo de permisos en su rama (11), sin `sort` (12), cuatro correcciones de documentos (13) y el boceto del cuaderno antes de BSM-33 (14). Casos nuevos en el Anexo A: CD-25 a CD-33.
+
+**Hallazgos del tramo A**
+- D53(11) y la fila de I3 asignaban a I4 el cargo y el saldo de CD-15, CD-16 y CD-20, pero esos casos necesitan días registrados (I7). Corregido en el plan (filas de I3 e I7) y en D58(13).
+- `00-arquitectura.md` 4.2 decía `cuenta/aplicacion`; el código y la spec de precios usan `casosdeuso`. Corregido (v0.5).
+- D53(6) dejaba los días 29 a 31 para I4. CD-11 ya cubre el 31; CD-25 y CD-26 cubren el 29 y el 30 con año bisiesto. Los valores se comprobaron con un cálculo aparte.
+- El PR #149 (cierre de I3, BSM-27) seguía abierto al escribir esta spec, así que la rama salió de `develop` sin él. Tocan los mismos archivos: `PLAN_DESARROLLO.md` (la versión de esta rama es v0.38, a la espera de la v0.37 de #149) y el final de `decisiones.md`. Si #149 se fusiona después, la rama se pone al día y los dos choques se resuelven a mano.
+
+**Decidido por la IA sin preguntar, a revisar con la spec**
+- CD-17 (`DEBE` con 11 días de atraso) pasa de BSM-28 a BSM-30: los estados nacen con los pagos, y calcularlos antes sería rehacerlos. BSM-28 solo prueba CD-05, 09, 11, 12, 18 sin pago, 22 y los casos nuevos.
+- El ciclo que empieza el mismo día de la baja se cobra y los siguientes no (CD-30). Lo propuse en la duda 4; el dueño lo confirmó al aprobar la spec (D58(15)): así el resultado no depende de si la app se abrió antes o después de registrar la baja, y si el cliente no usó ese mes, el `ADMIN` anula el cargo con motivo (BSM-31).
+- Un cambio de mensual a mensual sumaba los ciclos del plan nuevo a los ya cobrados (CD-33, primera versión). El dueño lo rechazó al aprobar la spec y lo cambió por un `409` (D58(15), spec v0.2): sin prorrateo se cobraría dos veces el mismo tramo.
+- Sin precio de la mensualidad el día del ciclo no se genera el cargo; se genera cuando el `ADMIN` pone el precio (D53(4)), porque la generación omite solo las fechas que ya tienen cargo.
+- La llave del cargo es (moto, tipo, fecha), con los anulados dentro, y `TIPO` ya admite `DIA` para I7; I4 solo escribe `MENSUALIDAD` (D39(7)). El `CHECK` lista los dos valores desde `V6` para no cambiarlo en I7.
+- «Con cargos» significa un cargo sin anular, de esa moto o de la mensualidad, cuya fecha cae dentro de la vigencia del plan o del precio que se corrige, sin guardar el precio en el cargo. La guarda cubre planes y la mensualidad; la del día de cliente y la del precio propio llegan con los cargos por día (I7).
+- Hasta BSM-31 no hay cómo anular un cargo: un plan o un precio con cargos no se corrige en ese lapso. Producción solo tiene datos de prueba (D42(4)), así que no estorba.
+- «La cuenta empieza el» tiene sus rutas (`/api/negocio/cuenta-desde`) y no entra en la respuesta pública del negocio, que CS-11 limita a tres campos. La cuenta del cliente la lleva también, porque el `OPERATOR` no tiene permiso en Configuración (D50(5)) y debe ver el aviso. Acepta cualquier fecha desde el 1-ene-2025, también futura; moverla no borra cargos.
+- El detalle del cliente gana una tarjeta «Cuenta» con cargos y saldo: es el único consumidor de la API en esta rama y BSM-31 la convierte en el estado de cuenta.
+- La generación ocurre dentro de un `GET`; el cargo guarda como creador al usuario que abrió la cuenta. Es idempotente por la llave de la base.
+- `V6` junta la tabla y la columna de `NEGOCIO`; las columnas de anulación y el motivo van desde el principio, como en `V4`.
+- La spec medía 948 palabras en el primer borrador y quedó en 895 sin quitar reglas.
+
+**Pendiente del dueño:** aprobar el boceto de la tarjeta «Cuenta» y del campo de Configuración (CA4) y las aprobaciones juntas del plan (CA5).
+
+**Aprobación de la spec (2026-12-21, v0.2).** El dueño la aprobó con dos puntos, que quedan en el análisis v0.47 como D58(15): CD-30 confirmado tal como está, y CD-33 cambiado a un `409` («La moto ya es mensual», campo `tipo`) para el cambio de mensual a mensual; mover el día de pago es corregir el plan, que exige no tener cargos sin anular (D54(1), CD-31). El solapamiento de mensual a por días se decide en I7 (spec 3 y fila de I7 del plan).
+- Decidido por la IA sin preguntar:
+  - El `409` compara con el plan sin anular que rige en la fecha del cambio, no con el de hoy: así también vale para un cambio programado detrás de otro.
+  - De por días a por días el cambio sigue aceptándose: no cobra nada y el dueño solo nombró el caso mensual. Si molesta, es una línea más.
+  - El `409` lleva el campo `tipo`, con el mismo mecanismo de `campos` que la placa; la pantalla de planes lo pone junto a la casilla del tipo.
+  - CD-33 pasa de prueba del dominio a prueba de MockMvc (CA9), porque la regla vive en el servicio de planes del CRUD y no en el dominio de cuenta.
+  - La spec se recortó de 948 a 895 palabras: salió el caso borde del precio puesto tarde, que repetía una regla de 4.2.
+- Hallazgo: el PR #149 seguía abierto (`mergedAt` nulo) al empezar esta sesión; la rama aún no lo tiene y el choque en `PLAN_DESARROLLO.md` y `decisiones.md` queda por resolver cuando se fusione.
+
+**Boceto (tramo B, 2026-12-21).** HTML estático con datos ficticios, en `docs/mockups/BSM-28/` por pedido del dueño (los bocetos anteriores quedaron fuera del repositorio), sobre las variables y los radios del boceto de BSM-21. Capturado con Chrome sin ventana y emulación de dispositivo (360 × 800 móvil y 1366 × 800), en tema oscuro y claro: 14 capturas, ninguna desborda a 360 px.
+- Pantallas: la tarjeta «Cuenta» del detalle del cliente (con cinco cargos de dos motos, sin cargos, sin la fecha de inicio como `ADMIN` y como `OPERATOR`, y con un alias de 80 caracteres, una descripción de 80 y catorce cargos) y el campo «La cuenta empieza el» en Configuración (vacío, puesto, guardado y con `400`).
+- Decidido por la IA sin preguntar, a revisar en el boceto:
+  - La tarjeta va entre los datos del cliente y las motos, porque el saldo es lo primero que se busca; arriba «Cuenta» y a la derecha «Debe $125.000» (con saldo cero, «Saldo $0»).
+  - Los cargos van del más nuevo al más viejo, con la fecha del ciclo, el valor y la moto (placa y descripción, o «Sin placa» y la descripción), porque una moto sin placa solo se reconoce por su descripción (decisión del dueño en BSM-20). Sin paginar: BSM-31 la convierte en el estado de cuenta.
+  - Sin la fecha de inicio, el aviso explica que no se genera ningún cargo; el `ADMIN` ve el enlace a Configuración y el `OPERATOR`, «Pídale al administrador que la ponga».
+  - El campo vive en una tarjeta aparte, «Cobro de la cuenta», con su propio botón «Guardar fecha»: usa una ruta distinta de la de los datos del negocio y mezclarlas haría que un error de una ocultara el de la otra.
+  - La ayuda del campo dice que los ciclos anteriores no se generan y que los cargos ya generados se quedan al cambiarla (spec 4.2).
+- Para que el dueño decida al revisarlo: cuando falta el precio de la mensualidad, la tarjeta no avisa nada (la spec no lo pide; la pantalla de Tarifas ya muestra un concepto sin precio). Un aviso cuesta una línea en 4.4 y palabras que la spec no tiene.
+
+**Plan (tramo C, 2026-12-21).** `specs/04-cargos-y-saldo-plan.md` v0.1, siete pasos, con las tres aprobaciones juntas al inicio (CA5): `V6__cargos.sql`, `CARGOS` en `Modulo` con la fila del `OPERATOR`, y el `409` nuevo del cambio de plan. Ninguna dependencia, borrado ni cambio en `.github/workflows/` ni en `SecurityConfig`.
+- Paso más riesgoso: el 3, la generación dentro de un `GET` con dos aperturas a la vez; en PostgreSQL el choque aborta la transacción y hay que releer en otra. Lleva su prueba de choque.
+
+**Aprobación del boceto y del plan (2026-12-21).** El dueño aprobó `V6__cargos.sql` tal como está en 4.1, `Modulo.CARGOS` con `VER` para el `OPERATOR` y el `409` «La moto ya es mensual» con el campo `tipo`, comparado con el plan que rige en la fecha del cambio. Pidió cambios de texto al boceto, ya hechos y recapturados (el `config.html` muestra el `3005550123`, sin desborde a 360 px):
+- La tarjeta de Configuración se llama «Inicio en la app»; el campo, «Usar la app desde el»; una sola ayuda, «Lo anterior a esta fecha queda en el cuaderno.»; botón «Guardar fecha»; sin fecha, «Sin esta fecha la app no anota mensualidades.»; con fecha anterior a 2025, «La fecha no puede ser antes del 1 ene 2025.». Salieron la línea «Desde el 1 ene 2025» y la nota larga de ciclos. «Datos de contacto para la página pública» pasó dentro de la primera tarjeta, porque la fecha no es pública (CS-11).
+- La tarjeta «Cuenta» sin fecha dice «Falta la fecha de inicio en la app. Sin ella no se anotan mensualidades.» y enlaza «Ponerla en Configuración» (`ADMIN`) o «Pídale al administrador que la ponga.» (`OPERATOR`).
+- El nombre «La cuenta empieza el» pasa a «Usar la app desde el» en el análisis (v0.48, D58(16)), la spec (v0.3) y el plan (v0.2); el campo y la columna `CUENTA_DESDE` no cambian. Las menciones de arriba conservan el nombre viejo porque son historia.
+- Regla del dueño para todo lo que sigue: cada texto de pantalla sale de los requisitos o de una decisión suya, con las menos palabras posibles y sin términos técnicos; si falta uno, se pregunta antes de escribirlo.
+- Decidido por la IA sin preguntar: el texto al guardar la fecha, «Fecha guardada.», venía del boceto y no estaba en la lista del dueño; se deja y se le avisa.
+- La lista completa de cargos de la tarjeta «Cuenta» crece sin tope (un cargo por moto y mes). BSM-33 decide cómo se ve la historia larga.
+- Los bocetos de BSM-20, BSM-21, BSM-22 y de I2 no se copian a `docs`.
+
+**Ejecución del plan (2026-12-21).**
+- Paso 1: línea base de 129 pruebas, jar de 65.448.098 bytes, frontend con 0 errores y 7 avisos de `lint` y 455,52 kB iniciales. La interfaz `RepositorioDeCargos` se escribió en el paso 2 y no en el 1: en el 1 nada la usaba.
+- Paso 3, decidido por la IA sin preguntar: (a) si el guardado choca con otra petición se relee una sola vez y un segundo choque seguido sale como error, porque necesitaría una tercera petición idéntica en milisegundos; (b) la respuesta de la cuenta no lista cargos anulados hasta BSM-31, que los muestra con su motivo; (c) la API trae el cargo con la placa y la descripción de la moto, porque la tarjeta los muestra; (d) el mensaje de la API cuando falta la fecha es «escriba la fecha», que la pantalla no muestra porque «Guardar fecha» no se activa sin fecha; el de la fecha anterior a 2025 es el aprobado por el dueño.
+- Paso 4: el dueño eligió los textos de los dos `409` de corrección con cargos (los del plan y los del precio quedan en el avance del plan). Decidido por la IA sin preguntar: la guarda del plan mira los cargos sin anular desde el inicio del plan hasta antes del siguiente plan sin anular; la del precio, los de cualquier moto desde el inicio del precio hasta antes del siguiente precio sin anular. Hasta BSM-31 no hay forma de anular un cargo, así que con cargos ni el plan ni la mensualidad vigentes se corrigen; se pone un precio nuevo o se cambia el plan.
+- Paso 6: en PostgreSQL el choque de dos aperturas (23505) ocurre y la relectura lo resuelve; lo que no se vio es el `400` y el `409` pintados dentro de la pantalla, porque `scripts/capturas.mjs` solo abre rutas. Queda para la validación en sesión nueva.
+- Cierre antes del PR (2026-12-21), por pedido del dueño: en `cliente-detalle.component.ts` ningún texto dice «cargos» y todo cuadra con CD-30. «Todavía no hay mensualidades anotadas.»; en la baja de la moto, «Después de hoy no se anotan más mensualidades.»; en la del cliente, «Después de hoy no se anotan más mensualidades de sus motos.»; y en el cambio de plan, «Las mensualidades ya anotadas no cambian.». La baja decía «desde hoy» y CD-30 anota la mensualidad del día de la baja. El boceto `cuenta.html` lleva el primer texto nuevo; su captura `cuenta-vacio-360.png` conserva el viejo. Ninguna prueba buscaba los textos viejos.
+- Decidido por la IA sin preguntar:
+  - Las guardas van en un paso propio (el 4), después de la API y antes de las pantallas, para que su `409` se revise solo y las pruebas de BSM-20 y BSM-21 sigan en verde.
+  - Línea base conocida: 127 pruebas al cierre de BSM-25; el paso 1 la mide de nuevo.
+  - La comprobación de `V6` sobre PostgreSQL y del jar anterior se hace en el paso 6, junto con el recorrido en local, como en BSM-21.
+
+**Rama al día (2026-12-22).** #149 se fusionó (`fe3e9d4`) y la rama se puso al día con `develop` mediante una fusión, no un rebase, para resolver el choque una sola vez. Choque solo en `PLAN_DESARROLLO.md`: la versión (queda v0.38, por encima de la v0.37 de #149) y las filas de I3 e I4; I3 conserva el «terminado el 2026-12-21» de #149 con la frase de D58(13) sobre CD-15, CD-16 y CD-20. `decisiones.md` se unió sin choque: la sección de BSM-28 queda después del cierre de I3. La spec sigue en 895 palabras.

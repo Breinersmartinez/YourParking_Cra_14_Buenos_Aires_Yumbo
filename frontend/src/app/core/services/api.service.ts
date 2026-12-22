@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import type {
-  AuthResponse, Cliente, ClienteDatos, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
+  AuthResponse, Cliente, ClienteDatos, Cuenta, CuentaDesde, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -43,6 +43,8 @@ export class ApiService {
   corregirPlan(idMoto: number, idPlan: number, data: PlanDatos): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/correccion`, data); }
   darDeBajaMoto(id: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${id}/baja`, {}); }
 
+  getCuenta(idCliente: number): Observable<Cuenta> { return this.http.get<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/cuenta`); }
+
   // ---- Precio propio de una moto (RF-17) ----
   getPreciosPropios(idMoto: number): Observable<PreciosPropios> { return this.http.get<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios`); }
   ponerPrecioPropio(idMoto: number, data: PrecioPropioNuevo): Observable<PreciosPropios> { return this.http.post<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios`, data); }
@@ -59,4 +61,6 @@ export class ApiService {
   // ---- Configuración del negocio ----
   getNegocio(): Observable<Negocio> { return this.http.get<Negocio>(`${BASE_URL}/api/public/negocio`); }
   updateNegocio(data: Negocio): Observable<Negocio> { return this.http.put<Negocio>(`${BASE_URL}/api/negocio`, data); }
+  getCuentaDesde(): Observable<CuentaDesde> { return this.http.get<CuentaDesde>(`${BASE_URL}/api/negocio/cuenta-desde`); }
+  ponerCuentaDesde(cuentaDesde: string): Observable<CuentaDesde> { return this.http.put<CuentaDesde>(`${BASE_URL}/api/negocio/cuenta-desde`, { cuentaDesde }); }
 }
