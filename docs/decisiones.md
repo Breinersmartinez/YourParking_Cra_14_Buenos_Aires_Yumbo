@@ -2415,6 +2415,10 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Hallazgo, sin tocar: `OPERADOR/EMPLEADO` y el ejemplo de `Role` (`ADMIN`, `USER`) siguen en `MODELO_DOMINIO.md` y no coinciden con el código; son de I9, que rehace usuarios y roles (D53(8)).
 
 **Paso 5 del plan (2026-12-21).** Informe de CA1 a CA10 al final del plan; el CA10 queda para el dueño. Texto del PR, texto para validar y conteo para Neon en `/home/breiner/yourparking-boceto-BSM-22/`.
+
+**Cierre de I3 (2026-12-21).** Se partió en dos releases, como pide `specs/00-cd-heroku.md`, 4.4: la primera (#147, `main` en `08f749b`) con BSM-20 y BSM-21, hasta `V4`, y la segunda (#148, `77c5c06`) con `V5`; las dos con CI y despliegue a Heroku en verde. El #146 se fusionó en `develop` antes de la primera release; por eso la release 1 se armó con `prepare-release.sh --source a2ddd03`, el commit anterior a `V5`, y la 2 con `develop`.
+- CA10: el conteo de Neon dio 0 filas en `VEHICULO`, 0 en `ABONO` y 1 en `TARIFA`. La fila era una prueba del dueño hecha en la pantalla vieja el 2026-12-14 (moto, día $6.000, mes $25.000, año $300 y vigencia de 2026); sus dos valores útiles están en `AGENTS.md` y no se migró nada.
+- Pendiente del dueño, sin bloquear I3: cargar en producción, como `ADMIN`, los cinco precios de la pantalla de Tarifas; mientras no estén, la landing dice «Pregunte el valor por WhatsApp».
 - Decidido por la IA: el PR lleva el título `chore(db): quitar tablas viejas VEHICULO, ABONO y TARIFA BSM-22` que pidió el dueño; el CA10 se deja como «pendiente» y no como «cumplido», porque lo cierran la release y el conteo, que no puede hacer la sesión.
 - BSM-22 queda lista en su rama, con cinco commits y sin push.
 
