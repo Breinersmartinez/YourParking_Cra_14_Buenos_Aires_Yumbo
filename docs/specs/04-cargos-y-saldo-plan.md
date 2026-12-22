@@ -78,7 +78,10 @@ El paso 3, en la generación dentro de un `GET`: dos aperturas a la vez intentan
 
 ## Avance
 
-- [ ] 1. Medir el punto de partida y escribir el dominio de cargos
+- [x] 1. Medir el punto de partida y escribir el dominio de cargos
+  > Antes: backend 129 pruebas, jar de 65.448.098 bytes; frontend `lint` 0 errores y 7 avisos, `build` de 455,52 kB iniciales (main 379,55 kB). Después: 143 pruebas (+14, todas del dominio, sin Spring), jar de 65.457.893 bytes, ArchUnit en verde; el frontend no cambió.
+  > Dominio nuevo en `cuenta/dominio`: `GeneradorDeCargos` (ciclos con tope a fin de mes y cargos faltantes), `Saldo`, `Cargo`, `CargoNuevo`, `PlanDeMoto`, `MotoACobrar` y `TipoDeCargo`. Cubre CD-05, 09, 11, 12, 22, 25 a 30, sin precio y plan que cobra hasta el siguiente. CD-18 sin pago se prueba con CD-28 (ciclo desde el primer cargo); el pago llega en BSM-30.
+  > Desviación pequeña: la interfaz del dominio que pide planes y cargos (`RepositorioDeCargos`) se escribe en el paso 2, junto al adaptador que la implementa; en el paso 1 nada la usaría.
 - [ ] 2. Crear la tabla y sus entidades
 - [ ] 3. Abrir la API
 - [ ] 4. Poner las dos guardas
