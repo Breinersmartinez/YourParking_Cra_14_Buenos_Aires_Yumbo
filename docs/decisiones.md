@@ -2482,6 +2482,10 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
 - Decidido por la IA sin preguntar: el texto al guardar la fecha, «Fecha guardada.», venía del boceto y no estaba en la lista del dueño; se deja y se le avisa.
 - La lista completa de cargos de la tarjeta «Cuenta» crece sin tope (un cargo por moto y mes). BSM-33 decide cómo se ve la historia larga.
 - Los bocetos de BSM-20, BSM-21, BSM-22 y de I2 no se copian a `docs`.
+
+**Ejecución del plan (2026-12-21).**
+- Paso 1: línea base de 129 pruebas, jar de 65.448.098 bytes, frontend con 0 errores y 7 avisos de `lint` y 455,52 kB iniciales. La interfaz `RepositorioDeCargos` se escribió en el paso 2 y no en el 1: en el 1 nada la usaba.
+- Paso 3, decidido por la IA sin preguntar: (a) si el guardado choca con otra petición se relee una sola vez y un segundo choque seguido sale como error, porque necesitaría una tercera petición idéntica en milisegundos; (b) la respuesta de la cuenta no lista cargos anulados hasta BSM-31, que los muestra con su motivo; (c) la API trae el cargo con la placa y la descripción de la moto, porque la tarjeta los muestra; (d) el mensaje de la API cuando falta la fecha es «escriba la fecha», que la pantalla no muestra porque «Guardar fecha» no se activa sin fecha; el de la fecha anterior a 2025 es el aprobado por el dueño.
 - Decidido por la IA sin preguntar:
   - Las guardas van en un paso propio (el 4), después de la API y antes de las pantallas, para que su `409` se revise solo y las pruebas de BSM-20 y BSM-21 sigan en verde.
   - Línea base conocida: 127 pruebas al cierre de BSM-25; el paso 1 la mide de nuevo.

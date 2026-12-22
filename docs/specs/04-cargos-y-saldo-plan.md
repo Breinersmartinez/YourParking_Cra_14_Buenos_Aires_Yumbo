@@ -85,7 +85,10 @@ El paso 3, en la generación dentro de un `GET`: dos aperturas a la vez intentan
 - [x] 2. Crear la tabla y sus entidades
   > 143 pruebas antes, 151 después (+8 de `CargosTablaTest`): guarda y lee un cargo; rechaza el repetido aunque el primero esté anulado, un tipo fuera de la lista, valor 0 y 1.000.001, la anulación a medias (tres casos) y una moto inexistente; el adaptador trae anulados, deja fuera a otros clientes, arma la moto con sus planes sin anular y la primera baja, y lee la fecha de inicio del negocio. Jar de 65.465.304 bytes. `V6__cargos.sql` es el bloque aprobado de 4.1, sin cambios.
   > Nuevo: `RepositorioDeCargos` (dominio), `CargoJpa`, `CargoJpaRepository`, `RepositorioDeCargosJpa`, `Negocio.cuentaDesde` y `MotoRepository.findByClienteId`. Sin endpoints.
-- [ ] 3. Abrir la API
+- [x] 3. Abrir la API
+  > 151 pruebas antes, 164 después (+13: `LibroDeCuentaTest` 4, `CuentaApiTest` 9); `PermisosTest` y la barrida de `401` suman `CARGOS` y las tres rutas; jar de 65.478.574 bytes. CD-28, CD-29 y CD-30 pasan sobre la base por la API; cuatro aperturas a la vez dan `200` y tres cargos (en H2 chocaron y se releyó). El `OPERATOR` lee la cuenta y recibe `403` en `/api/negocio/cuenta-desde`.
+  > Nuevo: `Modulo.CARGOS` y su fila `VER` del `OPERATOR`, `LibroDeCuenta` (caso de uso), `CuentaController` y tres DTO en `cuenta/adaptadores/`, `CargoRepetidoException`. `guardar` recibe la lista y es todo o nada: así el choque en PostgreSQL no deja la transacción a medias. `MotoACobrar` trae placa y descripción para la pantalla.
+  > Pendiente para el paso 6: el choque real en PostgreSQL (aquí solo se probó en H2).
 - [ ] 4. Poner las dos guardas
 - [ ] 5. Construir las pantallas
 - [ ] 6. Recorrer en local y comprobar `V6`

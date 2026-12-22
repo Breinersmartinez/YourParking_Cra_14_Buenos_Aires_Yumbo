@@ -33,7 +33,7 @@ class GeneradorDeCargosTest {
     }
 
     private static MotoACobrar mensual(String desde, String baja) {
-        return new MotoACobrar(7L, List.of(new PlanDeMoto(dia(desde), true)), baja == null ? null : dia(baja));
+        return new MotoACobrar(7L, "ABC12D", "AKT negra", List.of(new PlanDeMoto(dia(desde), true)), baja == null ? null : dia(baja));
     }
 
     private List<LocalDate> fechas(List<CargoNuevo> cargos) {
@@ -172,7 +172,7 @@ class GeneradorDeCargosTest {
     // RF-03: cada plan cobra hasta antes de que empiece el siguiente; por días no genera cargos hasta I7.
     @Test
     void unPlanCobraHastaAntesDelSiguienteYPorDiasNoGeneraNada() {
-        MotoACobrar moto = new MotoACobrar(7L, List.of(new PlanDeMoto(dia("2026-08-09"), true),
+        MotoACobrar moto = new MotoACobrar(7L, null, "AKT negra", List.of(new PlanDeMoto(dia("2026-08-09"), true),
                 new PlanDeMoto(dia("2026-10-01"), false)), null);
 
         assertThat(fechas(generador.faltantes(Optional.of(dia("2026-08-01")), moto, veinticincoMil(), Set.of())))

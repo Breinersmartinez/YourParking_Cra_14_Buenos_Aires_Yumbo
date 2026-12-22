@@ -72,7 +72,7 @@ class CargosTablaTest {
     @Test
     void unCargoSeGuardaYSeLeeConSuFechaYSuValor() {
         Long idMoto = motoConPlanMensual("2026-09-09");
-        repositorio.guardar(new CargoNuevo(idMoto, LocalDate.parse("2026-09-09"), new BigDecimal("25000")));
+        repositorio.guardar(List.of(new CargoNuevo(idMoto, LocalDate.parse("2026-09-09"), new BigDecimal("25000"))));
         em.clear();
 
         List<Cargo> leidos = repositorio.cargosDelCliente(cliente.getId());
@@ -164,6 +164,7 @@ class CargosTablaTest {
 
         assertThat(motos).singleElement().satisfies(m -> {
             assertThat(m.idMoto()).isEqualTo(idMoto);
+            assertThat(m.descripcion()).isNull();
             assertThat(m.baja()).isEqualTo(LocalDate.of(2026, 10, 9));
             assertThat(m.planes()).singleElement().satisfies(p -> {
                 assertThat(p.desde()).isEqualTo(LocalDate.of(2026, 9, 9));

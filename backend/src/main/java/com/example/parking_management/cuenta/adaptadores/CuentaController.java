@@ -1,0 +1,42 @@
+package com.example.parking_management.cuenta.adaptadores;
+
+import com.example.parking_management.cuenta.casosdeuso.LibroDeCuenta;
+import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+// Cuenta del cliente con el módulo CARGOS, y la fecha de inicio con CONFIGURACION (D58(9), D58(11)). La fecha no sale
+// en la ruta pública del negocio (CS-11); la cuenta la trae también porque el OPERATOR no tiene CONFIGURACION y
+// debe ver el aviso.
+@RestController
+public class CuentaController {
+
+    private final LibroDeCuenta libro;
+
+    public CuentaController(LibroDeCuenta libro) {
+        this.libro = libro;
+    }
+
+    @GetMapping("/api/clientes/{id}/cuenta")
+    @PreAuthorize("@permisos.puede(authentication, 'CARGOS', 'VER')")
+    public ResponseEntity<CuentaResponse> ver(@PathVariable Long id) {
+        return ResponseEntity.ok(CuentaResponse.de(libro.cuentaDe(id)));
+    }
+
+    @GetMapping("/api/negocio/cuenta-desde")
+    @PreAuthorize("@permisos.puede(authentication, 'CONFIGURACION', 'VER')")
+    public ResponseEntity<CuentaDesdeResponse> verFecha() {
+        return ResponseEntity.ok(new CuentaDesdeResponse(libro.fechaDeInicio().orElse(null)));
+    }
+
+    @PutMapping("/api/negocio/cuenta-desde")
+    @PreAuthorize("@permisos.puede(authentication, 'CONFIGURACION', 'ACTUALIZAR')")
+    public ResponseEntity<CuentaDesdeResponse> ponerFecha(@Valid @RequestBody CuentaDesdeRequest request) {
+        return ResponseEntity.ok(new CuentaDesdeResponse(libro.ponerFechaDeInicio(request.getCuentaDesde())));
+    }
+}
