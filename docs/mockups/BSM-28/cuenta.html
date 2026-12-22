@@ -49,7 +49,7 @@ h+='</div>';
 if(sinFecha){
   h+=`<p class="aviso" role="status">Falta la fecha de inicio en la app. Sin ella no se anotan mensualidades.<br>${op?'Pídale al administrador que la ponga.':'<a href="config.html">Ponerla en Configuración</a>'}</p>`;
 }else if(vacio){
-  h+=`<p class="nota">Todavía no hay cargos.</p>`;
+  h+=`<p class="nota">Todavía no hay mensualidades anotadas.</p>`;
 }else{
   h+='<ul class="cargos">'+cargos.map(([f,m])=>`<li><span class="f">${f}</span><span class="v">$25.000</span><span class="m">${m}</span></li>`).join('')+'</ul>';
 }

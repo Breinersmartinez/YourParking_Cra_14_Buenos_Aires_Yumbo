@@ -99,7 +99,7 @@ interface Panel {
               }
             </p>
           } @else if (cuenta && !cuenta.cargos.length) {
-            <p class="text-sm text-neutral-400">Todavía no hay cargos.</p>
+            <p class="text-sm text-neutral-400">Todavía no hay mensualidades anotadas.</p>
           } @else if (cuenta) {
             <ul class="grid">
               @for (c of cuenta.cargos; track c.id) {
@@ -201,7 +201,7 @@ interface Panel {
                       <input type="date" class="input min-h-11" [id]="'desde' + m.id" name="desde" [min]="hoy" [(ngModel)]="nuevoPlan.desde"
                         [attr.aria-invalid]="!!campos['desde']" [attr.aria-describedby]="'desde-ayuda' + m.id" />
                       <p class="mt-1 text-xs" [id]="'desde-ayuda' + m.id" [class]="campos['desde'] ? 'text-danger-500' : 'text-neutral-400'">
-                        {{ campos['desde'] || 'Hoy o una fecha futura. Los cargos anteriores no cambian.' }}
+                        {{ campos['desde'] || 'Hoy o una fecha futura. Las mensualidades ya anotadas no cambian.' }}
                       </p>
                     </div>
                     <div class="flex flex-wrap gap-2">
@@ -279,7 +279,7 @@ interface Panel {
                 } @else if (panel?.moto === m.id && panel?.que === 'baja-moto') {
                   <div class="rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" [attr.aria-labelledby]="'baja' + m.id">
                     <p class="font-semibold" [id]="'baja' + m.id">¿Dar de baja la moto {{ m.placa || 'sin placa' }}{{ !m.placa && m.descripcion ? ' (' + m.descripcion + ')' : '' }}?</p>
-                    <p class="mt-1">Deja de generar cargos desde hoy. Su deuda y su historial se conservan. Por ahora no se puede deshacer desde la app.</p>
+                    <p class="mt-1">Después de hoy no se anotan más mensualidades. Su deuda y su historial se conservan. Por ahora no se puede deshacer desde la app.</p>
                     <div class="mt-3 flex flex-wrap gap-2">
                       <button type="button" class="btn-danger min-h-11" [disabled]="guardando" (click)="bajaMoto(m)">Dar de baja</button>
                       <button type="button" class="btn-ghost min-h-11" (click)="cerrar()">Cancelar</button>
@@ -324,7 +324,7 @@ interface Panel {
         @if (esAdmin && !cliente.fechaBaja) {
           <section class="mt-8 border-t border-neutral-800 pt-5">
             <h2 class="font-semibold text-white">Dar de baja al cliente</h2>
-            <p class="mt-1.5 max-w-xl text-sm text-neutral-400">Sus motos dejan de generar cargos desde hoy. La deuda y el historial se conservan. Por ahora no se puede deshacer desde la app.</p>
+            <p class="mt-1.5 max-w-xl text-sm text-neutral-400">Después de hoy no se anotan más mensualidades de sus motos. La deuda y el historial se conservan. Por ahora no se puede deshacer desde la app.</p>
             @if (panel?.que === 'baja') {
               <div class="mt-3 rounded-lg border border-danger-500/40 bg-danger-500/10 p-3.5 text-sm" role="alertdialog" aria-labelledby="baja-cliente">
                 <p class="font-semibold" id="baja-cliente">¿Dar de baja a {{ cliente.alias }}?</p>
