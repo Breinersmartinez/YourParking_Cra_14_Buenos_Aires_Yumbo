@@ -5,7 +5,7 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 - Motor: PostgreSQL 18, esquema `parqueadero`. El rol `migrador` es su dueño y crea las tablas; el rol `app` lee, inserta y actualiza, pero no borra (RN-10, D43).
 - Las tablas y columnas se llaman como en `@Table` y `@Column`, en mayúsculas (`PhysicalNamingStrategyStandardImpl`).
 - Los enum se guardan como texto (`@Enumerated(EnumType.STRING)`) y un `CHECK` repite sus valores. Espejo en el frontend: `frontend/src/app/core/enums.ts`.
-- `V1` crea `USUARIO` y las tablas del sistema genérico que `V5` quitó: `VEHICULO`, `TARIFA` y `ABONO` ya no existen (D53(1), D53(10)). `V2` crea `NEGOCIO`; `V3`, las de clientes y motos; `V4`, las de precios; `V6`, la de cargos y la fecha de inicio de `NEGOCIO`.
+- `V1` crea `USUARIO` y las tablas del sistema genérico que `V5` quitó: `VEHICULO`, `TARIFA` y `ABONO` ya no existen (D53(1), D53(10)). `V2` crea `NEGOCIO`; `V3`, las de clientes y motos; `V4`, las de precios; `V6`, la de cargos y la fecha de inicio de `NEGOCIO`; `V7`, las de quién recibe el dinero y los canales de transferencia.
 - Modelo del negocio y decisiones: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md). El esquema del sistema anterior queda en [`legado/parking_management.sql`](./legado/parking_management.sql) solo como referencia.
 
 ## Resumen
@@ -20,6 +20,8 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 | `PRECIO` | `V4` | `PrecioJpa` | Historia del precio de cada concepto (RF-16). |
 | `PRECIO_PROPIO` | `V4` | `PrecioPropioJpa` | Historia del precio propio de cada moto (RF-17). |
 | `CARGO` | `V6` | `CargoJpa` | Lo que se cobra a cada moto por ciclo (RF-05). |
+| `RECEPTOR` | `V7` | `Receptor` | Quién recibe el dinero de un pago (RF-27). |
+| `CANAL_TRANSFERENCIA` | `V7` | `CanalTransferencia` | Canales de la transferencia (RF-28). |
 
 ## Columnas de auditoría
 
@@ -142,6 +144,26 @@ PK: `ID_CARGO`, generada por la base. Una fila por moto, tipo y fecha de ciclo (
 | `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. |
 | `MOTIVO_ANULACION` | varchar(200) | Sí | Por qué. Un `CHECK` exige fecha, usuario y motivo, o ninguno (RN-10). |
 
+## `RECEPTOR`
+
+PK: `ID_RECEPTOR`, generada por la base. Personas de la familia que reciben el dinero; no son usuarios de la app (RF-27, D14). No se borran: se desactivan, porque el pago de BSM-30 apuntará a su fila (RN-10). Que el nombre no se repita, sin distinguir mayúsculas, lo comprueba el servicio (D59(5)). La migración no siembra nombres: son datos reales y los pone el `ADMIN` (D29). `app` lee, inserta y actualiza, pero no borra (D43(1)).
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_RECEPTOR` | bigint | No | **PK**. |
+| `NOMBRE` | varchar(40) | No | Cómo se llama en la familia. |
+| `ACTIVO` | boolean | No | Por omisión `TRUE`. Desactivada, no se ofrece en un pago nuevo (D59(2)). |
+
+## `CANAL_TRANSFERENCIA`
+
+PK: `ID_CANAL`, generada por la base. Canales opcionales de una transferencia (RF-28, RN-12, D19); el método de pago, efectivo o transferencia, es fijo y no vive aquí. Mismas reglas que `RECEPTOR`. `V7` siembra Nequi y Bancolombia (D59(1)).
+
+| Columna | Tipo | Nulo | Qué guarda |
+| ------- | ---- | ---- | ---------- |
+| `ID_CANAL` | bigint | No | **PK**. |
+| `NOMBRE` | varchar(40) | No | Nequi, Bancolombia u otro que agregue el `ADMIN`. |
+| `ACTIVO` | boolean | No | Por omisión `TRUE`. |
+
 ## Relaciones
 
 | Origen | Cardinalidad | Destino | Clave foránea |
@@ -151,4 +173,4 @@ PK: `ID_CARGO`, generada por la base. Una fila por moto, tipo y fecha de ciclo (
 | `MOTO` | 1 a N | `PRECIO_PROPIO` | `PRECIO_PROPIO.ID_MOTO` |
 | `MOTO` | 1 a N | `CARGO` | `CARGO.ID_MOTO` |
 
-`PRECIO` y `NEGOCIO` no se relacionan con otras tablas.
+`PRECIO`, `NEGOCIO`, `RECEPTOR` y `CANAL_TRANSFERENCIA` no se relacionan con otras tablas; el pago de BSM-30 apuntará a las dos últimas.

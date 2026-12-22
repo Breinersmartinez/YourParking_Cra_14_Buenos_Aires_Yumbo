@@ -2424,6 +2424,33 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-29 · Receptores y canales (I4, segunda parte)
+
+Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/mockups/BSM-29/`, sobre `e646697`, en la rama `feat/BSM_29_RECEPTORES_Y_CANALES`. El punto de control 1 se aprobó el 2026-12-22.
+- Respuestas del dueño, D59 (análisis v0.49): la opción recomendada en las cinco dudas. Canales iniciales Nequi y Bancolombia; activar de nuevo; cambiar el nombre; el `OPERATOR` vuelve a `/admin`; sin repetidos aunque cambien las mayúsculas, hasta 40 letras.
+- Aprobó `V7` tal como se mostró, `RECEPTORES` y `METODOS_PAGO` con solo `VER` para el `OPERATOR`, el boceto y los textos, con un cambio: junto a la persona desactivada dice «Ya no recibe pagos» y no «Desactivada», y se quitó la nota «Quien está desactivado no aparece al registrar un pago.». En los canales sigue «Desactivado». Se repitieron las capturas con ese texto.
+- Paso 1: el `clean verify` dio 171 pruebas en verde y 12 avisos de JaCoCo («Execution data … does not match»), que salen cuando otro proceso recompila `backend/target/classes` en medio de la corrida (BSM-25). No son del código: la corrida de la validación de BSM-36, sin el editor, dio 0.
+- La prueba de tabla no arma SQL concatenando el nombre de la tabla, aunque sea fijo: AGENTS.md lo prohíbe sin excepción, así que lleva las dos sentencias completas.
+- Paso 2: el paso más riesgoso del plan no falló. `existsByNombreIgnoreCase` hace chocar «JULIÁN» con «Julián» en H2, y en PostgreSQL se repite en el paso 4. Los dos DTO de entrada llevan el mensaje con mayúscula y punto, igual al texto aprobado, porque así lo muestra la pantalla bajo el campo.
+- Paso 3: una sola tarjeta, `ListaDelPagoComponent`, sirve a las dos listas, porque la pantalla es idéntica y solo cambian los textos. En el frontend el tipo se llama `OpcionDelPago`, el nombre que tienen las dos listas en el negocio: las opciones del pago. El `404` muestra el mensaje de la API, que ya es el texto aprobado.
+- Paso 4: el guion de comprobación de `V7` dio «arranca: NO» en los pasos 1 y 2, aunque los registros dicen `Started` (162 s y 125 s): la máquina iba lenta y la espera de 90 s se quedó corta. La comprobación vale por los registros y no por esa línea.
+- Paso 5: a la línea de permisos del `OPERATOR` en `API.md` le faltaba `cargos:VER` desde BSM-28; se agregó con los dos permisos nuevos. `EXPLICACION_SISTEMA.md` estaba en 900 palabras: para nombrar las dos listas se quitaron artículos en «Datos del negocio» y la cita «(D34, R25)», sin quitar ninguna regla.
+- Decidido por la IA sin preguntar, sin efecto de negocio:
+  - Las dos listas son CRUD en capas y no comparten una clase base: son dos usos y RNF-26 no pide la abstracción.
+  - Sin `UNIQUE` en la base: los repetidos los compara el servicio, porque un solo `ADMIN` escribe.
+  - Desactivar o activar dos veces responde igual, sin error.
+  - Orden: primero los activos, cada grupo por nombre.
+- **Validación en sesión nueva (2026-12-22, sobre `66848a4`): «sirve con reservas».** CA2 a CA12 se cumplen, también en PostgreSQL y en pantalla. Respuesta, en la misma rama:
+  - CA1: dos viñetas de 4.2 no citaban nada. Ahora citan `decisiones.md`, BSM-29, donde están esas decisiones de la IA (spec v0.3).
+  - Fuera del criterio:
+    - El error bajo un campo seguía a la vista después de otra acción que salía bien. Ahora cada acción empieza limpiando los errores de los campos.
+    - Si fallaba la lectura de la lista, la tarjeta decía «No se pudo guardar la configuración.». Ahora usa «No se pudo cargar la configuración.», el texto que Configuración ya usa al leer.
+    - El tope de 40 se medía antes de quitar los espacios de los extremos. Ahora los quita el DTO al recibir el nombre, antes de validar, y una prueba manda 40 letras con espacios.
+  - Sin cambio:
+    - En 1 de 6 recorridos, las dos tarjetas mostraron «Error de conexión con el servidor.» al cargar. No se repitió y no dejó nada en el registro de la API. La tarjeta no reintenta: RNF-26 no pide más y un reintento sin caso sería una protección «por si acaso».
+    - Las pruebas usan `?` posicional en `JdbcTemplate`, como las anteriores: no hay concatenación.
+- **Segunda validación (sobre `5a1a402`): «sirve».** Las cuatro reservas quedaron cerradas. Después se corrigió el ejemplo del comentario de los dos DTO de entrada, que no se sostenía (RNF-27); el cambio es solo de comentario y se comprobó compilando. Queda sin cambio, a la vista del dueño: si tras un `409` en «Agregar persona» solo se abre «Cambiar nombre» de otra fila, el error sigue bajo el campo, junto al texto rechazado.
+
 ### BSM-36 · Cierre de BSM-28
 
 **Respuesta a la validación de BSM-28 (2026-12-22, sobre `c99a6ea`, de contenido igual a `298a447`).** El PR #150 se fusionó en `develop` (`fb7a5cc`) antes de `c99a6ea` y antes de que terminara la validación; el código validado es el mismo de `develop`. Esta rama sale de `fb7a5cc`, trae `c99a6ea` con cherry-pick (la captura `cuenta-vacio-360.png` con el texto nuevo) y responde a las reservas. BSM-35 no se usa porque quedó retirado (D58(4)). Veredicto: «sirve con reservas», con CA2, CA3, CA5, CA7 a CA9 y CA11 cumplidos y estas reservas:

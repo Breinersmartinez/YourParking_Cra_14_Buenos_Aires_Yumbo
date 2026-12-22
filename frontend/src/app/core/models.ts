@@ -142,6 +142,15 @@ export interface CuentaDesde {
   cuentaDesde: string | null;
 }
 
+// Quién recibe el dinero (RF-27) y los canales de la transferencia (RF-28): las dos listas que ofrece el pago.
+export type ListaDelPago = 'receptores' | 'canales';
+
+export interface OpcionDelPago {
+  id: number;
+  nombre: string;
+  activo: boolean;
+}
+
 // RF-37: lo que entrega GET /api/public/negocio; el WhatsApp es también el Nequi (D50(2)).
 export interface Negocio {
   nombre: string;

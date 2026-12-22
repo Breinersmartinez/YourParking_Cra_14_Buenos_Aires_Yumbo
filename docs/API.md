@@ -13,7 +13,7 @@ Formato de cuerpo y respuestas: `application/json`.
 ## Acceso
 
 - **Token:** lo da el login y vence a las `JWT_VENCIMIENTO_HORAS` (12 por omisión, D48(2)). Un token vencido, mal firmado o de un usuario desactivado responde `401`.
-- **Permisos:** cada ruta pide un permiso `módulo:acción` (columna «Permiso»). `ADMIN` los tiene todos; `OPERATOR` tiene `clientes:VER`, `clientes:CREAR`, `clientes:ACTUALIZAR`, `motos:VER`, `motos:CREAR`, `motos:ACTUALIZAR`, `tarifas:VER` y `planes:VER` (D48(1), D53(2)). Sin el permiso, `403`.
+- **Permisos:** cada ruta pide un permiso `módulo:acción` (columna «Permiso»). `ADMIN` los tiene todos; `OPERATOR` tiene `clientes:VER`, `clientes:CREAR`, `clientes:ACTUALIZAR`, `motos:VER`, `motos:CREAR`, `motos:ACTUALIZAR`, `tarifas:VER`, `planes:VER`, `cargos:VER`, `receptores:VER` y `metodos_pago:VER` (D48(1), D53(2), D58(9)). Sin el permiso, `403`.
 - **CORS:** solo los orígenes de `CORS_ORIGENES`, sin cookies. Las vistas previas de Vercel no están en la lista (D48(3)).
 
 ## Errores
@@ -120,3 +120,25 @@ Cargos y saldo de un cliente (RF-05, RN-06). Pedir la cuenta genera antes los ca
 
 - **Respuesta:** `cuentaDesde` es `null` mientras no esté la fecha de inicio: sin ella no hay cargos y el saldo es 0 (CD-29). `saldo` es la suma de los cargos válidos, en pesos enteros. Cada cargo es `{ id, fecha, valor, idMoto, placa, descripcion }`, del más nuevo al más viejo; `valor` es el de la mensualidad ese día (RN-09). Los anulados no salen hasta BSM-31.
 - **Permisos:** el `OPERATOR` solo tiene `cargos:VER` (D58(9)).
+
+## Quién recibe el dinero y canales de transferencia
+
+Las dos listas que ofrece el pago de BSM-30: personas de la familia que reciben el dinero (RF-27, D14) y canales de la transferencia (RF-28, RN-12). Las dos rutas siguen las mismas reglas (D59).
+
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/receptores` | `receptores:VER` | La lista: `[{ id, nombre, activo }]`, primero los activos y cada grupo por nombre. |
+| POST | `/api/receptores` | `receptores:CREAR` | Agrega `{ nombre }`; `201` con la persona, activa. |
+| PUT | `/api/receptores/{id}` | `receptores:ACTUALIZAR` | Cambia el nombre `{ nombre }`; el nuevo se ve también en los pagos anteriores (D59(3)). |
+| POST | `/api/receptores/{id}/desactivacion` | `receptores:ELIMINAR` | La desactiva: deja de ofrecerse en un pago nuevo y no se borra (RN-10). Repetirla no da error. |
+| POST | `/api/receptores/{id}/activacion` | `receptores:ACTUALIZAR` | La vuelve a activar (D59(2)). Repetirla no da error. |
+| GET | `/api/canales` | `metodos_pago:VER` | La lista de canales, con la misma forma y orden. La base trae Nequi y Bancolombia (D59(1)). |
+| POST | `/api/canales` | `metodos_pago:CREAR` | Agrega un canal sin programar (RF-28); `201`. |
+| PUT | `/api/canales/{id}` | `metodos_pago:ACTUALIZAR` | Cambia el nombre. |
+| POST | `/api/canales/{id}/desactivacion` | `metodos_pago:ELIMINAR` | Lo desactiva, sin borrarlo. |
+| POST | `/api/canales/{id}/activacion` | `metodos_pago:ACTUALIZAR` | Lo vuelve a activar. |
+
+- **Nombre:** obligatorio, hasta 40 caracteres, sin los espacios de los extremos. Vacío: `400` con `campos.nombre` «Escriba el nombre.»; más largo: «El nombre va hasta 40 letras.».
+- **Repetido:** el mismo nombre en su lista, activo o no y sin distinguir mayúsculas, da `409` «Ya está en la lista.» con el campo `nombre` (D59(5)). Cambiar el nombre a sí mismo con otra mayúscula se acepta.
+- **No existe:** `404` «No existe esa persona.» o «No existe ese canal.».
+- **Permisos:** el `OPERATOR` solo lee las dos listas (D58(9)).

@@ -8,5 +8,7 @@ public enum Modulo {
     PLANES,
     CONFIGURACION,
     CLIENTES,
-    CARGOS
+    CARGOS,
+    RECEPTORES,
+    METODOS_PAGO
 }

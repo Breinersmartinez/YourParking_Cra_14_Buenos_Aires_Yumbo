@@ -1,0 +1,67 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto · Quién recibe el dinero y canales de transferencia (BSM-29)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panel.css">
+<style>
+.content{max-width:720px}
+.f{padding:20px;display:grid;gap:18px;margin-top:20px}
+.right{display:flex;justify-content:flex-end;border-top:1px solid rgb(var(--border));padding-top:16px}
+.fecha{max-width:240px}
+.lista{list-style:none;margin:0;padding:0;border-top:1px solid rgb(var(--border))}
+.lista li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;padding:10px 0;border-bottom:1px solid rgb(var(--border))}
+.lista .nombre{min-width:0;overflow-wrap:anywhere;font-size:15px}
+.lista .off .nombre{color:rgb(var(--muted))}
+.acciones{display:flex;flex-wrap:wrap;gap:4px}
+.acciones .btn{min-height:44px;padding:0 12px}
+.agregar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:10px}
+.agregar>div{flex:1 1 200px;min-width:0}
+.edita{display:flex;flex-wrap:wrap;gap:8px;width:100%}
+.edita .input{flex:1 1 180px;min-width:0}
+</style></head><body data-nav="config">
+<div class="main"><main class="content">
+ <h1>Configuración del negocio</h1>
+
+ <form class="card f" onsubmit="return false" aria-label="Inicio en la app">
+  <h2 style="font-size:19px">Inicio en la app</h2>
+  <div class="fecha"><label class="label" for="cd">Usar la app desde el</label><input class="input" id="cd" type="date" value="2026-09-01"><p class="help">Lo anterior a esta fecha queda en el cuaderno.</p></div>
+  <div class="right"><button class="btn btn-primary">Guardar fecha</button></div>
+ </form>
+
+ <section class="card f" id="receptores" aria-label="Quién recibe el dinero"></section>
+ <section class="card f" id="canales" aria-label="Canales de transferencia"></section>
+</main></div>
+<script src="shell.js"></script><script src="logo.js"></script>
+<script>
+// Estados: lista (por omisión), vacio, editar, repetido, sinnombre, largo. Datos ficticios.
+const estado=new URLSearchParams(location.search).get('estado')||'lista';
+const largo='Persona con un nombre muy largo para probar el ancho de la tarjeta';
+const personas={
+ lista:[['Marta',1],['Julián',1],['Rosa',0]],
+ vacio:[],
+ editar:[['Marta',1],['Julián',1],['Rosa',0]],
+ repetido:[['Marta',1],['Julián',1],['Rosa',0]],
+ sinnombre:[['Marta',1],['Julián',1],['Rosa',0]],
+ largo:[[largo,1],['Julián',1],[largo,0]],
+}[estado];
+const canales=estado==='largo'?[['Nequi',1],['Bancolombia',1],['Un canal con un nombre muy largo para probar el ancho',0]]:[['Nequi',1],['Bancolombia',1]];
+
+function fila([n,activo],i,desactivado,editable){
+ if(editable&&i===0)return `<li><div class="edita"><label class="label" for="e${i}" style="width:100%">Nombre</label><input class="input" id="e${i}" value="${n}"><button class="btn btn-primary">Guardar</button><button class="btn btn-ghost">Cancelar</button></div></li>`;
+ return `<li class="${activo?'':'off'}"><span class="nombre">${n}${activo?'':` <span class="chip" style="margin-left:6px">${desactivado}</span>`}</span>
+  <span class="acciones"><button class="btn btn-ghost">Cambiar nombre</button><button class="btn btn-ghost">${activo?'Desactivar':'Activar'}</button></span></li>`;
+}
+function agregar(id,etiqueta,error,valor){
+ return `<form class="agregar" onsubmit="return false"><div><label class="label" for="${id}">${etiqueta}</label>
+  <input class="input ${error?'bad':''}" id="${id}" maxlength="40" value="${valor||''}" ${error?'aria-invalid="true"':''}>
+  ${error?`<p class="field-error">${error}</p>`:''}</div><button class="btn btn-primary">Agregar</button></form>`;
+}
+
+let r='<h2 style="font-size:19px">Quién recibe el dinero</h2><p class="nota">Personas de la familia que reciben pagos. No necesitan entrar a la app.</p>';
+r+=personas.length?`<ul class="lista">${personas.map((p,i)=>fila(p,i,'Ya no recibe pagos',estado==='editar')).join('')}</ul>`
+ :'<p class="aviso" role="status">Todavía no hay nadie en la lista.</p>';
+r+=agregar('np','Agregar persona',{repetido:'Ya está en la lista.',sinnombre:'Escriba el nombre.'}[estado],estado==='repetido'?'marta':'');
+document.getElementById('receptores').innerHTML=r;
+
+let c='<h2 style="font-size:19px">Canales de transferencia</h2><p class="nota">Por dónde llegan las transferencias. Al registrar un pago, elegirlo es opcional.</p>';
+c+=`<ul class="lista">${canales.map((p,i)=>fila(p,i,'Desactivado',false)).join('')}</ul>`;
+c+=agregar('nc','Agregar canal');
+document.getElementById('canales').innerHTML=c;
+</script></body></html>

@@ -24,7 +24,9 @@ class PermisosTest {
             Modulo.PLANES, EnumSet.of(Accion.VER),
             Modulo.CONFIGURACION, EnumSet.noneOf(Accion.class),
             Modulo.CLIENTES, EnumSet.of(Accion.VER, Accion.CREAR, Accion.ACTUALIZAR),
-            Modulo.CARGOS, EnumSet.of(Accion.VER)
+            Modulo.CARGOS, EnumSet.of(Accion.VER),
+            Modulo.RECEPTORES, EnumSet.of(Accion.VER),
+            Modulo.METODOS_PAGO, EnumSet.of(Accion.VER)
     );
 
     private Authentication con(String rol) {
