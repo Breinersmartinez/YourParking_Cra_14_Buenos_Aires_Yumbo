@@ -3,23 +3,26 @@ import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/services/api.service';
 import { camposDe } from '../../shared/errores';
+import { PRIMERA_ENTRADA } from '../../shared/formato';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import type { Negocio } from '../../core/models';
 
-// RF-37: el ADMIN edita el nombre, el WhatsApp (que es también el Nequi, D50(2)) y la dirección del negocio.
+// RF-37: el ADMIN edita el nombre, el WhatsApp (que es también el Nequi, D50(2)) y la dirección del negocio, y la
+// fecha desde la que la app anota mensualidades (D58(8), D58(16)), que no es pública (CS-11) y se guarda aparte.
 // La protección es el permiso de configuración en la API; esta pantalla solo muestra lo que responde.
 @Component({
   selector: 'app-configuracion',
   standalone: true,
   imports: [FormsModule, PageHeaderComponent],
   template: `
-    <app-page-header title="Configuración del negocio" description="Datos de contacto para la página pública."></app-page-header>
+    <app-page-header title="Configuración del negocio"></app-page-header>
 
     <div class="max-w-2xl">
       @if (cargando) {
         <p class="text-sm text-neutral-400">Cargando…</p>
       } @else {
-        <form class="card space-y-5 p-5" (ngSubmit)="guardar()" novalidate>
+        <form class="card space-y-5 p-5" (ngSubmit)="guardar()" novalidate aria-label="Datos del negocio">
+          <p class="text-sm text-neutral-400">Datos de contacto para la página pública.</p>
           <div aria-live="polite">
             @if (error) {
               <div class="rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
@@ -68,6 +71,40 @@ import type { Negocio } from '../../core/models';
             <button type="submit" class="btn-primary" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Guardar' }}</button>
           </div>
         </form>
+
+        <form class="card mt-5 space-y-5 p-5" (ngSubmit)="guardarInicio()" novalidate aria-label="Inicio en la app">
+          <h2 class="text-lg font-semibold text-white">Inicio en la app</h2>
+          <div aria-live="polite">
+            @if (errorInicio) {
+              <div class="rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
+                <p class="text-sm text-danger-500">{{ errorInicio }}</p>
+              </div>
+            }
+            @if (inicioGuardado) {
+              <div class="rounded-md border-l-4 border-success-500 bg-success-500/10 p-4">
+                <p class="text-sm text-success-500">Fecha guardada.</p>
+              </div>
+            }
+            @if (!inicio && !errorInicio) {
+              <p class="rounded-lg border border-primary-500/40 bg-primary-500/10 px-3.5 py-3 text-sm">Sin esta fecha la app no anota mensualidades.</p>
+            }
+          </div>
+
+          <div class="max-w-[240px]">
+            <label for="inicio" class="label">Usar la app desde el</label>
+            <input id="inicio" name="inicio" type="date" class="input min-h-11" [min]="primeraEntrada" [(ngModel)]="inicio"
+              [attr.aria-invalid]="!!camposInicio['cuentaDesde']" aria-describedby="inicio-ayuda" />
+            @if (camposInicio['cuentaDesde']) {
+              <p id="inicio-ayuda" class="mt-1 text-xs text-danger-500">{{ camposInicio['cuentaDesde'] }}</p>
+            } @else {
+              <p id="inicio-ayuda" class="mt-1 text-xs text-neutral-400">Lo anterior a esta fecha queda en el cuaderno.</p>
+            }
+          </div>
+
+          <div class="flex justify-end border-t border-neutral-800 pt-4">
+            <button type="submit" class="btn-primary" [disabled]="guardandoInicio || !inicio">Guardar fecha</button>
+          </div>
+        </form>
       }
     </div>
   `,
@@ -80,6 +117,13 @@ export class ConfiguracionComponent implements OnInit {
   cargando = true;
   guardando = false;
 
+  inicio = '';
+  camposInicio: Record<string, string> = {};
+  errorInicio = '';
+  inicioGuardado = false;
+  guardandoInicio = false;
+  readonly primeraEntrada = PRIMERA_ENTRADA;
+
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
@@ -91,6 +135,33 @@ export class ConfiguracionComponent implements OnInit {
       error: (err: HttpErrorResponse) => {
         this.error = err.status === 0 ? 'Error de conexión con el servidor.' : 'No se pudo cargar la configuración.';
         this.cargando = false;
+      },
+    });
+    this.api.getCuentaDesde().subscribe({
+      next: (r) => (this.inicio = r.cuentaDesde ?? ''),
+      error: (err: HttpErrorResponse) => (this.errorInicio = this.mensajeDeError(err)),
+    });
+  }
+
+  guardarInicio(): void {
+    this.guardandoInicio = true;
+    this.inicioGuardado = false;
+    this.errorInicio = '';
+    this.camposInicio = {};
+    this.api.ponerCuentaDesde(this.inicio).subscribe({
+      next: (r) => {
+        this.inicio = r.cuentaDesde ?? '';
+        this.inicioGuardado = true;
+        this.guardandoInicio = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        // Un 400 trae el motivo junto al campo; cualquier otro error va arriba de la tarjeta.
+        if (err.status === 400 && err.error?.campos) {
+          this.camposInicio = camposDe(err);
+        } else {
+          this.errorInicio = this.mensajeDeError(err);
+        }
+        this.guardandoInicio = false;
       },
     });
   }
