@@ -2473,6 +2473,15 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
 
 **Plan (tramo C, 2026-12-21).** `specs/04-cargos-y-saldo-plan.md` v0.1, siete pasos, con las tres aprobaciones juntas al inicio (CA5): `V6__cargos.sql`, `CARGOS` en `Modulo` con la fila del `OPERATOR`, y el `409` nuevo del cambio de plan. Ninguna dependencia, borrado ni cambio en `.github/workflows/` ni en `SecurityConfig`.
 - Paso más riesgoso: el 3, la generación dentro de un `GET` con dos aperturas a la vez; en PostgreSQL el choque aborta la transacción y hay que releer en otra. Lleva su prueba de choque.
+
+**Aprobación del boceto y del plan (2026-12-21).** El dueño aprobó `V6__cargos.sql` tal como está en 4.1, `Modulo.CARGOS` con `VER` para el `OPERATOR` y el `409` «La moto ya es mensual» con el campo `tipo`, comparado con el plan que rige en la fecha del cambio. Pidió cambios de texto al boceto, ya hechos y recapturados (el `config.html` muestra el `3005550123`, sin desborde a 360 px):
+- La tarjeta de Configuración se llama «Inicio en la app»; el campo, «Usar la app desde el»; una sola ayuda, «Lo anterior a esta fecha queda en el cuaderno.»; botón «Guardar fecha»; sin fecha, «Sin esta fecha la app no anota mensualidades.»; con fecha anterior a 2025, «La fecha no puede ser antes del 1 ene 2025.». Salieron la línea «Desde el 1 ene 2025» y la nota larga de ciclos. «Datos de contacto para la página pública» pasó dentro de la primera tarjeta, porque la fecha no es pública (CS-11).
+- La tarjeta «Cuenta» sin fecha dice «Falta la fecha de inicio en la app. Sin ella no se anotan mensualidades.» y enlaza «Ponerla en Configuración» (`ADMIN`) o «Pídale al administrador que la ponga.» (`OPERATOR`).
+- El nombre «La cuenta empieza el» pasa a «Usar la app desde el» en el análisis (v0.48, D58(16)), la spec (v0.3) y el plan (v0.2); el campo y la columna `CUENTA_DESDE` no cambian. Las menciones de arriba conservan el nombre viejo porque son historia.
+- Regla del dueño para todo lo que sigue: cada texto de pantalla sale de los requisitos o de una decisión suya, con las menos palabras posibles y sin términos técnicos; si falta uno, se pregunta antes de escribirlo.
+- Decidido por la IA sin preguntar: el texto al guardar la fecha, «Fecha guardada.», venía del boceto y no estaba en la lista del dueño; se deja y se le avisa.
+- La lista completa de cargos de la tarjeta «Cuenta» crece sin tope (un cargo por moto y mes). BSM-33 decide cómo se ve la historia larga.
+- Los bocetos de BSM-20, BSM-21, BSM-22 y de I2 no se copian a `docs`.
 - Decidido por la IA sin preguntar:
   - Las guardas van en un paso propio (el 4), después de la API y antes de las pantallas, para que su `409` se revise solo y las pruebas de BSM-20 y BSM-21 sigan en verde.
   - Línea base conocida: 127 pruebas al cierre de BSM-25; el paso 1 la mide de nuevo.
