@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 // Nombre de hasta 40 letras, como la columna (D59(5)). Los espacios de los extremos se quitan al recibirlo, antes de
-// validar: «  Marta  » cabe aunque con espacios pase de 40.
+// validar: 40 letras con espacios a los lados caben.
 @Getter
 @Setter
 @NoArgsConstructor

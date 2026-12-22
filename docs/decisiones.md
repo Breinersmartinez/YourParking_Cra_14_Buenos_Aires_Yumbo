@@ -2449,6 +2449,7 @@ Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/moc
   - Sin cambio:
     - En 1 de 6 recorridos, las dos tarjetas mostraron «Error de conexión con el servidor.» al cargar. No se repitió y no dejó nada en el registro de la API. La tarjeta no reintenta: RNF-26 no pide más y un reintento sin caso sería una protección «por si acaso».
     - Las pruebas usan `?` posicional en `JdbcTemplate`, como las anteriores: no hay concatenación.
+- **Segunda validación (sobre `5a1a402`): «sirve».** Las cuatro reservas quedaron cerradas. Después se corrigió el ejemplo del comentario de los dos DTO de entrada, que no se sostenía (RNF-27); el cambio es solo de comentario y se comprobó compilando. Queda sin cambio, a la vista del dueño: si tras un `409` en «Agregar persona» solo se abre «Cambiar nombre» de otra fila, el error sigue bajo el campo, junto al texto rechazado.
 
 ### BSM-36 · Cierre de BSM-28
 
