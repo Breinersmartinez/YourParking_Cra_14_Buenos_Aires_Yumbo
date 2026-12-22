@@ -1,6 +1,6 @@
 # Arquitectura: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** borrador v0.4 · 2026-11-23 · spec de I0 · rama `docs/BSM_01_SPEC_ARQUITECTURA` · corrige la validación 3
+**Estado:** borrador v0.5 · 2026-12-21 · spec de I0 · rama `docs/BSM_01_SPEC_ARQUITECTURA` · la carpeta de los casos de uso es `casosdeuso`, como en el código (D58(13)) · corrige la validación 3
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.24 y [`PLAN_DESARROLLO.md`](../PLAN_DESARROLLO.md) v0.22.
 
 ## 1. Resumen
@@ -51,7 +51,7 @@ Vercel solo entrega la app; el navegador llama la API directamente (RNF-17).
 ### 4.2 Módulo de cuenta
 
 - `cuenta/dominio`: solo el JDK, sin Spring, JPA ni Jackson (RNF-23) ni Lombok (D39(1)); recibe el reloj de `America/Bogota` (RN-14).
-- `cuenta/aplicacion`: casos de uso y un solo puerto, el repositorio, porque la base es la única frontera real (RNF-23, D39(2)).
+- `cuenta/casosdeuso`: casos de uso y un solo puerto, el repositorio, porque la base es la única frontera real (RNF-23, D39(2)).
 - `cuenta/adaptadores`: controlador, DTO con `@Valid` (RNF-16, D39(1)) y persistencia JPA (D32).
 - Saldo y estado se calculan; no se guarda qué pago cubrió cada cargo (RN-06; análisis, sección 9).
 - Los informes PDF reciben los objetos que calcula la cuenta y no recalculan saldos; su lugar se fija en la spec de I5 (D15, RNF-12).
