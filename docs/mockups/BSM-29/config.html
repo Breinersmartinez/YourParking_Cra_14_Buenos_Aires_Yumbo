@@ -55,7 +55,7 @@ function agregar(id,etiqueta,error,valor){
 }
 
 let r='<h2 style="font-size:19px">Quién recibe el dinero</h2><p class="nota">Personas de la familia que reciben pagos. No necesitan entrar a la app.</p>';
-r+=personas.length?`<ul class="lista">${personas.map((p,i)=>fila(p,i,'Desactivada',estado==='editar')).join('')}</ul><p class="help" style="margin-top:0">Quien está desactivado no aparece al registrar un pago.</p>`
+r+=personas.length?`<ul class="lista">${personas.map((p,i)=>fila(p,i,'Ya no recibe pagos',estado==='editar')).join('')}</ul>`
  :'<p class="aviso" role="status">Todavía no hay nadie en la lista.</p>';
 r+=agregar('np','Agregar persona',{repetido:'Ya está en la lista.',sinnombre:'Escriba el nombre.'}[estado],estado==='repetido'?'marta':'');
 document.getElementById('receptores').innerHTML=r;

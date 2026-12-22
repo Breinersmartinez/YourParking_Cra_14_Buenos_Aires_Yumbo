@@ -1,7 +1,7 @@
 # Receptores y canales: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.1 · 2026-12-22 · spec de la segunda parte de I4 (BSM-29), para el punto de control 1; las respuestas del dueño entran al análisis como D59 · pagos, anulaciones, cuaderno y pago inicial son BSM-30 a BSM-34
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.48, [`04-cargos-y-saldo.md`](./04-cargos-y-saldo.md) v0.4 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+**Estado:** v0.2 · 2026-12-22 · aprobada en el punto de control 1 con D59 (análisis v0.49) · spec de la segunda parte de I4 (BSM-29) · pagos, anulaciones, cuaderno y pago inicial son BSM-30 a BSM-34
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.49, [`04-cargos-y-saldo.md`](./04-cargos-y-saldo.md) v0.4 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
 

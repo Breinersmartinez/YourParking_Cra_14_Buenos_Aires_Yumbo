@@ -1,13 +1,13 @@
 # Plan de Receptores y canales (I4, BSM-29)
 
-**Estado:** v0.1 · 2026-12-22 · plan de [`04-receptores-y-canales.md`](./04-receptores-y-canales.md) v0.1; espera el punto de control 1 (CA4 y CA5).
-**Depende de:** [`04-receptores-y-canales.md`](./04-receptores-y-canales.md) v0.1, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.48 (RF-27, RF-28, RN-10, RN-12, RNF-13 a RNF-19, RNF-23, RNF-26 a RNF-28, D14, D19, D29, D58) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+**Estado:** v0.2 · 2026-12-22 · plan de [`04-receptores-y-canales.md`](./04-receptores-y-canales.md) v0.2; el dueño aprobó el boceto con un cambio de texto (CA4) y las tres aprobaciones de abajo (CA5).
+**Depende de:** [`04-receptores-y-canales.md`](./04-receptores-y-canales.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.49 (RF-27, RF-28, RN-10, RN-12, RNF-13 a RNF-19, RNF-23, RNF-26 a RNF-28, D14, D19, D29, D58, D59) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-29, y deja su commit a nombre del dueño, sin firma. Tras el «apruebo», la sesión sigue sin parar, salvo una desviación, una duda de negocio o una comprobación que falle.
 
 ## Boceto (CA4)
 
-Está en [`docs/mockups/BSM-29/`](../mockups/BSM-29/), con datos ficticios y capturas en `capturas/`: las dos tarjetas en Configuración con la lista, vacía, cambiando un nombre, con el `409` y el `400` bajo el campo y con nombres largos, a 360 px y en escritorio, en tema oscuro y claro. Ninguna captura desborda a 360 px.
+Está en [`docs/mockups/BSM-29/`](../mockups/BSM-29/), con datos ficticios y capturas en `capturas/`: las dos tarjetas en Configuración con la lista, vacía, cambiando un nombre, con el `409` y el `400` bajo el campo y con nombres largos, a 360 px y en escritorio, en tema oscuro y claro. Ninguna captura desborda a 360 px. El dueño lo aprobó el 2026-12-22 con un cambio: junto a la persona desactivada dice «Ya no recibe pagos» y no hay nota bajo la lista; las capturas con ese texto se repitieron.
 
 ## Aprobaciones que pide este plan (CA5)
 
@@ -18,9 +18,8 @@ Está en [`docs/mockups/BSM-29/`](../mockups/BSM-29/), con datos ficticios y cap
 **3. Los textos nuevos**, los únicos que escriben los pasos 3 y 4:
 - «Quién recibe el dinero».
 - «Personas de la familia que reciben pagos. No necesitan entrar a la app.»
-- «Quien está desactivado no aparece al registrar un pago.»
 - «Todavía no hay nadie en la lista.»
-- «Agregar persona» y «Desactivada».
+- «Agregar persona» y, junto a la persona desactivada, «Ya no recibe pagos».
 - «Canales de transferencia».
 - «Por dónde llegan las transferencias. Al registrar un pago, elegirlo es opcional.»
 - «Agregar canal» y «Desactivado».
