@@ -1,0 +1,81 @@
+# Plan de Cargos y saldo (I4, BSM-28)
+
+**Estado:** v0.1 · 2026-12-21 · plan de [`04-cargos-y-saldo.md`](./04-cargos-y-saldo.md) v0.2, con el boceto de la tarjeta «Cuenta» y del campo de Configuración listo para aprobar (CA4); las aprobaciones de abajo (CA5) están pendientes del dueño; sin ejecutar.
+**Depende de:** [`04-cargos-y-saldo.md`](./04-cargos-y-saldo.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.47 (RF-03 a RF-08, RN-02, RN-06, RN-09, RN-10, RN-14, RN-17, RNF-13 a RNF-19, RNF-23 a RNF-28, CD-05, CD-09, CD-11, CD-12, CD-18, CD-22, CD-25 a CD-33, D12, D39, D54, D56, D57, D58) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+
+Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde (el frontend, desde el paso 5), su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-28. Cada paso deja su commit, a nombre del dueño y sin firma; el `git push` y el PR los hace el dueño. Tras el «apruebo», la sesión sigue sin parar, salvo desviación, duda de negocio o comprobación que falle.
+
+## Boceto (CA4)
+
+Está en `~/yourparking-boceto-BSM-28/` (fuera del repositorio, datos ficticios): la tarjeta «Cuenta» del detalle del cliente (con cargos, sin cargos, sin la fecha de inicio como `ADMIN` y como `OPERATOR`, y con textos largos) y el campo «La cuenta empieza el» en Configuración (vacío, guardado y con `400`), a 360 px y en escritorio, en tema oscuro y claro. Sin desborde a 360 px en ninguna captura. Falta que el dueño lo apruebe antes del paso 5.
+
+## Aprobaciones que pide este plan (CA5)
+
+**1. `V6__cargos.sql`.** Es el bloque de 4.1 de la spec, tal cual: una tabla `CARGO` y una columna `CUENTA_DESDE` con nulo en `NEGOCIO`. El jar anterior arranca y trabaja: no cambia nada que lea (`Negocio` no mapea la columna nueva y `validate` solo exige lo que la entidad nombra). `db/roles.sql` no cambia: los privilegios por omisión ya dan `SELECT`, `INSERT` y `UPDATE` a `app` sobre toda tabla nueva y `app` no borra (D43(1)). Decisiones de la IA en esa migración, ya anotadas en `decisiones.md`: `VALOR` como `numeric(9, 0)` igual que en `V4`, la anulación y su motivo desde el principio, y `TIPO` con `DIA` en el `CHECK` aunque I4 no lo escriba.
+
+**2. `CARGOS` en `Modulo` y la fila del `OPERATOR` en `Permisos`.** `Modulo.CARGOS` es el único valor nuevo; el `OPERATOR` recibe `VER` y nada más (D58(9)). `SecurityConfig` no cambia: leí RNF-13 a RNF-19 y las rutas nuevas caen en `anyRequest().authenticated()` con `@PreAuthorize`; no hay cookies, CORS ni cabeceras que tocar. `PermisosTest` y la prueba de `401` de todas las rutas suman el módulo y las rutas.
+
+**3. El `409` nuevo del cambio de plan (D58(15)).** `POST /api/motos/{id}/planes` con `MENSUAL` cuando el plan sin anular que rige en la fecha del cambio ya es `MENSUAL` responde `409` «La moto ya es mensual» con el campo `tipo`. Cambia un comportamiento de BSM-20 (hoy se acepta y mueve el día de pago). De por días a por días sigue aceptándose: no cobra nada y el dueño solo nombró el caso mensual.
+
+Ninguna dependencia nueva, ningún borrado y nada en `.github/workflows/`.
+
+## Supuestos que este plan da por ciertos
+
+- El paquete es `com.example.parking_management.cuenta` con `dominio`, `casosdeuso` y `adaptadores`, como dejó BSM-21 (RNF-23). Los módulos de CRUD no se mueven. El dominio pide planes, cargos y la fecha de inicio por una interfaz suya, como `RepositorioDePrecios`, y los precios por esa misma interfaz.
+- «Hoy» sale del `Clock` de `America/Bogota` (RN-14); el dominio lo recibe y las pruebas lo fijan con `RelojAdelantable`, nunca con la fecha del equipo.
+- Las pruebas corren Flyway sobre H2 en modo PostgreSQL con `ddl-auto=validate`; CA10 corre sobre PostgreSQL 18 desechable con `scripts/entorno-prueba.sh` y sus claves ficticias.
+- La fecha mínima de 2025 es la de D55: «La cuenta empieza el» reutiliza `@NoAntesDelCuaderno`, sin otra copia (D57(3)).
+- La guarda de corrección compara fechas, no guarda el precio en el cargo: «con cargos» es un cargo sin anular de esa moto, o de la mensualidad, con fecha dentro de la vigencia del plan o del precio que se corrige. Cubre planes y la mensualidad; el día de cliente y el precio propio llegan en I7.
+- Datos ficticios: alias como `Hermanos Ruiz`, placas como `ABC12D`, valores de los casos dorados.
+- Si un paso encuentra que hace falta algo fuera de estas aprobaciones, el paso se detiene y se pregunta.
+
+## Línea base
+
+Se mide en el paso 1; no se estima. La última conocida es la del cierre de BSM-25: `clean verify` con 127 pruebas, 0 fallos y 0 `[WARNING]`; después se sumó `TablasViejasTest` (BSM-22).
+
+## Pasos
+
+| # | Paso | Qué produce | Qué se mira al terminarlo |
+|---|------|-------------|---------------------------|
+| 1 | Medir el punto de partida sin cambiar nada y escribir el dominio de cargos: ciclos con tope a fin de mes, cargos, generación (plan, baja, fecha de inicio, precio del día) y saldo, con la interfaz del dominio | `cuenta/dominio/*` y pruebas sin Spring con reloj fijo | Los tres comandos con sus cifras antes y después. Pruebas: CD-05, CD-09, CD-11, CD-12 (23:30 en Bogotá no genera el ciclo del día siguiente), CD-18 sin pago, CD-22 (dormido, y dos veces no duplica), CD-25 a CD-30; sin precio ese día no hay cargo y aparece al ponerlo. ArchUnit sigue en verde |
+| 2 | Crear la tabla y sus entidades: `V6__cargos.sql` aprobada, `CargoJpa`, la columna en `Negocio` y el adaptador que implementa la interfaz del dominio, sin endpoints | Datos según 4.1 | Flyway sobre H2 con `validate` en verde; prueba de tabla: guarda un cargo, rechaza el repetido (moto, tipo y fecha) también si el primero está anulado, un tipo fuera de la lista, un valor de 0 o de 1.000.001, una anulación a medias y una moto que no existe |
+| 3 | Abrir la API: `Modulo.CARGOS` y la fila del `OPERATOR`; el caso de uso que genera y lee la cuenta; `GET /api/clientes/{id}/cuenta` y `GET` y `PUT /api/negocio/cuenta-desde` | Las rutas de 4.3 | MockMvc (CA7, CA8): `ADMIN` y `OPERATOR` leen la cuenta con CD-28, CD-29 y CD-30 sobre datos reales de la base; el `OPERATOR` recibe `403` al poner la fecha; `401` sin token en las tres rutas; `400` con el campo si la fecha es anterior a 2025 o falta; dos peticiones a la vez no duplican ni fallan (CA7). `PermisosTest` y la barrida de `401` con el módulo y las rutas nuevas |
+| 4 | Poner las dos guardas en los servicios que ya existen: corregir un plan o un precio de la mensualidad con cargos da `409`, y cambiar de mensual a mensual da `409` con el campo `tipo` | Cambios en `MotoService` y `CambiosDePrecios` | MockMvc (CA9): CD-31 (plan y precio, con el cargo del 9-nov) da `409`; sin cargos corrige como hoy; un precio programado y un plan futuro sin cargos se anulan y corrigen como antes; CD-33 da `409` con `tipo`, el plan y los cargos quedan igual; de por días a por días se acepta. Las pruebas de BSM-20 y BSM-21 siguen en verde |
+| 5 | Construir la tarjeta «Cuenta» del detalle del cliente y el campo «La cuenta empieza el» de Configuración, según el boceto aprobado | `cliente-detalle.component.ts`, `configuracion.component.ts` y el servicio de la API | `lint` y `build` en verde, el tamaño del `build` contra el del paso 1; el aviso sin fecha cambia según el rol; el `400` sale junto a su casilla; sin cifras de dinero escritas en el código |
+| 6 | Recorrer en local contra PostgreSQL con un `ADMIN` y un `OPERATOR` ficticios y comprobar `V6` | Capturas a 360 px y en escritorio, y el registro de CA10 | CD-28 a CD-30 vistos en pantalla con fechas movidas; un `400` y un `409` junto a su campo, sin desborde; `V6` corre sobre `V5` en PostgreSQL 18, el jar de `develop` arranca contra esa base (Flyway avisa que el esquema es más nuevo y sigue) y `app` no puede borrar en `CARGO` |
+| 7 | Comprobar CA1 a CA13: `API.md` (tres rutas y el `409` nuevo), `DICCIONARIO_DATOS.md` (`CARGO` y la columna), `EXPLICACION_SISTEMA.md` (la cuenta, en 900 palabras), la búsqueda de RNF-28 sobre `backend/` y `frontend/` (D47) y la de datos reales sobre el diff; el texto del PR y el texto para validar | Documentos al día y el informe de CA | Cada criterio con su valor obtenido; la spec en 900 palabras o menos con el comando de D40; `git status` limpio |
+
+## El paso más riesgoso
+
+El paso 3, en la generación dentro de un `GET`: dos aperturas a la vez intentan insertar el mismo cargo, la base rechaza el segundo y, en PostgreSQL, esa transacción queda abortada y no se puede seguir leyendo en ella. Hay que repetir la lectura en una transacción nueva y devolver lo que ya guardó la otra petición, sin duplicar y sin responder `500`. Se cubre con una prueba que fuerza el choque (el repositorio de prueba inserta el cargo entre la comprobación y el guardado) y comprueba que la respuesta trae un solo cargo y el saldo correcto. Si la prueba no se puede escribir sin trucos, el paso se detiene y se vuelve a la spec (4.2) antes de seguir.
+
+## Dónde se puede caer
+
+| Paso | Qué puede salir mal | Cómo se nota |
+|------|---------------------|--------------|
+| 1 | El dominio importa algo de Spring o JPA «por comodidad», o toma la fecha del equipo | ArchUnit en rojo; una prueba cambia de resultado según la hora a la que corre |
+| 1 | El tope de fin de mes se desliza (31 → 28 → 28) en lugar de volver al día de pago | CD-11, CD-25 o CD-26 fallan en el tercer ciclo |
+| 2 | H2 y PostgreSQL leen distinto el `CHECK` de la anulación con dos condiciones | `validate` o la migración falla en H2, o en el paso 6 sobre PostgreSQL |
+| 3 | La generación solo mira los cargos sin anular y regenera uno anulado | La prueba de CD-32 (pendiente hasta BSM-31) o una de la llave en el paso 2 falla |
+| 3 | `cuentaDesde` entra en la respuesta pública del negocio | CS-11 en rojo |
+| 4 | La guarda se evalúa después de anular el plan y deja la moto sin plan | La prueba de CD-31 deja el plan anulado tras el `409` |
+| 4 | El `409` de mensual a mensual compara con el plan de hoy y no con el de la fecha del cambio | Un cambio programado detrás de otro pasa cuando no debía |
+| 5 | El `OPERATOR` ve el enlace a Configuración en el aviso | La captura como `OPERATOR` lo muestra |
+| 6 | El jar anterior no arranca porque `V6` tocó algo suyo | El arranque falla contra la base con `V6` |
+
+## Qué se entrega al final
+
+- La rama `feat/BSM_28_CARGOS_Y_SALDO` con un commit por paso, sin pushear.
+- Un informe de CA1 a CA13 con el valor obtenido de cada uno.
+- El texto del PR y el texto para validar el resultado en una sesión nueva.
+- Lo que la IA decidió sin preguntar, dicho al final.
+
+## Avance
+
+- [ ] 1. Medir el punto de partida y escribir el dominio de cargos
+- [ ] 2. Crear la tabla y sus entidades
+- [ ] 3. Abrir la API
+- [ ] 4. Poner las dos guardas
+- [ ] 5. Construir las pantallas
+- [ ] 6. Recorrer en local y comprobar `V6`
+- [ ] 7. Comprobar CA1 a CA13

@@ -2456,3 +2456,20 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
   - CD-33 pasa de prueba del dominio a prueba de MockMvc (CA9), porque la regla vive en el servicio de planes del CRUD y no en el dominio de cuenta.
   - La spec se recortó de 948 a 895 palabras: salió el caso borde del precio puesto tarde, que repetía una regla de 4.2.
 - Hallazgo: el PR #149 seguía abierto (`mergedAt` nulo) al empezar esta sesión; la rama aún no lo tiene y el choque en `PLAN_DESARROLLO.md` y `decisiones.md` queda por resolver cuando se fusione.
+
+**Boceto (tramo B, 2026-12-21).** HTML estático con datos ficticios, fuera del repositorio (`~/yourparking-boceto-BSM-28/`), sobre las variables y los radios del boceto de BSM-21. Capturado con Chrome sin ventana y emulación de dispositivo (360 × 800 móvil y 1366 × 800), en tema oscuro y claro: 14 capturas, ninguna desborda a 360 px.
+- Pantallas: la tarjeta «Cuenta» del detalle del cliente (con cinco cargos de dos motos, sin cargos, sin la fecha de inicio como `ADMIN` y como `OPERATOR`, y con un alias de 80 caracteres, una descripción de 80 y catorce cargos) y el campo «La cuenta empieza el» en Configuración (vacío, puesto, guardado y con `400`).
+- Decidido por la IA sin preguntar, a revisar en el boceto:
+  - La tarjeta va entre los datos del cliente y las motos, porque el saldo es lo primero que se busca; arriba «Cuenta» y a la derecha «Debe $125.000» (con saldo cero, «Saldo $0»).
+  - Los cargos van del más nuevo al más viejo, con la fecha del ciclo, el valor y la moto (placa y descripción, o «Sin placa» y la descripción), porque una moto sin placa solo se reconoce por su descripción (decisión del dueño en BSM-20). Sin paginar: BSM-31 la convierte en el estado de cuenta.
+  - Sin la fecha de inicio, el aviso explica que no se genera ningún cargo; el `ADMIN` ve el enlace a Configuración y el `OPERATOR`, «Pídale al administrador que la ponga».
+  - El campo vive en una tarjeta aparte, «Cobro de la cuenta», con su propio botón «Guardar fecha»: usa una ruta distinta de la de los datos del negocio y mezclarlas haría que un error de una ocultara el de la otra.
+  - La ayuda del campo dice que los ciclos anteriores no se generan y que los cargos ya generados se quedan al cambiarla (spec 4.2).
+- Para que el dueño decida al revisarlo: cuando falta el precio de la mensualidad, la tarjeta no avisa nada (la spec no lo pide; la pantalla de Tarifas ya muestra un concepto sin precio). Un aviso cuesta una línea en 4.4 y palabras que la spec no tiene.
+
+**Plan (tramo C, 2026-12-21).** `specs/04-cargos-y-saldo-plan.md` v0.1, siete pasos, con las tres aprobaciones juntas al inicio (CA5): `V6__cargos.sql`, `CARGOS` en `Modulo` con la fila del `OPERATOR`, y el `409` nuevo del cambio de plan. Ninguna dependencia, borrado ni cambio en `.github/workflows/` ni en `SecurityConfig`.
+- Paso más riesgoso: el 3, la generación dentro de un `GET` con dos aperturas a la vez; en PostgreSQL el choque aborta la transacción y hay que releer en otra. Lleva su prueba de choque.
+- Decidido por la IA sin preguntar:
+  - Las guardas van en un paso propio (el 4), después de la API y antes de las pantallas, para que su `409` se revise solo y las pruebas de BSM-20 y BSM-21 sigan en verde.
+  - Línea base conocida: 127 pruebas al cierre de BSM-25; el paso 1 la mide de nuevo.
+  - La comprobación de `V6` sobre PostgreSQL y del jar anterior se hace en el paso 6, junto con el recorrido en local, como en BSM-21.
