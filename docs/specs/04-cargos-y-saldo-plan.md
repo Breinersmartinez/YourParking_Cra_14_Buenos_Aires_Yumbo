@@ -82,7 +82,9 @@ El paso 3, en la generación dentro de un `GET`: dos aperturas a la vez intentan
   > Antes: backend 129 pruebas, jar de 65.448.098 bytes; frontend `lint` 0 errores y 7 avisos, `build` de 455,52 kB iniciales (main 379,55 kB). Después: 143 pruebas (+14, todas del dominio, sin Spring), jar de 65.457.893 bytes, ArchUnit en verde; el frontend no cambió.
   > Dominio nuevo en `cuenta/dominio`: `GeneradorDeCargos` (ciclos con tope a fin de mes y cargos faltantes), `Saldo`, `Cargo`, `CargoNuevo`, `PlanDeMoto`, `MotoACobrar` y `TipoDeCargo`. Cubre CD-05, 09, 11, 12, 22, 25 a 30, sin precio y plan que cobra hasta el siguiente. CD-18 sin pago se prueba con CD-28 (ciclo desde el primer cargo); el pago llega en BSM-30.
   > Desviación pequeña: la interfaz del dominio que pide planes y cargos (`RepositorioDeCargos`) se escribe en el paso 2, junto al adaptador que la implementa; en el paso 1 nada la usaría.
-- [ ] 2. Crear la tabla y sus entidades
+- [x] 2. Crear la tabla y sus entidades
+  > 143 pruebas antes, 151 después (+8 de `CargosTablaTest`): guarda y lee un cargo; rechaza el repetido aunque el primero esté anulado, un tipo fuera de la lista, valor 0 y 1.000.001, la anulación a medias (tres casos) y una moto inexistente; el adaptador trae anulados, deja fuera a otros clientes, arma la moto con sus planes sin anular y la primera baja, y lee la fecha de inicio del negocio. Jar de 65.465.304 bytes. `V6__cargos.sql` es el bloque aprobado de 4.1, sin cambios.
+  > Nuevo: `RepositorioDeCargos` (dominio), `CargoJpa`, `CargoJpaRepository`, `RepositorioDeCargosJpa`, `Negocio.cuentaDesde` y `MotoRepository.findByClienteId`. Sin endpoints.
 - [ ] 3. Abrir la API
 - [ ] 4. Poner las dos guardas
 - [ ] 5. Construir las pantallas

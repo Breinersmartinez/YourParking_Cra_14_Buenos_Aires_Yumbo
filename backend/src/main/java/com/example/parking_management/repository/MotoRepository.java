@@ -16,4 +16,8 @@ public interface MotoRepository extends JpaRepository<Moto, Long> {
     @Query("select m from Moto m join fetch m.cliente c"
             + " where m.placa = :placa and m.fechaBaja is null and c.fechaBaja is null")
     List<Moto> activasConPlaca(@Param("placa") String placa);
+
+    // Las motos del cliente, también las de baja: la cuenta cobra sus ciclos hasta la baja (RF-04).
+    @Query("select m from Moto m join fetch m.cliente where m.cliente.id = :idCliente")
+    List<Moto> findByClienteId(@Param("idCliente") Long idCliente);
 }
