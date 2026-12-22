@@ -2417,3 +2417,33 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 **Paso 5 del plan (2026-12-21).** Informe de CA1 a CA10 al final del plan; el CA10 queda para el dueño. Texto del PR, texto para validar y conteo para Neon en `/home/breiner/yourparking-boceto-BSM-22/`.
 - Decidido por la IA: el PR lleva el título `chore(db): quitar tablas viejas VEHICULO, ABONO y TARIFA BSM-22` que pidió el dueño; el CA10 se deja como «pendiente» y no como «cumplido», porque lo cierran la release y el conteo, que no puede hacer la sesión.
 - BSM-22 queda lista en su rama, con cinco commits y sin push.
+
+## I4
+
+### BSM-28 · Cargos y saldo (I4, primera parte)
+
+Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM_28_CARGOS_Y_SALDO`. Antes de escribirla, la sesión entregó el tramo A: la tabla «hay hoy / falta» de I4, una partición en ramas y diez dudas de negocio, leyendo el código de `develop` y los documentos de la lista del encargo.
+
+**Respuestas del dueño (2026-12-21)**, en el análisis v0.46 como D58, con sus catorce numerales: cómo se recalcula al anular (D58(1)), pago del cliente (2), pago inicial opcional (3), sin reactivar en la v1 (4), comprobante en I5 (5), N = 5 y la etiqueta sobre `DEBE` y `PARCIAL` (6), cuaderno vacío y `/admin` abre el cuaderno (7), «La cuenta empieza el» sin valor por omisión (8), permisos del `OPERATOR` (9), «Recibido por» obligatorio (10), partición BSM-28 a BSM-34 con cada módulo de permisos en su rama (11), sin `sort` (12), cuatro correcciones de documentos (13) y el boceto del cuaderno antes de BSM-33 (14). Casos nuevos en el Anexo A: CD-25 a CD-33.
+
+**Hallazgos del tramo A**
+- D53(11) y la fila de I3 asignaban a I4 el cargo y el saldo de CD-15, CD-16 y CD-20, pero esos casos necesitan días registrados (I7). Corregido en el plan (filas de I3 e I7) y en D58(13).
+- `00-arquitectura.md` 4.2 decía `cuenta/aplicacion`; el código y la spec de precios usan `casosdeuso`. Corregido (v0.5).
+- D53(6) dejaba los días 29 a 31 para I4. CD-11 ya cubre el 31; CD-25 y CD-26 cubren el 29 y el 30 con año bisiesto. Los valores se comprobaron con un cálculo aparte.
+- El PR #149 (cierre de I3, BSM-27) seguía abierto al escribir esta spec, así que la rama salió de `develop` sin él. Tocan los mismos archivos: `PLAN_DESARROLLO.md` (la versión de esta rama es v0.38, a la espera de la v0.37 de #149) y el final de `decisiones.md`. Si #149 se fusiona después, la rama se pone al día y los dos choques se resuelven a mano.
+
+**Decidido por la IA sin preguntar, a revisar con la spec**
+- CD-17 (`DEBE` con 11 días de atraso) pasa de BSM-28 a BSM-30: los estados nacen con los pagos, y calcularlos antes sería rehacerlos. BSM-28 solo prueba CD-05, 09, 11, 12, 18 sin pago, 22 y los casos nuevos.
+- El ciclo que empieza el mismo día de la baja se cobra y los siguientes no (CD-30). Lo propuse en la duda 4 y el dueño respondió solo que no se reactiva; falta que lo confirme.
+- Un cambio de mensual a mensual suma los ciclos del plan nuevo a los ya cobrados, y puede quedar un ciclo recién cobrado y otro que empieza días después (CD-33). Es lo que dice RF-03 («no altera cargos anteriores»), pero el dueño no lo ha visto; falta que lo confirme.
+- Sin precio de la mensualidad el día del ciclo no se genera el cargo; se genera cuando el `ADMIN` pone el precio (D53(4)), porque la generación omite solo las fechas que ya tienen cargo.
+- La llave del cargo es (moto, tipo, fecha), con los anulados dentro, y `TIPO` ya admite `DIA` para I7; I4 solo escribe `MENSUALIDAD` (D39(7)). El `CHECK` lista los dos valores desde `V6` para no cambiarlo en I7.
+- «Con cargos» significa un cargo sin anular, de esa moto o de la mensualidad, cuya fecha cae dentro de la vigencia del plan o del precio que se corrige, sin guardar el precio en el cargo. La guarda cubre planes y la mensualidad; la del día de cliente y la del precio propio llegan con los cargos por día (I7).
+- Hasta BSM-31 no hay cómo anular un cargo: un plan o un precio con cargos no se corrige en ese lapso. Producción solo tiene datos de prueba (D42(4)), así que no estorba.
+- «La cuenta empieza el» tiene sus rutas (`/api/negocio/cuenta-desde`) y no entra en la respuesta pública del negocio, que CS-11 limita a tres campos. La cuenta del cliente la lleva también, porque el `OPERATOR` no tiene permiso en Configuración (D50(5)) y debe ver el aviso. Acepta cualquier fecha desde el 1-ene-2025, también futura; moverla no borra cargos.
+- El detalle del cliente gana una tarjeta «Cuenta» con cargos y saldo: es el único consumidor de la API en esta rama y BSM-31 la convierte en el estado de cuenta.
+- La generación ocurre dentro de un `GET`; el cargo guarda como creador al usuario que abrió la cuenta. Es idempotente por la llave de la base.
+- `V6` junta la tabla y la columna de `NEGOCIO`; las columnas de anulación y el motivo van desde el principio, como en `V4`.
+- La spec medía 948 palabras en el primer borrador y quedó en 895 sin quitar reglas.
+
+**Pendiente del dueño:** aprobar la spec; confirmar CD-30 y CD-33; fusionar #149 cuando pueda. El boceto de la tarjeta «Cuenta» y del campo de Configuración (CA4) y el contenido de `V6` con los permisos (CA5) se aprueban al inicio del plan.
