@@ -22,6 +22,13 @@ public interface RepositorioDeCargos {
     // Los cargos de las motos del cliente, anulados incluidos.
     List<Cargo> cargosDelCliente(Long idCliente);
 
+    // D54(1), D57(2): ¿hay cargos sin anular de esa moto con fecha desde «desde» hasta antes de «hastaAntesDe»?
+    // Sin límite superior si es nula. Con ellos, un plan no se corrige.
+    boolean hayCargosSinAnularDeLaMoto(Long idMoto, LocalDate desde, LocalDate hastaAntesDe);
+
+    // Lo mismo para cualquier moto: con cargos de mensualidad en esa vigencia, el precio no se corrige.
+    boolean hayCargosSinAnularDeMensualidad(LocalDate desde, LocalDate hastaAntesDe);
+
     // Todos o ninguno: si uno repite un cargo que ya hay, no se guarda ninguno y lanza CargoRepetidoException.
     void guardar(List<CargoNuevo> cargos);
 }

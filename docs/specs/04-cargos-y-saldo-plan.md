@@ -89,7 +89,9 @@ El paso 3, en la generación dentro de un `GET`: dos aperturas a la vez intentan
   > 151 pruebas antes, 164 después (+13: `LibroDeCuentaTest` 4, `CuentaApiTest` 9); `PermisosTest` y la barrida de `401` suman `CARGOS` y las tres rutas; jar de 65.478.574 bytes. CD-28, CD-29 y CD-30 pasan sobre la base por la API; cuatro aperturas a la vez dan `200` y tres cargos (en H2 chocaron y se releyó). El `OPERATOR` lee la cuenta y recibe `403` en `/api/negocio/cuenta-desde`.
   > Nuevo: `Modulo.CARGOS` y su fila `VER` del `OPERATOR`, `LibroDeCuenta` (caso de uso), `CuentaController` y tres DTO en `cuenta/adaptadores/`, `CargoRepetidoException`. `guardar` recibe la lista y es todo o nada: así el choque en PostgreSQL no deja la transacción a medias. `MotoACobrar` trae placa y descripción para la pantalla.
   > Pendiente para el paso 6: el choque real en PostgreSQL (aquí solo se probó en H2).
-- [ ] 4. Poner las dos guardas
+- [x] 4. Poner las dos guardas
+  > 164 pruebas antes, 167 después (+3 en `CuentaApiTest`, más `LibroDeCuentaTest` ajustado a la interfaz); las de BSM-20 y BSM-21 siguen en verde sin tocarlas. CD-31: con el cargo del 9-nov, corregir el plan y corregir la mensualidad dan `409` y nada cambia; un plan futuro y un precio programado, sin cargos, se corrigen y se anulan como antes. CD-33: mensual a mensual da `409` con `campos.tipo`; por días a por días, por días a mensual y un mensual programado detrás de por días se aceptan; un mensual que cae sobre el mensual vigente da `409`. Jar de 65.480.544 bytes.
+  > Textos de los dos `409` de corrección, preguntados al dueño: «Ya tiene mensualidades anotadas: el plan no se corrige.» y «Ya hay mensualidades anotadas con este precio: no se corrige. Ponga un precio nuevo.». `RepositorioDeCargos` suma dos preguntas de «hay cargos sin anular» y `SeriePrecios.siguienteDesde` da el fin de la vigencia de un precio.
 - [ ] 5. Construir las pantallas
 - [ ] 6. Recorrer en local y comprobar `V6`
 - [ ] 7. Comprobar CA1 a CA13

@@ -12,6 +12,7 @@ import com.example.parking_management.model.cliente.Cliente;
 import com.example.parking_management.model.moto.Moto;
 import com.example.parking_management.model.moto.PlanMoto;
 import com.example.parking_management.model.moto.TipoPlan;
+import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
 import com.example.parking_management.repository.ClienteRepository;
 import com.example.parking_management.repository.MotoRepository;
 import org.springframework.data.domain.AuditorAware;
@@ -31,13 +32,15 @@ public class MotoService {
 
     private final MotoRepository motoRepository;
     private final ClienteRepository clienteRepository;
+    private final RepositorioDeCargos cargos;
     private final AuditorAware<String> auditor;
     private final Clock clock;
 
-    public MotoService(MotoRepository motoRepository, ClienteRepository clienteRepository,
+    public MotoService(MotoRepository motoRepository, ClienteRepository clienteRepository, RepositorioDeCargos cargos,
                        AuditorAware<String> auditor, Clock clock) {
         this.motoRepository = motoRepository;
         this.clienteRepository = clienteRepository;
+        this.cargos = cargos;
         this.auditor = auditor;
         this.clock = clock;
     }
@@ -66,14 +69,15 @@ public class MotoService {
     public MotoResponse cambiarPlan(Long id, CambioDePlanRequest request) {
         Moto moto = buscarParaTocarElPlan(id);
         revisarFechaLibre(moto, request.getDesde(), null);
+        revisarQueNoSeaMensualAMensual(moto, request);
         agregarPlan(moto, request.getTipo(), request.getDesde());
         // La respuesta lleva el id del cambio nuevo, que la pantalla usa para anularlo (D53(14)).
         motoRepository.flush();
         return aRespuesta(moto);
     }
 
-    // D54(1): un plan mal anotado no se reescribe, se anula y se crea otro, así queda lo que había (RN-10). Hoy ninguna
-    // moto tiene cargos; qué pasa cuando los tenga lo decide I4.
+    // D54(1): un plan mal anotado no se reescribe, se anula y se crea otro, así queda lo que había (RN-10). D58(1): con
+    // cargos sin anular en su vigencia no se corrige (CD-31).
     @Transactional
     public MotoResponse corregirPlan(Long id, Long idPlan, PlanRequest request) {
         Moto moto = buscarParaTocarElPlan(id);
@@ -82,6 +86,7 @@ public class MotoService {
             throw new ConflictoException("Ese plan está anulado.");
         }
         revisarFechaLibre(moto, request.getDesde(), plan);
+        revisarQueNoTengaCargos(moto, plan);
         anular(plan);
         agregarPlan(moto, request.getTipo(), request.getDesde());
         motoRepository.flush();
@@ -185,6 +190,29 @@ public class MotoService {
                 .anyMatch(p -> p != corregido && p.getFechaAnulacion() == null && p.getDesde().equals(desde));
         if (ocupada) {
             throw new ConflictoException("Ya hay un plan desde esa fecha.", "desde");
+        }
+    }
+
+    // D58(15), CD-33: sin prorrateo y con el día de pago igual al de ingreso (RN-02), pasar de mensual a mensual
+    // cobraría dos veces el mismo tramo; el día de pago se mueve corrigiendo el plan. Se compara con el plan sin
+    // anular que rige en la fecha del cambio, no con el de hoy: así vale también para un cambio programado.
+    private static void revisarQueNoSeaMensualAMensual(Moto moto, CambioDePlanRequest request) {
+        boolean rigeMensual = moto.getPlanes().stream()
+                .filter(p -> p.getFechaAnulacion() == null && !p.getDesde().isAfter(request.getDesde()))
+                .max(Comparator.comparing(PlanMoto::getDesde))
+                .map(p -> p.getTipo() == TipoPlan.MENSUAL).orElse(false);
+        if (rigeMensual && request.getTipo() == TipoPlan.MENSUAL) {
+            throw new ConflictoException("La moto ya es mensual", "tipo");
+        }
+    }
+
+    // CD-31: el plan rige hasta antes de que empiece el siguiente sin anular.
+    private void revisarQueNoTengaCargos(Moto moto, PlanMoto plan) {
+        LocalDate hastaAntesDe = moto.getPlanes().stream()
+                .filter(p -> p != plan && p.getFechaAnulacion() == null && p.getDesde().isAfter(plan.getDesde()))
+                .map(PlanMoto::getDesde).min(Comparator.naturalOrder()).orElse(null);
+        if (cargos.hayCargosSinAnularDeLaMoto(moto.getId(), plan.getDesde(), hastaAntesDe)) {
+            throw new ConflictoException("Ya tiene mensualidades anotadas: el plan no se corrige.");
         }
     }
 

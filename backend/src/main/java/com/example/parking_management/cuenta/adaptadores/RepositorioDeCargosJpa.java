@@ -77,6 +77,23 @@ class RepositorioDeCargosJpa implements RepositorioDeCargos {
                 .toList();
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hayCargosSinAnularDeLaMoto(Long idMoto, LocalDate desde, LocalDate hastaAntesDe) {
+        return cargos.haySinAnularDeLaMoto(idMoto, desde, tope(hastaAntesDe));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean hayCargosSinAnularDeMensualidad(LocalDate desde, LocalDate hastaAntesDe) {
+        return cargos.haySinAnularDeUnTipo(TipoDeCargo.MENSUALIDAD, desde, tope(hastaAntesDe));
+    }
+
+    // Un parámetro nulo no tiene tipo para PostgreSQL: sin límite se usa una fecha que ningún cargo alcanza.
+    private static LocalDate tope(LocalDate hastaAntesDe) {
+        return hastaAntesDe != null ? hastaAntesDe : LocalDate.of(9999, 12, 31);
+    }
+
     // En PostgreSQL un choque aborta la transacción entera: por eso va en una sola, con rollback completo, y quien
     // llama relee en otra (CD-22).
     @Override

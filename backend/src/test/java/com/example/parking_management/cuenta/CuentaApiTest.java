@@ -234,4 +234,80 @@ class CuentaApiTest {
 
         assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM parqueadero.CARGO", Integer.class)).isEqualTo(3);
     }
+
+    private static String plan(String tipo, String desde) {
+        return "{\"tipo\":\"" + tipo + "\",\"desde\":\"" + desde + "\"}";
+    }
+
+    private long idPlanVigente(long cliente) throws Exception {
+        String cuerpo = enviar(get("/api/clientes/{id}", cliente), admin).andReturn().getResponse().getContentAsString();
+        return json.readTree(cuerpo).at("/motos/0/planVigente/id").asLong();
+    }
+
+    private long idMotoDe(long cliente) throws Exception {
+        String cuerpo = enviar(get("/api/clientes/{id}", cliente), admin).andReturn().getResponse().getContentAsString();
+        return json.readTree(cuerpo).at("/motos/0/id").asLong();
+    }
+
+    // CD-31: con el cargo del 9-nov sin anular, ni el plan ni el precio de la mensualidad se corrigen; no cambia nada.
+    @Test
+    void conCargosSinAnularNiElPlanNiElPrecioSeCorrigen() throws Exception {
+        long cliente = clienteMensualDelDia9();
+        long moto = idMotoDe(cliente);
+        long delAlta = idPlanVigente(cliente);
+        enviar(put("/api/negocio/cuenta-desde"), admin, INICIO).andExpect(status().isOk());
+        enviar(get("/api/clientes/{id}/cuenta", cliente), admin).andExpect(jsonPath("$.cargos", hasSize(3)));
+
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delAlta), admin, plan("MENSUAL", "2026-01-10"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Ya tiene mensualidades anotadas: el plan no se corrige."));
+        assertThat(idPlanVigente(cliente)).isEqualTo(delAlta);
+
+        long precio = jdbc.queryForObject("SELECT ID_PRECIO FROM parqueadero.PRECIO WHERE CONCEPTO = 'MENSUALIDAD'", Long.class);
+        enviar(post("/api/precios/{id}/correccion", precio), admin, "{\"valor\":30000}")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message")
+                        .value("Ya hay mensualidades anotadas con este precio: no se corrige. Ponga un precio nuevo."));
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM parqueadero.PRECIO WHERE FECHA_ANULACION IS NULL", Integer.class))
+                .isEqualTo(1);
+    }
+
+    // CD-31: un precio programado y un plan futuro, sin cargos, se corrigen o se anulan como hasta ahora.
+    @Test
+    void sinCargosElPlanFuturoYElPrecioProgramadoSeSiguenTocando() throws Exception {
+        long cliente = clienteMensualDelDia9();
+        long moto = idMotoDe(cliente);
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2026-12-01")).andExpect(status().isOk());
+        String respuesta = enviar(get("/api/clientes/{id}", cliente), admin).andReturn().getResponse().getContentAsString();
+        long delCambio = json.readTree(respuesta).at("/motos/0/cambiosProgramados/0/id").asLong();
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delCambio), admin, plan("POR_DIAS", "2026-12-05"))
+                .andExpect(status().isOk());
+
+        enviar(post("/api/precios"), admin, "{\"concepto\":\"MENSUALIDAD\",\"valor\":30000,\"desde\":\"2027-01-01\"}")
+                .andExpect(status().isOk());
+        long programado = jdbc.queryForObject(
+                "SELECT ID_PRECIO FROM parqueadero.PRECIO WHERE DESDE = DATE '2027-01-01'", Long.class);
+        enviar(post("/api/precios/{id}/anulacion", programado), admin).andExpect(status().isOk());
+    }
+
+    // CD-33: de mensual a mensual da 409 con el campo tipo, y el plan queda como estaba. De por días a por días y
+    // de por días a mensual se aceptan; se compara con el plan que rige en la fecha del cambio.
+    @Test
+    void deMensualAMensualDa409YLosDemasCambiosSeAceptan() throws Exception {
+        long cliente = clienteMensualDelDia9();
+        long moto = idMotoDe(cliente);
+        long delAlta = idPlanVigente(cliente);
+
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("MENSUAL", "2026-11-20"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("La moto ya es mensual"))
+                .andExpect(jsonPath("$.campos.tipo").value("La moto ya es mensual"));
+        assertThat(idPlanVigente(cliente)).isEqualTo(delAlta);
+
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2026-12-01")).andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2026-12-10")).andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("MENSUAL", "2026-12-20")).andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes", moto), admin, plan("MENSUAL", "2026-11-25"))
+                .andExpect(status().isConflict());
+    }
 }

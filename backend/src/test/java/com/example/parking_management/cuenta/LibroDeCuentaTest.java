@@ -62,6 +62,16 @@ class LibroDeCuentaTest {
             return List.copyOf(guardados);
         }
 
+        @Override
+        public boolean hayCargosSinAnularDeLaMoto(Long idMoto, LocalDate desde, LocalDate hastaAntesDe) {
+            return false;
+        }
+
+        @Override
+        public boolean hayCargosSinAnularDeMensualidad(LocalDate desde, LocalDate hastaAntesDe) {
+            return false;
+        }
+
         // Si hay «competencia», otra petición guarda sus cargos justo antes que esta, y esta choca (RNF-25).
         @Override
         public void guardar(List<CargoNuevo> nuevos) {
