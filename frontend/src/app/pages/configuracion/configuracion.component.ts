@@ -5,15 +5,17 @@ import { ApiService } from '../../core/services/api.service';
 import { camposDe } from '../../shared/errores';
 import { PRIMERA_ENTRADA } from '../../shared/formato';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { ListaDelPagoComponent } from './lista-del-pago.component';
 import type { Negocio } from '../../core/models';
 
 // RF-37: el ADMIN edita el nombre, el WhatsApp (que es también el Nequi, D50(2)) y la dirección del negocio, y la
-// fecha desde la que la app anota mensualidades (D58(8), D58(16)), que no es pública (CS-11) y se guarda aparte.
+// fecha desde la que la app anota mensualidades (D58(8), D58(16)), que no es pública (CS-11) y se guarda aparte, y
+// las dos listas que ofrece el pago (RF-27, RF-28, D59). Solo el ADMIN llega aquí (D59(4)).
 // La protección es el permiso de configuración en la API; esta pantalla solo muestra lo que responde.
 @Component({
   selector: 'app-configuracion',
   standalone: true,
-  imports: [FormsModule, PageHeaderComponent],
+  imports: [FormsModule, PageHeaderComponent, ListaDelPagoComponent],
   template: `
     <app-page-header title="Configuración del negocio"></app-page-header>
 
@@ -105,6 +107,13 @@ import type { Negocio } from '../../core/models';
             <button type="submit" class="btn-primary" [disabled]="guardandoInicio || !inicio">Guardar fecha</button>
           </div>
         </form>
+
+        <app-lista-del-pago lista="receptores" titulo="Quién recibe el dinero"
+          ayuda="Personas de la familia que reciben pagos. No necesitan entrar a la app."
+          etiquetaAgregar="Agregar persona" desactivado="Ya no recibe pagos" vacio="Todavía no hay nadie en la lista."></app-lista-del-pago>
+        <app-lista-del-pago lista="canales" titulo="Canales de transferencia"
+          ayuda="Por dónde llegan las transferencias. Al registrar un pago, elegirlo es opcional."
+          etiquetaAgregar="Agregar canal" desactivado="Desactivado"></app-lista-del-pago>
       }
     </div>
   `,

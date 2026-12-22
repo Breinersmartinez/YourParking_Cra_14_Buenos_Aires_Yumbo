@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import type {
-  AuthResponse, Cliente, ClienteDatos, Cuenta, CuentaDesde, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
+  AuthResponse, Cliente, ClienteDatos, Cuenta, CuentaDesde, ListaDelPago, Moto, MotoDatos, MotoNueva, Negocio, OpcionDelPago, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -63,4 +63,11 @@ export class ApiService {
   updateNegocio(data: Negocio): Observable<Negocio> { return this.http.put<Negocio>(`${BASE_URL}/api/negocio`, data); }
   getCuentaDesde(): Observable<CuentaDesde> { return this.http.get<CuentaDesde>(`${BASE_URL}/api/negocio/cuenta-desde`); }
   ponerCuentaDesde(cuentaDesde: string): Observable<CuentaDesde> { return this.http.put<CuentaDesde>(`${BASE_URL}/api/negocio/cuenta-desde`, { cuentaDesde }); }
+
+  getOpciones(lista: ListaDelPago): Observable<OpcionDelPago[]> { return this.http.get<OpcionDelPago[]>(`${BASE_URL}/api/${lista}`); }
+  agregarOpcion(lista: ListaDelPago, nombre: string): Observable<OpcionDelPago> { return this.http.post<OpcionDelPago>(`${BASE_URL}/api/${lista}`, { nombre }); }
+  renombrarOpcion(lista: ListaDelPago, id: number, nombre: string): Observable<OpcionDelPago> { return this.http.put<OpcionDelPago>(`${BASE_URL}/api/${lista}/${id}`, { nombre }); }
+  activarOpcion(lista: ListaDelPago, id: number, activa: boolean): Observable<OpcionDelPago> {
+    return this.http.post<OpcionDelPago>(`${BASE_URL}/api/${lista}/${id}/${activa ? 'activacion' : 'desactivacion'}`, {});
+  }
 }

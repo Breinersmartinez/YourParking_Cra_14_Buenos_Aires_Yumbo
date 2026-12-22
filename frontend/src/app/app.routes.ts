@@ -2,7 +2,7 @@ import { Routes } from '@angular/router';
 import { LandingComponent } from './landing/landing.component';
 import { LoginComponent } from './auth/login/login.component';
 import { AdminLayoutComponent } from './layouts/admin-layout.component';
-import { authGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard } from './core/guards/auth.guard';
 import { ClienteDetalleComponent } from './pages/clientes/cliente-detalle.component';
 import { ClienteNuevoComponent } from './pages/clientes/cliente-nuevo.component';
 import { ClientesComponent } from './pages/clientes/clientes.component';
@@ -25,7 +25,7 @@ export const routes: Routes = [
       { path: 'clientes/:id', component: ClienteDetalleComponent },
       { path: 'usuarios', component: UsersComponent },
       { path: 'tarifas', component: TarifasComponent },
-      { path: 'configuracion', component: ConfiguracionComponent },
+      { path: 'configuracion', component: ConfiguracionComponent, canActivate: [adminGuard] },
     ],
   },
   { path: '**', redirectTo: '' },
