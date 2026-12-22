@@ -2434,8 +2434,8 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
 
 **Decidido por la IA sin preguntar, a revisar con la spec**
 - CD-17 (`DEBE` con 11 días de atraso) pasa de BSM-28 a BSM-30: los estados nacen con los pagos, y calcularlos antes sería rehacerlos. BSM-28 solo prueba CD-05, 09, 11, 12, 18 sin pago, 22 y los casos nuevos.
-- El ciclo que empieza el mismo día de la baja se cobra y los siguientes no (CD-30). Lo propuse en la duda 4 y el dueño respondió solo que no se reactiva; falta que lo confirme.
-- Un cambio de mensual a mensual suma los ciclos del plan nuevo a los ya cobrados, y puede quedar un ciclo recién cobrado y otro que empieza días después (CD-33). Es lo que dice RF-03 («no altera cargos anteriores»), pero el dueño no lo ha visto; falta que lo confirme.
+- El ciclo que empieza el mismo día de la baja se cobra y los siguientes no (CD-30). Lo propuse en la duda 4; el dueño lo confirmó al aprobar la spec (D58(15)): así el resultado no depende de si la app se abrió antes o después de registrar la baja, y si el cliente no usó ese mes, el `ADMIN` anula el cargo con motivo (BSM-31).
+- Un cambio de mensual a mensual sumaba los ciclos del plan nuevo a los ya cobrados (CD-33, primera versión). El dueño lo rechazó al aprobar la spec y lo cambió por un `409` (D58(15), spec v0.2): sin prorrateo se cobraría dos veces el mismo tramo.
 - Sin precio de la mensualidad el día del ciclo no se genera el cargo; se genera cuando el `ADMIN` pone el precio (D53(4)), porque la generación omite solo las fechas que ya tienen cargo.
 - La llave del cargo es (moto, tipo, fecha), con los anulados dentro, y `TIPO` ya admite `DIA` para I7; I4 solo escribe `MENSUALIDAD` (D39(7)). El `CHECK` lista los dos valores desde `V6` para no cambiarlo en I7.
 - «Con cargos» significa un cargo sin anular, de esa moto o de la mensualidad, cuya fecha cae dentro de la vigencia del plan o del precio que se corrige, sin guardar el precio en el cargo. La guarda cubre planes y la mensualidad; la del día de cliente y la del precio propio llegan con los cargos por día (I7).
@@ -2446,4 +2446,13 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
 - `V6` junta la tabla y la columna de `NEGOCIO`; las columnas de anulación y el motivo van desde el principio, como en `V4`.
 - La spec medía 948 palabras en el primer borrador y quedó en 895 sin quitar reglas.
 
-**Pendiente del dueño:** aprobar la spec; confirmar CD-30 y CD-33; fusionar #149 cuando pueda. El boceto de la tarjeta «Cuenta» y del campo de Configuración (CA4) y el contenido de `V6` con los permisos (CA5) se aprueban al inicio del plan.
+**Pendiente del dueño:** fusionar #149; después, aprobar el boceto de la tarjeta «Cuenta» y del campo de Configuración (CA4) y las aprobaciones juntas del plan (CA5).
+
+**Aprobación de la spec (2026-12-21, v0.2).** El dueño la aprobó con dos puntos, que quedan en el análisis v0.47 como D58(15): CD-30 confirmado tal como está, y CD-33 cambiado a un `409` («La moto ya es mensual», campo `tipo`) para el cambio de mensual a mensual; mover el día de pago es corregir el plan, que exige no tener cargos sin anular (D54(1), CD-31). El solapamiento de mensual a por días se decide en I7 (spec 3 y fila de I7 del plan).
+- Decidido por la IA sin preguntar:
+  - El `409` compara con el plan sin anular que rige en la fecha del cambio, no con el de hoy: así también vale para un cambio programado detrás de otro.
+  - De por días a por días el cambio sigue aceptándose: no cobra nada y el dueño solo nombró el caso mensual. Si molesta, es una línea más.
+  - El `409` lleva el campo `tipo`, con el mismo mecanismo de `campos` que la placa; la pantalla de planes lo pone junto a la casilla del tipo.
+  - CD-33 pasa de prueba del dominio a prueba de MockMvc (CA9), porque la regla vive en el servicio de planes del CRUD y no en el dominio de cuenta.
+  - La spec se recortó de 948 a 895 palabras: salió el caso borde del precio puesto tarde, que repetía una regla de 4.2.
+- Hallazgo: el PR #149 seguía abierto (`mergedAt` nulo) al empezar esta sesión; la rama aún no lo tiene y el choque en `PLAN_DESARROLLO.md` y `decisiones.md` queda por resolver cuando se fusione.

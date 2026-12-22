@@ -1,7 +1,7 @@
 # Cargos y saldo: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.1 · 2026-12-21 · spec de la primera parte de I4 (BSM-28) · con las respuestas del dueño (D58); receptores y canales, pagos, anulaciones, cuaderno y pago inicial son BSM-29 a BSM-34
-**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.46, [`03-clientes-motos.md`](./03-clientes-motos.md) v0.8, [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+**Estado:** v0.2 · 2026-12-21 · con D58(15): un cambio de mensual a mensual da `409` y CD-30 queda confirmado · spec de la primera parte de I4 (BSM-28) · con las respuestas del dueño (D58); receptores y canales, pagos, anulaciones, cuaderno y pago inicial son BSM-29 a BSM-34
+**Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.47, [`03-clientes-motos.md`](./03-clientes-motos.md) v0.8, [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
 
@@ -11,19 +11,19 @@ El sistema genera solo el cargo de cada ciclo mensual y calcula lo que debe cada
 
 - **CG1.** Generar los cargos omitidos hasta hoy, sin duplicar (RF-05, RNF-25, D12).
 - **CG2.** Guardar en cada cargo el precio de su ciclo (RN-09, D6).
-- **CG3.** Mostrar los cargos y el saldo de un cliente (RF-07).
+- **CG3.** Mostrar cargos y saldo del cliente (RF-07).
 - **CG4.** No corregir un plan ni un precio con cargos sin anular (D54(1), D57(2), D58(1)).
 
 ## 3. Fuera de alcance
 
-Pagos, estados y atraso (BSM-30); anular cargos (BSM-31); cuaderno (BSM-32, BSM-33); pago inicial (BSM-34); días de cliente y la guarda de su precio (I7); reactivar (D58(4)).
+Pagos, estados y atraso (BSM-30); anular cargos (BSM-31); cuaderno (BSM-32, BSM-33); pago inicial (BSM-34); días de cliente, la guarda de su precio y el solapamiento de mensual a por días (I7, D58(15)); reactivar (D58(4)).
 
 ## 4. Diseño
 
 ### 4.1 Datos
 
-- `V6__cargos.sql` solo agrega una tabla y una columna con nulo: el jar anterior arranca (4.4).
-- `CARGO`: moto, tipo, fecha del ciclo, valor y anulación con fecha, usuario y motivo (RF-08, RN-10). Una fila por moto, tipo y fecha, anuladas incluidas: un cargo anulado no se regenera (RNF-25, D58(1)).
+- `V6__cargos.sql` solo agrega una tabla y una columna con nulo (4.4).
+- `CARGO`: moto, tipo, fecha del ciclo, valor y anulación con fecha, usuario y motivo (RF-08, RN-10). Una fila por moto, tipo y fecha, anuladas incluidas: un anulado no se regenera (RNF-25, D58(1)).
 - `TIPO` admite `DIA` para I7; I4 solo escribe `MENSUALIDAD` (D39(7)).
 - `NEGOCIO.CUENTA_DESDE` es «La cuenta empieza el» (D58(8)).
 
@@ -57,35 +57,34 @@ ALTER TABLE NEGOCIO ADD COLUMN CUENTA_DESDE date;
 
 ### 4.2 Reglas
 
-- Un plan mensual cobra un ciclo por mes, el día de su `DESDE`, con tope en el último día del mes; llega hasta la víspera del siguiente. Pagar no lo mueve (RN-02, RN-17, CD-11, CD-25, CD-26).
-- Cada plan sin anular cobra los ciclos desde su `DESDE` hasta antes del `DESDE` del siguiente; un cambio no toca cargos anteriores (RF-03, CD-33). Por días no genera cargos hasta I7.
-- Se genera un cargo por cada ciclo de hoy o antes, en America/Bogota, desde «La cuenta empieza el» y sin cargo de esa moto en esa fecha; sin esa fecha, ninguno (RN-14, D58(8), CD-12, CD-28, CD-29).
+- Un plan mensual cobra un ciclo por mes, el día de su `DESDE`, con tope en el último día del mes; pagar no lo mueve (RN-02, RN-17, CD-11, CD-25, CD-26).
+- Cada plan sin anular cobra los ciclos desde su `DESDE` hasta antes del `DESDE` del siguiente; un cambio no toca cargos anteriores (RF-03). De mensual a mensual da `409` «La moto ya es mensual», con el campo `tipo`: el día de pago se mueve corrigiendo el plan (RN-02, D58(15), CD-33). Por días no genera cargos hasta I7.
+- Se genera un cargo por cada ciclo de hoy o antes (America/Bogota), desde «La cuenta empieza el» y sin cargo de esa moto en esa fecha; sin esa fecha, ninguno (RN-14, D58(8), CD-12, CD-28, CD-29).
 - De baja la moto o el cliente: ciclos hasta el día de la baja, incluido (RF-04, RN-15, CD-30). Primer plan futuro: sin cargos hasta esa fecha (D56, CD-27).
 - El valor es la mensualidad que rige el día del ciclo (RN-09, D57(1), CD-09). Sin precio ese día no hay cargo; se genera al ponerlo (D53(4)).
 - Toda consulta de la cuenta genera antes los cargos omitidos del cliente; si dos aperturas chocan, la base rechaza el repetido y se relee (D12, D39(3), RNF-25, CD-22).
-- Corregir un plan, o un precio de la mensualidad, con un cargo sin anular dentro de su vigencia da `409` (D54(1), D57(2), CD-31).
+- Corregir un plan o un precio de la mensualidad con un cargo sin anular en su vigencia da `409` (D54(1), D57(2), CD-31).
 - Saldo es la suma de los cargos válidos; los pagos llegan en BSM-30 (RN-06, CD-05).
 - «La cuenta empieza el» no es anterior al 1-ene-2025 (D55); moverla no borra cargos (RN-10).
 
 ### 4.3 Dominio y API
 
-- Paquete `cuenta`: ciclos, cargos y saldo en `dominio` de Java puro, con el reloj inyectado; planes y cargos se piden por una interfaz del dominio, como los precios (RNF-23, D32).
+- Paquete `cuenta`: ciclos, cargos y saldo en `dominio` de Java puro con reloj inyectado; planes y cargos se piden por una interfaz del dominio, como los precios (RNF-23, D32).
 - `Modulo` suma `CARGOS` y el `OPERATOR` solo ve (D58(9), D58(11)). `SecurityConfig` no cambia; sin `sort` (D58(12)).
-- `GET /api/clientes/{id}/cuenta`: cargos, saldo y «La cuenta empieza el», que sin valor avisa: `CARGOS` `VER`.
+- `GET /api/clientes/{id}/cuenta`: cargos, saldo y «La cuenta empieza el», que sin valor avisa; `CARGOS` `VER`.
 - `GET` y `PUT /api/negocio/cuenta-desde`: `CONFIGURACION` `VER` y `ACTUALIZAR`, con `@Valid` (RNF-16). El `GET` público del negocio no cambia (CS-11).
 - El servicio de planes y `CambiosDePrecios` preguntan a la cuenta si hay cargos.
 
 ### 4.4 Pantallas
 
-- Detalle del cliente: tarjeta «Cuenta» con cargos (moto, fecha, valor) y saldo; avisa si falta la fecha (RF-07).
+- Detalle del cliente: tarjeta «Cuenta» con cargos y saldo; avisa si falta la fecha (RF-07).
 - Configuración, solo `ADMIN`: campo «La cuenta empieza el» (D58(8)).
-- Sistema de I2 y `shared/ui`; el error junto a su campo (RNF-16).
+- Sistema de I2 y `shared/ui`; error junto a su campo (RNF-16).
 
 ## 5. Casos borde
 
 - **Servidor dormido:** se generan los omitidos con su fecha original (RF-05, CD-22).
-- **Cambio de mensual a mensual:** el plan nuevo suma ciclos a los cobrados; puede haber dos cargos seguidos (RF-03, CD-33).
-- **Precio puesto tarde:** el ciclo sin precio se cobra al ponerlo (D53(4)).
+- **Mensual a mensual:** `409` (RN-02, D58(15), CD-33).
 
 ## 6. Criterios de aceptación (sí o no)
 
@@ -96,18 +95,18 @@ ALTER TABLE NEGOCIO ADD COLUMN CUENTA_DESDE date;
 Antes de programar:
 
 - **CA4.** El dueño aprobó el boceto de la tarjeta «Cuenta» y del campo de Configuración, a 360 px y en escritorio.
-- **CA5.** El dueño aprobó `V6__cargos.sql`, `CARGOS` en `Modulo` y la fila del `OPERATOR` en `Permisos`.
+- **CA5.** El dueño aprobó `V6__cargos.sql`, `CARGOS` en `Modulo`, la fila del `OPERATOR` en `Permisos` y el `409` nuevo del cambio de plan.
 
 Al programar:
 
-- **CA6.** Dominio sin Spring, con reloj inyectado: CD-05, 09, 11, 12, 18 sin pago, 22, 25 a 30 y 33.
+- **CA6.** Dominio sin Spring, con reloj inyectado: CD-05, 09, 11, 12, 18 sin pago, 22 y 25 a 30.
 - **CA7.** ArchUnit en verde; la base rechaza un cargo repetido y dos peticiones a la vez no duplican.
-- **CA8.** MockMvc: `ADMIN` y `OPERATOR` leen la cuenta; el `OPERATOR` recibe `403` al poner la fecha; `401` sin token; `400` con el campo si la fecha es anterior a 2025.
-- **CA9.** Corregir un plan o un precio con cargos da `409`; sin cargos, corrige como hoy (CD-31).
+- **CA8.** MockMvc: `ADMIN` y `OPERATOR` leen la cuenta; el `OPERATOR` recibe `403` al poner la fecha; `401` sin token; `400` con el campo si es anterior a 2025.
+- **CA9.** Corregir un plan o un precio con cargos da `409`; sin cargos, corrige como hoy (CD-31). Cambiar de mensual a mensual da `409` con el campo `tipo` (CD-33).
 - **CA10.** PostgreSQL: `V6` sobre `V5`, el jar anterior arranca y `app` no borra (4.4, RN-10).
 - **CA11.** Datos ficticios; RNF-28 (D47) sin hallazgos.
 - **CA12.** `clean verify`, `lint` y `build` en verde; 360 px y escritorio, con `400` y `409`.
-- **CA13.** `API.md` y `DICCIONARIO_DATOS.md` al día; `EXPLICACION_SISTEMA.md` suma la cuenta en 900 palabras.
+- **CA13.** `API.md` y `DICCIONARIO_DATOS.md` al día; `EXPLICACION_SISTEMA.md`, en 900 palabras.
 
 ## 7. Decisiones
 
