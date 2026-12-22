@@ -30,7 +30,7 @@ public class ReceptorService {
     // D59(5): «Marta» y «marta» son la misma persona, esté activa o no.
     @Transactional
     public ReceptorResponse agregar(ReceptorRequest request) {
-        String nombre = request.getNombre().strip();
+        String nombre = request.getNombre();
         if (receptorRepository.existsByNombreIgnoreCase(nombre)) {
             throw new ConflictoException("Ya está en la lista.", "nombre");
         }
@@ -43,7 +43,7 @@ public class ReceptorService {
     @Transactional
     public ReceptorResponse renombrar(Long id, ReceptorRequest request) {
         Receptor receptor = buscar(id);
-        String nombre = request.getNombre().strip();
+        String nombre = request.getNombre();
         if (receptorRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
             throw new ConflictoException("Ya está en la lista.", "nombre");
         }

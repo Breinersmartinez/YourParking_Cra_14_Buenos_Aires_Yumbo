@@ -1,6 +1,6 @@
 # Receptores y canales: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.2 · 2026-12-22 · aprobada en el punto de control 1 con D59 (análisis v0.49) · spec de la segunda parte de I4 (BSM-29) · pagos, anulaciones, cuaderno y pago inicial son BSM-30 a BSM-34
+**Estado:** v0.3 · 2026-12-22 · con las dos citas que pidió la validación · v0.2 aprobada en el punto de control 1 con D59 (análisis v0.49) · spec de la segunda parte de I4 (BSM-29) · pagos, anulaciones, cuaderno y pago inicial son BSM-30 a BSM-34
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.49, [`04-cargos-y-saldo.md`](./04-cargos-y-saldo.md) v0.4 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -64,8 +64,8 @@ INSERT INTO CANAL_TRANSFERENCIA (NOMBRE) VALUES ('Nequi'), ('Bancolombia');
 - Desactivar no borra ni cambia lo ya anotado; quien está desactivado no se ofrece en un pago nuevo (RN-10, D14).
 - Activar lo devuelve a la lista (D59(2)).
 - Cambiar el nombre corrige cómo se ve en todas partes, también en los pagos anteriores (D59(3)).
-- Desactivar lo desactivado, o activar lo activo, no da error.
-- Orden: primero los activos, cada grupo por nombre.
+- Desactivar lo desactivado, o activar lo activo, no da error (`decisiones.md`, BSM-29).
+- Orden: primero los activos, cada grupo por nombre (`decisiones.md`, BSM-29).
 
 ### 4.3 API
 

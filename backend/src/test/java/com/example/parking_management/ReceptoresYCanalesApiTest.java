@@ -119,7 +119,8 @@ class ReceptoresYCanalesApiTest {
         enviar(post("/api/canales"), admin, nombre("NEQUI")).andExpect(status().isConflict());
     }
 
-    // RNF-16: sin nombre, con solo espacios o con 41 letras, 400 con el campo; el mensaje es el aprobado.
+    // RNF-16: sin nombre, con solo espacios o con 41 letras, 400 con el campo; el mensaje es el aprobado. Los espacios
+    // de los extremos no cuentan para el tope de 40.
     @Test
     void unNombreVacioOLargoDa400() throws Exception {
         for (String lista : LISTAS) {
@@ -129,7 +130,8 @@ class ReceptoresYCanalesApiTest {
             }
             enviar(post(lista), admin, nombre("x".repeat(41))).andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.campos.nombre").value("El nombre va hasta 40 letras."));
-            enviar(post(lista), admin, nombre("x".repeat(40))).andExpect(status().isCreated());
+            enviar(post(lista), admin, nombre("  " + "x".repeat(40) + "  ")).andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.nombre").value("x".repeat(40)));
         }
     }
 

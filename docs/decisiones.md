@@ -2440,6 +2440,15 @@ Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/moc
   - Sin `UNIQUE` en la base: los repetidos los compara el servicio, porque un solo `ADMIN` escribe.
   - Desactivar o activar dos veces responde igual, sin error.
   - Orden: primero los activos, cada grupo por nombre.
+- **Validación en sesión nueva (2026-12-22, sobre `66848a4`): «sirve con reservas».** CA2 a CA12 se cumplen, también en PostgreSQL y en pantalla. Respuesta, en la misma rama:
+  - CA1: dos viñetas de 4.2 no citaban nada. Ahora citan `decisiones.md`, BSM-29, donde están esas decisiones de la IA (spec v0.3).
+  - Fuera del criterio:
+    - El error bajo un campo seguía a la vista después de otra acción que salía bien. Ahora cada acción empieza limpiando los errores de los campos.
+    - Si fallaba la lectura de la lista, la tarjeta decía «No se pudo guardar la configuración.». Ahora usa «No se pudo cargar la configuración.», el texto que Configuración ya usa al leer.
+    - El tope de 40 se medía antes de quitar los espacios de los extremos. Ahora los quita el DTO al recibir el nombre, antes de validar, y una prueba manda 40 letras con espacios.
+  - Sin cambio:
+    - En 1 de 6 recorridos, las dos tarjetas mostraron «Error de conexión con el servidor.» al cargar. No se repitió y no dejó nada en el registro de la API. La tarjeta no reintenta: RNF-26 no pide más y un reintento sin caso sería una protección «por si acaso».
+    - Las pruebas usan `?` posicional en `JdbcTemplate`, como las anteriores: no hay concatenación.
 
 ### BSM-36 · Cierre de BSM-28
 

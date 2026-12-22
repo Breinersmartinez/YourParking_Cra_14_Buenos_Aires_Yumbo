@@ -114,7 +114,6 @@ export class ListaDelPagoComponent implements OnInit {
 
   agregar(): void {
     this.empezar();
-    this.campos = {};
     this.api.agregarOpcion(this.lista, this.nombre).subscribe({
       next: () => {
         this.nombre = '';
@@ -126,7 +125,6 @@ export class ListaDelPagoComponent implements OnInit {
 
   renombrar(opcion: OpcionDelPago): void {
     this.empezar();
-    this.camposEdicion = {};
     this.api.renombrarOpcion(this.lista, opcion.id, this.nombreNuevo).subscribe({
       next: () => {
         this.editando = null;
@@ -151,15 +149,18 @@ export class ListaDelPagoComponent implements OnInit {
         this.cargando = false;
       },
       error: (err: HttpErrorResponse) => {
-        this.error = this.mensajeDeError(err);
+        this.error = err.status === 0 ? 'Error de conexión con el servidor.' : 'No se pudo cargar la configuración.';
         this.cargando = false;
       },
     });
   }
 
+  // Cada acción empieza sin el error de la anterior, también el que quedó bajo un campo.
   private empezar(): void {
     this.guardando = true;
     this.error = '';
+    this.campos = {};
+    this.camposEdicion = {};
   }
 
   // El orden lo da la API (activos primero, cada grupo por nombre), así que la lista se vuelve a pedir.

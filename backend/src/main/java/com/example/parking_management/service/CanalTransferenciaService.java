@@ -30,7 +30,7 @@ public class CanalTransferenciaService {
     // D59(5): «Nequi» y «NEQUI» son el mismo canal, esté activo o no.
     @Transactional
     public CanalResponse agregar(CanalRequest request) {
-        String nombre = request.getNombre().strip();
+        String nombre = request.getNombre();
         if (canalRepository.existsByNombreIgnoreCase(nombre)) {
             throw new ConflictoException("Ya está en la lista.", "nombre");
         }
@@ -43,7 +43,7 @@ public class CanalTransferenciaService {
     @Transactional
     public CanalResponse renombrar(Long id, CanalRequest request) {
         CanalTransferencia canal = buscar(id);
-        String nombre = request.getNombre().strip();
+        String nombre = request.getNombre();
         if (canalRepository.existsByNombreIgnoreCaseAndIdNot(nombre, id)) {
             throw new ConflictoException("Ya está en la lista.", "nombre");
         }
