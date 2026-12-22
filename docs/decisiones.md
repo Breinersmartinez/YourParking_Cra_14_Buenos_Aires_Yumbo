@@ -2450,7 +2450,7 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
 - `V6` junta la tabla y la columna de `NEGOCIO`; las columnas de anulación y el motivo van desde el principio, como en `V4`.
 - La spec medía 948 palabras en el primer borrador y quedó en 895 sin quitar reglas.
 
-**Pendiente del dueño:** fusionar #149; después, aprobar el boceto de la tarjeta «Cuenta» y del campo de Configuración (CA4) y las aprobaciones juntas del plan (CA5).
+**Pendiente del dueño:** aprobar el boceto de la tarjeta «Cuenta» y del campo de Configuración (CA4) y las aprobaciones juntas del plan (CA5).
 
 **Aprobación de la spec (2026-12-21, v0.2).** El dueño la aprobó con dos puntos, que quedan en el análisis v0.47 como D58(15): CD-30 confirmado tal como está, y CD-33 cambiado a un `409` («La moto ya es mensual», campo `tipo`) para el cambio de mensual a mensual; mover el día de pago es corregir el plan, que exige no tener cargos sin anular (D54(1), CD-31). El solapamiento de mensual a por días se decide en I7 (spec 3 y fila de I7 del plan).
 - Decidido por la IA sin preguntar:
@@ -2477,3 +2477,5 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
   - Las guardas van en un paso propio (el 4), después de la API y antes de las pantallas, para que su `409` se revise solo y las pruebas de BSM-20 y BSM-21 sigan en verde.
   - Línea base conocida: 127 pruebas al cierre de BSM-25; el paso 1 la mide de nuevo.
   - La comprobación de `V6` sobre PostgreSQL y del jar anterior se hace en el paso 6, junto con el recorrido en local, como en BSM-21.
+
+**Rama al día (2026-12-22).** #149 se fusionó (`fe3e9d4`) y la rama se puso al día con `develop` mediante una fusión, no un rebase, para resolver el choque una sola vez. Choque solo en `PLAN_DESARROLLO.md`: la versión (queda v0.38, por encima de la v0.37 de #149) y las filas de I3 e I4; I3 conserva el «terminado el 2026-12-21» de #149 con la frase de D58(13) sobre CD-15, CD-16 y CD-20. `decisiones.md` se unió sin choque: la sección de BSM-28 queda después del cierre de I3. La spec sigue en 895 palabras.
