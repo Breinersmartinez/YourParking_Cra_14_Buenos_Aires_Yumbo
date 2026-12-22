@@ -2424,6 +2424,19 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-36 · Cierre de BSM-28
+
+**Respuesta a la validación de BSM-28 (2026-12-22, sobre `c99a6ea`, de contenido igual a `298a447`).** El PR #150 se fusionó en `develop` (`fb7a5cc`) antes de `c99a6ea` y antes de que terminara la validación; el código validado es el mismo de `develop`. Esta rama sale de `fb7a5cc`, trae `c99a6ea` con cherry-pick (la captura `cuenta-vacio-360.png` con el texto nuevo) y responde a las reservas. BSM-35 no se usa porque quedó retirado (D58(4)). Veredicto: «sirve con reservas», con CA2, CA3, CA5, CA7 a CA9 y CA11 cumplidos y estas reservas:
+- CA1: dos viñetas de 4.3 no citaban requisito. Ahora citan RF-07 y D58(9), y D54(1), D57(2) y D58(1). La spec pasa a v0.4 y sigue en 900 palabras: se acortó la viñeta del paquete `cuenta`.
+- CA13: `EXPLICACION_SISTEMA.md` medía 916 palabras con D40, que cuenta la línea `> Versión` porque el archivo no tiene línea `**Estado:**`; el cierre de BSM-28 la había medido sin esa línea. Se recortó a 900, sin quitar ninguna regla, y se corrigió la coma después de «(I2)».
+- CA6: CD-18 sin el pago inicial no tenía prueba propia. `GeneradorDeCargosTest` suma el alta del 20-nov: cargo del 20-nov, ninguno el 19-dic y el siguiente el 20-dic.
+- La prueba de CD-33 corría sin fecha de inicio y no veía cargos. Ahora tiene cargos del 9-oct y del 9-nov, con hoy en 20-nov, y comprueba que tras el `409` los cargos y el saldo de $50.000 no cambian.
+- El código de producción no cambia de conducta. Llevan encabezado de 2 a 4 líneas (AGENTS.md) `CargoJpaRepository`, que no lo tenía, y `CargoNuevo`, `PlanDeMoto` y `CuentaDesdeResponse`, que tenían una línea. Se quitó una línea en blanco doble en `cliente-detalle.component.ts`.
+- CA4, CA10 y CA12 en pantalla: el validador no pudo levantar `scripts/entorno-prueba.sh`, porque el puerto 8080 lo ocupaba un stack de compose del dueño. Pendiente: el `400` de Configuración y el `409` «La moto ya es mensual» vistos en pantalla.
+- Sin cambio, para tener en cuenta en BSM-30 y BSM-31:
+  - La guarda de corrección solo ve cargos ya guardados. Si nadie abrió la cuenta, corregir un precio cambia el valor de los ciclos que aún no se generaron. Es la regla escrita («con un cargo sin anular»).
+  - Si al releer después de un choque se vuelve a chocar, la petición falla.
+
 ### BSM-28 · Cargos y saldo (I4, primera parte)
 
 Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM_28_CARGOS_Y_SALDO`. Antes de escribirla, la sesión entregó el tramo A: la tabla «hay hoy / falta» de I4, una partición en ramas y diez dudas de negocio, leyendo el código de `develop` y los documentos de la lista del encargo.

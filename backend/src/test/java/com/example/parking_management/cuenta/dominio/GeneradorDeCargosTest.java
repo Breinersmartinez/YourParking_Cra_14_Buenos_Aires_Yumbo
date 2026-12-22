@@ -130,6 +130,25 @@ class GeneradorDeCargosTest {
         assertThat(nuevos.get(0).valor()).isEqualByComparingTo("25000");
     }
 
+    // CD-18 sin el pago inicial (llega en BSM-34): alta mensual el 20-nov; ese día se genera el cargo del 20-nov, el
+    // 19-dic ninguno más y el 20-dic el siguiente (RF-03).
+    @Test
+    void elPrimerCicloEsElDiaDelAltaYElSiguienteUnMesDespues() {
+        reloj.fijar("2026-11-20T09:00:00");
+        MotoACobrar moto = mensual("2026-11-20", null);
+        Optional<LocalDate> inicio = Optional.of(dia("2026-09-01"));
+
+        assertThat(fechas(generador.faltantes(inicio, moto, veinticincoMil(), Set.of())))
+                .containsExactly(dia("2026-11-20"));
+
+        reloj.fijar("2026-12-19T22:00:00");
+        assertThat(generador.faltantes(inicio, moto, veinticincoMil(), Set.of(dia("2026-11-20")))).isEmpty();
+
+        reloj.fijar("2026-12-20T07:00:00");
+        assertThat(fechas(generador.faltantes(inicio, moto, veinticincoMil(), Set.of(dia("2026-11-20")))))
+                .containsExactly(dia("2026-12-20"));
+    }
+
     // CD-30: baja el 9-oct, la app se abre el 12-nov: se cobra el ciclo del día de la baja y ninguno después.
     @Test
     void elCicloDelDiaDeLaBajaSeCobraYLosSiguientesNo() {

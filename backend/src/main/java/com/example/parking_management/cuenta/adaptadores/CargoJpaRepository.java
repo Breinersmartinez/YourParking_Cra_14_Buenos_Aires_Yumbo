@@ -8,6 +8,9 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 
+// Consultas de la tabla CARGO para RepositorioDeCargosJpa: los cargos del cliente, del más nuevo al más viejo, y si
+// hay cargos sin anular en una vigencia, que es la guarda de corrección (D54(1), D57(2), D58(1)). El choque por un
+// cargo repetido no se traduce aquí, sino en el adaptador (RNF-25).
 interface CargoJpaRepository extends JpaRepository<CargoJpa, Long> {
 
     @Query("select c from CargoJpa c where c.idMoto in (select m.id from Moto m where m.cliente.id = :idCliente)"

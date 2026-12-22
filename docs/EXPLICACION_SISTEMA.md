@@ -1,13 +1,13 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.9 · 2026-12-21 · Cumple RNF-26. Si el sistema cambia, se actualiza en el mismo incremento.
+> Versión 0.10 · 2026-12-22 · Cumple RNF-26; se actualiza en cada incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
 
 ## 2. Quién la usa
 - **Administrador:** define precios, ve quién debe, anula errores, registra pagos.
-- **Operador (segunda persona de la familia):** registra clientes, motos y pagos y consulta saldos; cambiar o corregir un plan o un precio y dar de baja es del administrador.
+- **Operador (segunda persona de la familia):** registra clientes, motos y pagos y consulta saldos; planes, precios y bajas son del administrador.
 - **Clientes y visitantes:** solo ven la página pública.
 
 ## 3. Cómo se maneja el dinero (la idea central)
@@ -23,7 +23,7 @@ Reglas que lo hacen confiable:
 4. Cada pago guarda quién lo **registró** y quién lo **recibió**.
 5. Efectivo o transferencia es solo un dato: la app no cobra por sí sola.
 6. Dinero en pesos enteros; fechas de negocio en hora de Bogotá.
-7. Los cargos se generan al abrir la app, sin duplicarse nunca (la base lo impide). Sin fecha de inicio no se genera ninguno.
+7. Los cargos se generan al abrir la app, sin duplicarse (la base lo impide). Sin fecha de inicio no se genera ninguno.
 
 ## 4. Qué se ve en pantalla
 | Pantalla | Para qué |
@@ -51,7 +51,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 
 ## 6. Dónde viven los datos y cómo se publica
 - **Datos:** en Neon, en un esquema propio, solo del parqueadero.
-- **Dos llaves:** «migrador» construye y cambia las tablas; «app», la del día a día, lee, anota y corrige, pero no borra: aunque el programa falle, la base no lo deja.
+- **Dos llaves:** «migrador» cambia las tablas; «app», la del día a día, lee, anota y corrige, pero no borra: aunque el programa falle, la base no lo deja.
 - **Datos del negocio:** el nombre, el WhatsApp (también el Nequi) y la dirección viven en la base, nunca en el código. El administrador los cambia en Configuración; la página pública los lee sin entrar (RF-37).
 - **Las tablas se crean solas** al arrancar, en orden y sin repetir (Flyway).
 - **Publicar el backend es automático** cuando un cambio aprobado pasa las pruebas; si la versión nueva no responde en 4 minutos, vuelve sola la anterior y avisa.
@@ -68,7 +68,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 **Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2) el registro de clientes, motos, planes y precios (I3) y los cargos con el saldo (I4, primera parte); todavía no hay pagos.
+**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y los cargos con el saldo (I4, primera parte); todavía no hay pagos.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 

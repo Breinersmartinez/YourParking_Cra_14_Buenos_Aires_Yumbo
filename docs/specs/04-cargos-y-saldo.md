@@ -1,6 +1,6 @@
 # Cargos y saldo: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.3 · 2026-12-21 · con D58(16): la fecha se llama «Usar la app desde el» · v0.2 traía D58(15): un cambio de mensual a mensual da `409` y CD-30 queda confirmado · spec de la primera parte de I4 (BSM-28) · con las respuestas del dueño (D58); receptores y canales, pagos, anulaciones, cuaderno y pago inicial son BSM-29 a BSM-34
+**Estado:** v0.4 · 2026-12-22 · con las citas que pidió la validación de BSM-28 (BSM-36) · v0.3 traía D58(16): la fecha se llama «Usar la app desde el» · v0.2 traía D58(15): un cambio de mensual a mensual da `409` y CD-30 queda confirmado · spec de la primera parte de I4 (BSM-28) · con las respuestas del dueño (D58); receptores y canales, pagos, anulaciones, cuaderno y pago inicial son BSM-29 a BSM-34
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.48, [`03-clientes-motos.md`](./03-clientes-motos.md) v0.8, [`03-precios-tarifas.md`](./03-precios-tarifas.md) v0.3 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -69,11 +69,11 @@ ALTER TABLE NEGOCIO ADD COLUMN CUENTA_DESDE date;
 
 ### 4.3 Dominio y API
 
-- Paquete `cuenta`: ciclos, cargos y saldo en `dominio` de Java puro con reloj inyectado; planes y cargos se piden por una interfaz del dominio, como los precios (RNF-23, D32).
+- Paquete `cuenta`: ciclos, cargos y saldo en `dominio` de Java puro con reloj inyectado; planes y cargos llegan por una interfaz del dominio (RNF-23, D32).
 - `Modulo` suma `CARGOS` y el `OPERATOR` solo ve (D58(9), D58(11)). `SecurityConfig` no cambia; sin `sort` (D58(12)).
-- `GET /api/clientes/{id}/cuenta`: cargos, saldo y «Usar la app desde el», que sin valor avisa; `CARGOS` `VER`.
+- `GET /api/clientes/{id}/cuenta`: cargos, saldo y «Usar la app desde el», que sin valor avisa; `CARGOS` `VER` (RF-07, D58(9)).
 - `GET` y `PUT /api/negocio/cuenta-desde`: `CONFIGURACION` `VER` y `ACTUALIZAR`, con `@Valid` (RNF-16). El `GET` público del negocio no cambia (CS-11).
-- Planes y `CambiosDePrecios` preguntan a la cuenta si hay cargos.
+- Planes y `CambiosDePrecios` preguntan a la cuenta si hay cargos (D54(1), D57(2), D58(1)).
 
 ### 4.4 Pantallas
 
