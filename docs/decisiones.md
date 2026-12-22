@@ -2424,6 +2424,15 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-29 · Receptores y canales (I4, segunda parte)
+
+Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/mockups/BSM-29/`, sobre `e646697`, en la rama `feat/BSM_29_RECEPTORES_Y_CANALES`. Esperan el punto de control 1.
+- Decidido por la IA sin preguntar, sin efecto de negocio:
+  - Las dos listas son CRUD en capas y no comparten una clase base: son dos usos y RNF-26 no pide la abstracción.
+  - Sin `UNIQUE` en la base: los repetidos los compara el servicio, porque un solo `ADMIN` escribe.
+  - Desactivar o activar dos veces responde igual, sin error.
+  - Orden: primero los activos, cada grupo por nombre.
+
 ### BSM-36 · Cierre de BSM-28
 
 **Respuesta a la validación de BSM-28 (2026-12-22, sobre `c99a6ea`, de contenido igual a `298a447`).** El PR #150 se fusionó en `develop` (`fb7a5cc`) antes de `c99a6ea` y antes de que terminara la validación; el código validado es el mismo de `develop`. Esta rama sale de `fb7a5cc`, trae `c99a6ea` con cherry-pick (la captura `cuenta-vacio-360.png` con el texto nuevo) y responde a las reservas. BSM-35 no se usa porque quedó retirado (D58(4)). Veredicto: «sirve con reservas», con CA2, CA3, CA5, CA7 a CA9 y CA11 cumplidos y estas reservas:
