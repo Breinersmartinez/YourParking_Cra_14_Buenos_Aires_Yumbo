@@ -2429,6 +2429,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/mockups/BSM-29/`, sobre `e646697`, en la rama `feat/BSM_29_RECEPTORES_Y_CANALES`. El punto de control 1 se aprobó el 2026-12-22.
 - Respuestas del dueño, D59 (análisis v0.49): la opción recomendada en las cinco dudas. Canales iniciales Nequi y Bancolombia; activar de nuevo; cambiar el nombre; el `OPERATOR` vuelve a `/admin`; sin repetidos aunque cambien las mayúsculas, hasta 40 letras.
 - Aprobó `V7` tal como se mostró, `RECEPTORES` y `METODOS_PAGO` con solo `VER` para el `OPERATOR`, el boceto y los textos, con un cambio: junto a la persona desactivada dice «Ya no recibe pagos» y no «Desactivada», y se quitó la nota «Quien está desactivado no aparece al registrar un pago.». En los canales sigue «Desactivado». Se repitieron las capturas con ese texto.
+- Paso 1: el `clean verify` dio 171 pruebas en verde y 12 avisos de JaCoCo («Execution data … does not match»), que salen cuando otro proceso recompila `backend/target/classes` en medio de la corrida (BSM-25). No son del código: la corrida de la validación de BSM-36, sin el editor, dio 0.
+- La prueba de tabla no arma SQL concatenando el nombre de la tabla, aunque sea fijo: AGENTS.md lo prohíbe sin excepción, así que lleva las dos sentencias completas.
 - Decidido por la IA sin preguntar, sin efecto de negocio:
   - Las dos listas son CRUD en capas y no comparten una clase base: son dos usos y RNF-26 no pide la abstracción.
   - Sin `UNIQUE` en la base: los repetidos los compara el servicio, porque un solo `ADMIN` escribe.

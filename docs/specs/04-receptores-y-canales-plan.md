@@ -67,7 +67,8 @@ El paso 2, con los repetidos sin distinguir mayúsculas. «Julián» y «JULIÁN
 
 ## Pasos hechos
 
-- [ ] 1. Tablas y entidades
+- [x] 1. Tablas y entidades
+  > Línea base: el árbol de `develop` (`e646697`) es idéntico al validado en BSM-36, con 168 pruebas, `lint` 0 errores y 7 avisos, y `build` de 460,95 kB. `V7` copiada del bloque aprobado; `Receptor`, `CanalTransferencia` y sus repositorios. `ReceptoresYCanalesTablaTest` (3): guarda activa con auditoría, la base rechaza nulo y 41 letras en las dos tablas, y Nequi y Bancolombia vienen sembrados. `clean verify`: 171 pruebas, 0 fallos.
 - [ ] 2. API
 - [ ] 3. Pantalla
 - [ ] 4. Recorrido y `V7` en PostgreSQL
