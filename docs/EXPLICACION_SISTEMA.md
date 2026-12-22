@@ -1,6 +1,6 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.10 · 2026-12-22 · Cumple RNF-26; se actualiza en cada incremento.
+> Versión 0.11 · 2026-12-22 · Cumple RNF-26; se actualiza en cada incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
@@ -34,7 +34,7 @@ Reglas que lo hacen confiable:
 | Deudores y comprobante | Quién debe y recibo en PDF |
 | Días y visitantes | Cobro rápido por noche, día o 24 h |
 | Tarifas | Precio de cada concepto, con su vigencia |
-| Configuración | Nombre y contacto del negocio y fecha de inicio |
+| Configuración | Datos del negocio, fecha de inicio, quién recibe y canales |
 | Página pública | Contacto, dirección, formas de pago y tarifas |
 
 ## 5. Cómo está construido (3 piezas)
@@ -52,7 +52,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 ## 6. Dónde viven los datos y cómo se publica
 - **Datos:** en Neon, en un esquema propio, solo del parqueadero.
 - **Dos llaves:** «migrador» cambia las tablas; «app», la del día a día, lee, anota y corrige, pero no borra: aunque el programa falle, la base no lo deja.
-- **Datos del negocio:** el nombre, el WhatsApp (también el Nequi) y la dirección viven en la base, nunca en el código. El administrador los cambia en Configuración; la página pública los lee sin entrar (RF-37).
+- **Datos del negocio:** nombre, WhatsApp (también Nequi) y dirección viven en la base, nunca en el código. El administrador los cambia en Configuración; la página pública los lee sin entrar (RF-37).
 - **Las tablas se crean solas** al arrancar, en orden y sin repetir (Flyway).
 - **Publicar el backend es automático** cuando un cambio aprobado pasa las pruebas; si la versión nueva no responde en 4 minutos, vuelve sola la anterior y avisa.
 
@@ -68,12 +68,12 @@ Navegador ──► Frontend (Vercel): las pantallas
 **Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y los cargos con el saldo (I4, primera parte); todavía no hay pagos.
+**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y, de I4, los cargos con el saldo, quién recibe y los canales; todavía no hay pagos.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 
 ## 9. Reglas para no complicarlo ni romperlo
-- **Nada sin motivo:** ninguna protección, capa ni dependencia sin un requisito o caso que la pida; si una pieza no cabe en esta página, se simplifica (D34, R25).
+- **Nada sin motivo:** ninguna protección, capa ni dependencia sin un requisito o caso que la pida; si una pieza no cabe en esta página, se simplifica.
 - **Un cambio en la base no puede romper la versión anterior,** porque volver atrás devuelve el programa y no los datos. Quitar o renombrar va en dos publicaciones: primero lo nuevo, después lo viejo.
 - **El código explica el porqué** de cada regla y no tiene piezas sobrantes (RNF-27, RNF-28).
 
