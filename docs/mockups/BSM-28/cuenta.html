@@ -47,7 +47,7 @@ let h=`<div class="cuenta-top"><h2 style="font-size:19px">Cuenta</h2>`;
 h+= total>0 ? `<div class="saldo"><small>Debe</small>${peso(total)}</div>` : `<div class="saldo"><small>Saldo</small>$0</div>`;
 h+='</div>';
 if(sinFecha){
-  h+=`<p class="aviso" role="status">Falta la fecha desde la que se cobra. Mientras no esté puesta, no se genera ningún cargo. ${op?'Pídale al administrador que la ponga.':'<a href="config.html">Ponerla en Configuración</a>.'}</p>`;
+  h+=`<p class="aviso" role="status">Falta la fecha de inicio en la app. Sin ella no se anotan mensualidades.<br>${op?'Pídale al administrador que la ponga.':'<a href="config.html">Ponerla en Configuración</a>'}</p>`;
 }else if(vacio){
   h+=`<p class="nota">Todavía no hay cargos.</p>`;
 }else{
