@@ -290,19 +290,28 @@ class CuentaApiTest {
         enviar(post("/api/precios/{id}/anulacion", programado), admin).andExpect(status().isOk());
     }
 
-    // CD-33: de mensual a mensual da 409 con el campo tipo, y el plan queda como estaba. De por días a por días y
-    // de por días a mensual se aceptan; se compara con el plan que rige en la fecha del cambio.
+    // CD-33: con cargos del 9-oct y del 9-nov y hoy 20-nov, de mensual a mensual da 409 con el campo tipo; el plan,
+    // los cargos y el saldo quedan como estaban. De por días a por días y de por días a mensual se aceptan; se compara
+    // con el plan que rige en la fecha del cambio.
     @Test
     void deMensualAMensualDa409YLosDemasCambiosSeAceptan() throws Exception {
+        reloj.fijar("2026-11-20T10:00:00");
         long cliente = clienteMensualDelDia9();
         long moto = idMotoDe(cliente);
         long delAlta = idPlanVigente(cliente);
+        enviar(put("/api/negocio/cuenta-desde"), admin, "{\"cuentaDesde\":\"2026-10-01\"}").andExpect(status().isOk());
+        enviar(get("/api/clientes/{id}/cuenta", cliente), admin).andExpect(jsonPath("$.saldo").value(50000));
 
         enviar(post("/api/motos/{id}/planes", moto), admin, plan("MENSUAL", "2026-11-20"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value("La moto ya es mensual"))
                 .andExpect(jsonPath("$.campos.tipo").value("La moto ya es mensual"));
         assertThat(idPlanVigente(cliente)).isEqualTo(delAlta);
+        enviar(get("/api/clientes/{id}/cuenta", cliente), admin)
+                .andExpect(jsonPath("$.cargos", hasSize(2)))
+                .andExpect(jsonPath("$.cargos[0].fecha").value("2026-11-09"))
+                .andExpect(jsonPath("$.cargos[1].fecha").value("2026-10-09"))
+                .andExpect(jsonPath("$.saldo").value(50000));
 
         enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2026-12-01")).andExpect(status().isOk());
         enviar(post("/api/motos/{id}/planes", moto), admin, plan("POR_DIAS", "2026-12-10")).andExpect(status().isOk());

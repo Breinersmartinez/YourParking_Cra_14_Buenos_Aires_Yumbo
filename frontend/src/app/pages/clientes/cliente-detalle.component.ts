@@ -79,7 +79,6 @@ interface Panel {
           </section>
         }
 
-
         <section class="card mt-7 grid gap-3.5 p-5" aria-label="Cuenta del cliente">
           <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
             <h2 class="text-lg font-semibold text-white">Cuenta</h2>
