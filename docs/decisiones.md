@@ -2433,6 +2433,7 @@ Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/moc
 - La prueba de tabla no arma SQL concatenando el nombre de la tabla, aunque sea fijo: AGENTS.md lo prohíbe sin excepción, así que lleva las dos sentencias completas.
 - Paso 2: el paso más riesgoso del plan no falló. `existsByNombreIgnoreCase` hace chocar «JULIÁN» con «Julián» en H2, y en PostgreSQL se repite en el paso 4. Los dos DTO de entrada llevan el mensaje con mayúscula y punto, igual al texto aprobado, porque así lo muestra la pantalla bajo el campo.
 - Paso 3: una sola tarjeta, `ListaDelPagoComponent`, sirve a las dos listas, porque la pantalla es idéntica y solo cambian los textos. En el frontend el tipo se llama `OpcionDelPago`, el nombre que tienen las dos listas en el negocio: las opciones del pago. El `404` muestra el mensaje de la API, que ya es el texto aprobado.
+- Paso 4: el guion de comprobación de `V7` dio «arranca: NO» en los pasos 1 y 2, aunque los registros dicen `Started` (162 s y 125 s): la máquina iba lenta y la espera de 90 s se quedó corta. La comprobación vale por los registros y no por esa línea.
 - Decidido por la IA sin preguntar, sin efecto de negocio:
   - Las dos listas son CRUD en capas y no comparten una clase base: son dos usos y RNF-26 no pide la abstracción.
   - Sin `UNIQUE` en la base: los repetidos los compara el servicio, porque un solo `ADMIN` escribe.
