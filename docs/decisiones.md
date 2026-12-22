@@ -2431,6 +2431,7 @@ Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/moc
 - Aprobó `V7` tal como se mostró, `RECEPTORES` y `METODOS_PAGO` con solo `VER` para el `OPERATOR`, el boceto y los textos, con un cambio: junto a la persona desactivada dice «Ya no recibe pagos» y no «Desactivada», y se quitó la nota «Quien está desactivado no aparece al registrar un pago.». En los canales sigue «Desactivado». Se repitieron las capturas con ese texto.
 - Paso 1: el `clean verify` dio 171 pruebas en verde y 12 avisos de JaCoCo («Execution data … does not match»), que salen cuando otro proceso recompila `backend/target/classes` en medio de la corrida (BSM-25). No son del código: la corrida de la validación de BSM-36, sin el editor, dio 0.
 - La prueba de tabla no arma SQL concatenando el nombre de la tabla, aunque sea fijo: AGENTS.md lo prohíbe sin excepción, así que lleva las dos sentencias completas.
+- Paso 2: el paso más riesgoso del plan no falló. `existsByNombreIgnoreCase` hace chocar «JULIÁN» con «Julián» en H2, y en PostgreSQL se repite en el paso 4. Los dos DTO de entrada llevan el mensaje con mayúscula y punto, igual al texto aprobado, porque así lo muestra la pantalla bajo el campo.
 - Decidido por la IA sin preguntar, sin efecto de negocio:
   - Las dos listas son CRUD en capas y no comparten una clase base: son dos usos y RNF-26 no pide la abstracción.
   - Sin `UNIQUE` en la base: los repetidos los compara el servicio, porque un solo `ADMIN` escribe.

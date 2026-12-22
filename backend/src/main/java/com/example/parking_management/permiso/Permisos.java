@@ -22,13 +22,16 @@ public class Permisos {
     // D48(1): el OPERATOR registra motos y consulta tarifas y planes; no desactiva ni anula nada, y en usuarios
     // solo maneja su propio perfil, que no pasa por aquí. En configuración no tiene nada (D50(5)). En clientes ve,
     // crea y edita, porque el alta la hace quien recibe la moto; cambiar o anular un plan es del ADMIN (D53(2), D53(14)).
-    // En cargos solo ve: no anula nada (D58(9)).
+    // En cargos solo ve: no anula nada. Quién recibe el dinero y los canales los lee para el pago, sin cambiarlos
+    // (D58(9)).
     private static final Map<Modulo, Set<Accion>> OPERATOR = Map.of(
             Modulo.MOTOS, EnumSet.of(VER, CREAR, ACTUALIZAR),
             Modulo.CLIENTES, EnumSet.of(VER, CREAR, ACTUALIZAR),
             Modulo.TARIFAS, EnumSet.of(VER),
             Modulo.PLANES, EnumSet.of(VER),
-            Modulo.CARGOS, EnumSet.of(VER)
+            Modulo.CARGOS, EnumSet.of(VER),
+            Modulo.RECEPTORES, EnumSet.of(VER),
+            Modulo.METODOS_PAGO, EnumSet.of(VER)
     );
 
     public boolean puede(Authentication authentication, Modulo modulo, Accion accion) {

@@ -69,7 +69,8 @@ El paso 2, con los repetidos sin distinguir mayúsculas. «Julián» y «JULIÁN
 
 - [x] 1. Tablas y entidades
   > Línea base: el árbol de `develop` (`e646697`) es idéntico al validado en BSM-36, con 168 pruebas, `lint` 0 errores y 7 avisos, y `build` de 460,95 kB. `V7` copiada del bloque aprobado; `Receptor`, `CanalTransferencia` y sus repositorios. `ReceptoresYCanalesTablaTest` (3): guarda activa con auditoría, la base rechaza nulo y 41 letras en las dos tablas, y Nequi y Bancolombia vienen sembrados. `clean verify`: 171 pruebas, 0 fallos.
-- [ ] 2. API
+- [x] 2. API
+  > `RECEPTORES` y `METODOS_PAGO` en `Modulo`, con `VER` para el `OPERATOR`. Servicios y controladores de `/api/receptores` y `/api/canales`, con 10 rutas. `ReceptoresYCanalesApiTest` (7) sobre las dos listas: agregar con `201` y el nombre recortado, renombrar, desactivar y activar dos veces; el `409` «Ya está en la lista.» con `campos.nombre`, también con otra mayúscula, contra uno desactivado y con «JULIÁN» contra «Julián»; renombrar a sí mismo pasa; el `400` con los dos mensajes; el `404`; el orden; un canal nuevo junto a los sembrados; el `OPERATOR` con `403` en las cuatro escrituras. `PermisosTest` y la barrida de `401`, de 37 rutas o más, con las nuevas. `clean verify`: 178 pruebas, 0 fallos, 0 `[WARNING]`.
 - [ ] 3. Pantalla
 - [ ] 4. Recorrido y `V7` en PostgreSQL
 - [ ] 5. CA1 a CA12 y documentos
