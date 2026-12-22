@@ -2461,7 +2461,7 @@ Spec en `specs/04-cargos-y-saldo.md` v0.1, sobre `cb57e32`, en la rama `feat/BSM
   - La spec se recortó de 948 a 895 palabras: salió el caso borde del precio puesto tarde, que repetía una regla de 4.2.
 - Hallazgo: el PR #149 seguía abierto (`mergedAt` nulo) al empezar esta sesión; la rama aún no lo tiene y el choque en `PLAN_DESARROLLO.md` y `decisiones.md` queda por resolver cuando se fusione.
 
-**Boceto (tramo B, 2026-12-21).** HTML estático con datos ficticios, fuera del repositorio (`~/yourparking-boceto-BSM-28/`), sobre las variables y los radios del boceto de BSM-21. Capturado con Chrome sin ventana y emulación de dispositivo (360 × 800 móvil y 1366 × 800), en tema oscuro y claro: 14 capturas, ninguna desborda a 360 px.
+**Boceto (tramo B, 2026-12-21).** HTML estático con datos ficticios, en `docs/mockups/BSM-28/` por pedido del dueño (los bocetos anteriores quedaron fuera del repositorio), sobre las variables y los radios del boceto de BSM-21. Capturado con Chrome sin ventana y emulación de dispositivo (360 × 800 móvil y 1366 × 800), en tema oscuro y claro: 14 capturas, ninguna desborda a 360 px.
 - Pantallas: la tarjeta «Cuenta» del detalle del cliente (con cinco cargos de dos motos, sin cargos, sin la fecha de inicio como `ADMIN` y como `OPERATOR`, y con un alias de 80 caracteres, una descripción de 80 y catorce cargos) y el campo «La cuenta empieza el» en Configuración (vacío, puesto, guardado y con `400`).
 - Decidido por la IA sin preguntar, a revisar en el boceto:
   - La tarjeta va entre los datos del cliente y las motos, porque el saldo es lo primero que se busca; arriba «Cuenta» y a la derecha «Debe $125.000» (con saldo cero, «Saldo $0»).

@@ -7,7 +7,7 @@ Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean veri
 
 ## Boceto (CA4)
 
-Está en `~/yourparking-boceto-BSM-28/` (fuera del repositorio, datos ficticios): la tarjeta «Cuenta» del detalle del cliente (con cargos, sin cargos, sin la fecha de inicio como `ADMIN` y como `OPERATOR`, y con textos largos) y el campo «La cuenta empieza el» en Configuración (vacío, guardado y con `400`), a 360 px y en escritorio, en tema oscuro y claro. Sin desborde a 360 px en ninguna captura. Falta que el dueño lo apruebe antes del paso 5.
+Está en [`docs/mockups/BSM-28/`](../mockups/BSM-28/) (datos ficticios, capturas en `capturas/`): la tarjeta «Cuenta» del detalle del cliente (con cargos, sin cargos, sin la fecha de inicio como `ADMIN` y como `OPERATOR`, y con textos largos) y el campo «La cuenta empieza el» en Configuración (vacío, guardado y con `400`), a 360 px y en escritorio, en tema oscuro y claro. Sin desborde a 360 px en ninguna captura. Falta que el dueño lo apruebe antes del paso 5.
 
 ## Aprobaciones que pide este plan (CA5)
 

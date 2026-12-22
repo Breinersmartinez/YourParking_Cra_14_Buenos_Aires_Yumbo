@@ -1,0 +1,35 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto · La cuenta empieza el (BSM-28)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panel.css">
+<style>
+.content{max-width:720px}
+.f{padding:20px;display:grid;gap:18px;margin-top:20px}
+.f+.f{margin-top:20px}
+textarea.input{padding:10px 12px;min-height:72px}
+.right{display:flex;justify-content:flex-end;border-top:1px solid rgb(var(--border));padding-top:16px}
+.fecha{max-width:240px}
+</style></head><body data-nav="config">
+<div class="main"><main class="content">
+ <h1>Configuración del negocio</h1><p class="nota" style="margin-top:4px">Datos de contacto para la página pública.</p>
+
+ <form class="card f" onsubmit="return false" aria-label="Datos del negocio">
+  <div><label class="label" for="n">Nombre del negocio</label><input class="input" id="n" value="Parqueadero de motos"></div>
+  <div><label class="label" for="w">WhatsApp y Nequi</label><input class="input" id="w" inputmode="numeric" value="3005550123"><p class="help">10 dígitos, sin el 57. Es el mismo número para Nequi.</p></div>
+  <div><label class="label" for="d">Dirección</label><textarea class="input" id="d" rows="2">Calle de ejemplo 1, barrio de ejemplo</textarea></div>
+  <div class="right"><button class="btn btn-primary">Guardar</button></div>
+ </form>
+
+ <form class="card f" id="cuenta" onsubmit="return false" aria-label="Cobro de la cuenta"></form>
+</main></div>
+<script src="shell.js"></script><script src="logo.js"></script>
+<script>
+const estado=new URLSearchParams(location.search).get('estado')||'vacio';
+const valor={vacio:'',puesta:'2026-09-01',guardado:'2026-09-01',error:'2024-12-31'}[estado];
+let h=`<div><h2 style="font-size:19px">Cobro de la cuenta</h2></div>`;
+if(estado==='guardado')h+=`<div class="ok" role="status">Fecha guardada.</div>`;
+if(estado==='vacio')h+=`<p class="aviso" role="status">Todavía no hay fecha: no se genera ningún cargo.</p>`;
+h+=`<div class="fecha"><label class="label" for="cd">La cuenta empieza el</label><input class="input ${estado==='error'?'bad':''}" id="cd" type="date" min="2025-01-01" value="${valor}" ${estado==='error'?'aria-invalid="true"':''} aria-describedby="cd-h">
+ ${estado==='error'?'<p class="field-error" id="cd-h">La fecha no puede ser anterior al 1 ene 2025.</p>':'<p class="help" id="cd-h">Desde el 1 ene 2025.</p>'}</div>
+ <p class="nota">Se cobran los ciclos que empiezan desde esta fecha; los anteriores no se generan. Si la cambia, los cargos ya generados se quedan.</p>
+ <div class="right"><button class="btn btn-primary">Guardar fecha</button></div>`;
+document.getElementById('cuenta').innerHTML=h;
+</script></body></html>
