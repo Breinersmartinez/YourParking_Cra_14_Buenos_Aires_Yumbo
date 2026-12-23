@@ -21,7 +21,7 @@ Anular un pago o un cargo, la cuenta completa y quién registró cada pago y cu�
 
 ### 4.1 Datos
 
-`V8__pagos.sql` solo crea una tabla (4.4): el jar anterior no la lee.
+`V8__pagos.sql` solo crea una tabla (`00-cd-heroku.md`, 4.4): el jar anterior no la lee.
 
 ```sql
 -- Pagos del cliente (RF-06, RF-27, RF-28, RN-12). Qué cargos cubre se calcula al leer, del más antiguo al más nuevo,

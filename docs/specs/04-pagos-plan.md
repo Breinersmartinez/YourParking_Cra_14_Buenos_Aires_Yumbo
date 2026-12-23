@@ -1,6 +1,6 @@
 # Plan de Pagos (I4, BSM-30)
 
-**Estado:** v0.2 · 2026-12-22 · aprobado en el punto de control 1 (CA4 y CA5) con D60 · plan de [`04-pagos.md`](./04-pagos.md) v0.2
+**Estado:** v0.3 · 2026-12-23 · suma la respuesta a la validación · v0.2 aprobado en el punto de control 1 (CA4 y CA5) con D60 · plan de [`04-pagos.md`](./04-pagos.md) v0.3
 **Depende de:** [`04-pagos.md`](./04-pagos.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.50 (RF-06, RF-07, RF-10, RF-27, RF-28, RN-06 a RN-12, RN-17, RNF-13 a RNF-19, RNF-23, RNF-25 a RNF-28, D14, D39(8), D55, D58, D59, D60, Anexo C A7 y A8) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-30, y deja su commit a nombre del dueño, sin firma. Tras el «apruebo», la sesión sigue sin parar, salvo una desviación, una duda de negocio o una comprobación que falle.
