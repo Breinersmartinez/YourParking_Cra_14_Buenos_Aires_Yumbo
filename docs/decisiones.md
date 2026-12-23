@@ -2424,6 +2424,14 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-30 · Pagos (I4, tercera parte)
+
+Spec en `specs/04-pagos.md`, plan en `specs/04-pagos-plan.md` y boceto en `docs/mockups/BSM-30/`, sobre `d84c986`, en la rama `feat/BSM_30_PAGOS`.
+
+**Punto de control 1 (2026-12-22).** El dueño respondió las cinco dudas, que quedan en el análisis v0.50 como D60: el monto sugerido es todo lo que debe (1); lo recaudado por persona, con su ruta y CD-23, pasa a BSM-32, porque en BSM-30 no entra una ruta sin uso (2); RF-25 en pantalla pasa a BSM-31, y una prueba comprueba que el pago guarda como quien registró al usuario de la sesión, distinto de quien recibió (3); la moto más antigua es la registrada antes en la app (4); el tope del pago es $1.000.000 (5); `ADELANTADO` se calcula en BSM-32 (6). Aprobó `V8` tal como está en la spec, `PAGOS` con `VER` y `CREAR` para el `OPERATOR`, el boceto y los textos sin cambios. La spec pasa a v0.2 (867 palabras) y el plan a v0.2.
+- Decidido por la IA sin preguntar, dicho en el punto de control y sin objeción: se acepta el pago de un cliente de baja; si la persona recordada se desactivó, «Recibido por» queda vacío; la referencia de la transferencia va en la nota; la tarjeta ya lista los pagos y BSM-31 suma anular.
+- Hallazgo del boceto: una captura de página completa deja la ventana y el aviso fijos a media página. El boceto bloquea el desplazamiento con la ventana abierta, como la app, y `?quieto` apaga las animaciones para capturar, porque Chrome sin ventana capturaba el fundido a medias.
+
 ### BSM-29 · Receptores y canales (I4, segunda parte)
 
 Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/mockups/BSM-29/`, sobre `e646697`, en la rama `feat/BSM_29_RECEPTORES_Y_CANALES`. El punto de control 1 se aprobó el 2026-12-22.

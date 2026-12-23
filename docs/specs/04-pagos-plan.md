@@ -1,0 +1,69 @@
+# Plan de Pagos (I4, BSM-30)
+
+**Estado:** v0.2 · 2026-12-22 · aprobado en el punto de control 1 (CA4 y CA5) con D60 · plan de [`04-pagos.md`](./04-pagos.md) v0.2
+**Depende de:** [`04-pagos.md`](./04-pagos.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.50 (RF-06, RF-07, RF-10, RF-27, RF-28, RN-06 a RN-12, RN-17, RNF-13 a RNF-19, RNF-23, RNF-25 a RNF-28, D14, D39(8), D55, D58, D59, D60, Anexo C A7 y A8) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+
+Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-30, y deja su commit a nombre del dueño, sin firma. Tras el «apruebo», la sesión sigue sin parar, salvo una desviación, una duda de negocio o una comprobación que falle.
+
+## Boceto (CA4)
+
+Está en [`docs/mockups/BSM-30/`](../mockups/BSM-30/), con datos ficticios y 26 capturas en `capturas/`: la tarjeta «Cuenta» con mensualidades pagadas, en parte y sin pagar, la ventana «Registrar pago» en efectivo y en transferencia, con el `400` y el `409` bajo su campo, sin nadie que reciba (como `ADMIN` y como `OPERATOR`), después de guardar con el aviso y saldo a favor, sin pagos y con textos largos; a 360 px y en escritorio, en tema oscuro y claro. Ninguna captura desborda a 360 px. El dueño lo aprobó el 2026-12-22 sin cambios.
+
+## Aprobaciones que pide este plan (CA5)
+
+El dueño aprobó las tres el 2026-12-22, tal como están abajo.
+
+**1. `V8__pagos.sql`.** Es el bloque de 4.1 de la spec: una tabla nueva y su índice. El jar anterior arranca y trabaja, porque no lee la tabla y `validate` solo revisa lo que sus entidades nombran. `db/roles.sql` no cambia: los privilegios por omisión dan a `app` `SELECT`, `INSERT` y `UPDATE`, sin `DELETE` (D43(1)).
+
+**2. `PAGOS` en `Modulo`, y la fila del `OPERATOR` en `Permisos`:** `VER` y `CREAR`, sin `ACTUALIZAR` ni `ELIMINAR` (D58(9)). `SecurityConfig` no cambia: las rutas nuevas caen en `anyRequest().authenticated()` con `@PreAuthorize`, sin cookies, CORS ni cabeceras nuevas.
+
+**3. Los textos nuevos** (los demás ya están aprobados o salen del Anexo C):
+- Tarjeta «Cuenta»: «A favor», «Registrar pago», «Pagado», «Debe · 11 días de atraso», «Faltan $5.000 · 31 días de atraso», «1 día de atraso», «hoy es el día de pago», «Pagos», «Todavía no hay pagos.» y cada pago como «Efectivo · recibió Marta» o «Transferencia · Nequi · recibió Julián», con la nota debajo.
+- Ventana: título «Registrar pago», debajo el alias y lo que debe; «Monto», «Recibido por» («Elija quién»), «Cómo pagó» con «Efectivo» y «Transferencia», «Canal» con «Sin canal», «Fecha», «Nota (opcional)», «Cancelar» y «Guardar pago».
+- Sin nadie activo: «Falta quién recibe el dinero.» y «Agregarlo en Configuración» (`ADMIN`) o «Pídale al administrador que lo agregue.» (`OPERATOR`).
+- Errores bajo el campo: «Escriba el monto.», «El monto va de $1 a $1.000.000.», «Elija quién recibió el dinero.», «La fecha no puede ser después de hoy.», «Esa persona ya no recibe pagos.», «Ese canal está desactivado.» y «La nota va hasta 200 letras.». Se reutiliza «La fecha no puede ser antes del 1 ene 2025.».
+- Solo en la API, porque la pantalla no deja llegar a ellos: «Elija cómo pagó.», «El canal va solo con transferencia.» y «Escriba la fecha.».
+- Arriba de la ventana se reutilizan «No existe ese cliente.», «No existe esa persona.», «No existe ese canal.», «Error de conexión con el servidor.» y «No se pudo guardar.».
+
+Ninguna dependencia nueva (las animaciones de A7 y A8 son CSS), ningún borrado y nada en `.github/workflows/`. Una sola release: nada se renombra, se quita ni se vuelve obligatorio.
+
+## Supuestos que este plan da por ciertos
+
+- El pago vive en el módulo de cuenta: `Pago` y el cálculo de lo cubierto en `dominio`, sin Spring (RNF-23); registrar en `casosdeuso`; la tabla, el controlador y los DTO en `adaptadores`. Un puerto nuevo, `RepositorioDePagos`, como `RepositorioDePrecios`.
+- Quién registró sale de `@CreatedBy` (RF-27); no hay columna aparte.
+- La fecha futura y la persona o el canal desactivados son `409` con su campo, como las reglas de precios; lo que valida el DTO es `400`.
+- La ventana usa `app-modal` con una entrada nueva para A7, que sale con una clase y 150 ms de espera; las otras ventanas no cambian. El aviso de A8 va en `shared/ui`, porque BSM-33 y BSM-34 lo usan.
+- Datos ficticios: «Marta», «Julián», «Rosa», «Hermanos Ruiz».
+
+## Línea base
+
+Se mide en el paso 1; no se estima. La última conocida es la del cierre de BSM-29: `clean verify` con 178 pruebas en verde, `lint` con 0 errores y 7 avisos, y `build` de 468,40 kB.
+
+## Pasos
+
+| # | Paso | Qué produce | Qué se mira al terminarlo |
+|---|------|-------------|---------------------------|
+| 1 | Medir el punto de partida y crear la tabla con su entidad: `V8` aprobada, `PagoJpa` y su repositorio, sin endpoints | Datos según 4.1 | Los tres comandos con sus cifras antes y después. Prueba de tabla (CA7): Flyway sobre H2 con `validate`; la base rechaza monto 0, canal en efectivo y pago sin persona |
+| 2 | Escribir el dominio: el pago, lo que cubre cada cargo con su estado y sus días y el saldo con pagos | Clases de `cuenta/dominio` y sus pruebas | CA6 sin Spring: CD-04, 05, 06, 07, 14, 17 y 19; dos motos con la misma fecha (D58(2)); un pago anulado no cuenta; ArchUnit en verde |
+| 3 | Abrir la API: `PAGOS` y la fila del `OPERATOR`, el puerto y su adaptador, registrar en `LibroDeCuenta`, la ruta del pago y la cuenta con estados y pagos | La ruta nueva y la cuenta ampliada | MockMvc (CA8): el `ADMIN` y el `OPERATOR` registran (`201`) y la cuenta cambia; `400` por cada campo; `409` con fecha futura, persona y canal desactivados, con su campo; `404` de cliente, persona y canal; el pago guarda como quien registró al usuario de la sesión, distinto de quien recibió (D60(3)); `PermisosTest` y la barrida de `401` con las rutas nuevas |
+| 4 | Construir en la tarjeta «Cuenta» los estados, los pagos y la ventana según el boceto aprobado, con A7, A8 y la persona recordada | `cliente-detalle`, `modal`, el aviso y el servicio de la API | `lint` y `build` en verde, con el tamaño contra el del paso 1; el `400` y el `409` bajo su campo; solo los textos aprobados |
+| 5 | Recorrer en local contra PostgreSQL con un `ADMIN` y un `OPERATOR` ficticios y comprobar `V8` | Capturas y el registro de CA9 y CA10 | A 360 px y en escritorio, en oscuro y claro: pagar en efectivo y en transferencia, parcial y con excedente; el `400` y el `409` en pantalla; toques contados desde la lista de clientes; duración de la ventana y del aviso medida en el navegador. `V8` corre sobre `V7` en PostgreSQL 18; el jar de `develop` arranca contra esa base; `app` no puede borrar en `PAGO` |
+| 6 | Comprobar CA1 a CA12: `API.md`, `DICCIONARIO_DATOS.md`, `EXPLICACION_SISTEMA.md` (en 900 palabras con D40, línea `> Versión` incluida), la búsqueda de RNF-28 (D47) y la de datos reales sobre el diff; el texto del PR | Documentos al día y el informe de CA | Cada criterio con su valor; la spec en 900 palabras con D40; `git status` limpio |
+
+## El paso más riesgoso
+
+El paso 2. El orden de lo cubierto decide todos los estados: si una mensualidad de la moto nueva se cubre antes que la de la moto vieja de la misma fecha, o si un pago anulado sigue sumando, la cuenta y el cuaderno de BSM-32 muestran otra cosa que la calculadora. Se prueba con los casos dorados antes de abrir la API; si uno no cuadra, el paso se detiene y se revisa el caso con el dueño antes de cambiar la regla.
+
+## Dónde se puede caer
+
+| Paso | Qué puede salir mal | Cómo se nota |
+|------|---------------------|--------------|
+| 1 | `validate` no reconoce `numeric(9, 0)` o el `CHECK` del canal | La prueba de tabla falla al arrancar |
+| 3 | La fecha de hoy sale en UTC y no en Bogotá, y un pago a las 11 p. m. da `409` por fecha futura | Prueba con el reloj en 23:30 de Bogotá (CD-12) |
+| 4 | La ventana se cierra antes de la animación de salida o queda montada | El recorrido del paso 5 la ve o no la ve |
+| 5 | El monto con puntos de miles llega mal a la API | El pago queda con otro valor en la cuenta |
+
+## Qué se entrega al final
+
+- `V8`, el dominio del pago con sus casos dorados, la ruta del pago, la cuenta ampliada y la tarjeta «Cuenta» con la ventana del pago, en `feat/BSM_30_PAGOS`, con un commit por paso.
+- `API.md`, `DICCIONARIO_DATOS.md`, `EXPLICACION_SISTEMA.md` y `decisiones.md` al día, y el PR hacia `develop`.
