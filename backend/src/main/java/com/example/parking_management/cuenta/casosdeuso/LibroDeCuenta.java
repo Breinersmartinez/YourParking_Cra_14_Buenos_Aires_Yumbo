@@ -57,7 +57,7 @@ public class LibroDeCuenta {
             generarLosOmitidos(idCliente);
         }
         List<Cargo> delCliente = cargos.cargosDelCliente(idCliente);
-        return new Cuenta(cargos.cuentaDesde(), cargos.motosDelCliente(idCliente), delCliente, Saldo.de(delCliente));
+        return new Cuenta(cargos.cuentaDesde(), cargos.motosDelCliente(idCliente), delCliente, Saldo.de(delCliente, List.of()));
     }
 
     public Optional<LocalDate> fechaDeInicio() {
