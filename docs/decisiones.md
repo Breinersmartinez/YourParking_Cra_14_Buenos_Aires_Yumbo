@@ -2435,6 +2435,7 @@ Spec en `specs/04-pagos.md`, plan en `specs/04-pagos-plan.md` y boceto en `docs/
 **Ejecución del plan (2026-12-22).**
 - Paso 1: línea base de 178 pruebas, jar de 65.498.447 bytes, `lint` con 0 errores y 7 avisos y `build` de 468,40 kB. `V8` tal como se aprobó; 182 pruebas tras el paso. Hallazgo: el dominio del paso 2 cambia la firma de `Saldo`, así que se escribió aparte para que el commit del paso 1 compile solo.
 - Paso 2: el estado de cada cargo se calcula sobre la suma de los pagos, sin mirar la fecha de cada pago (D58(1)); por eso CD-19 sale solo: la fecha del pago no entra en la generación de cargos. Decidido por la IA sin preguntar: los días de atraso de un `PARCIAL` o un `DEBE` se cuentan hasta hoy, y el día de pago mismo da 0 días; 192 pruebas.
+- Paso 3, decidido por la IA sin preguntar: el canal en un pago en efectivo da `400` con el campo `canalSoloConTransferencia`, porque Bean Validation nombra así la regla entre dos campos; la pantalla nunca lo manda. El pago va en `CuentaController`, junto a la cuenta que devuelve, y no en un controlador aparte. 201 pruebas.
 
 ### BSM-29 · Receptores y canales (I4, segunda parte)
 

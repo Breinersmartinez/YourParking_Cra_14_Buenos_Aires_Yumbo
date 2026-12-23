@@ -4,11 +4,15 @@ import com.example.parking_management.cuenta.dominio.Cargo;
 import com.example.parking_management.cuenta.dominio.CargoNuevo;
 import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
 import com.example.parking_management.cuenta.dominio.Concepto;
+import com.example.parking_management.cuenta.dominio.EstadoDeCuenta;
 import com.example.parking_management.cuenta.dominio.GeneradorDeCargos;
 import com.example.parking_management.cuenta.dominio.MotoACobrar;
+import com.example.parking_management.cuenta.dominio.Pago;
+import com.example.parking_management.cuenta.dominio.PagoNoPermitidoException;
+import com.example.parking_management.cuenta.dominio.PagoNuevo;
 import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
+import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
-import com.example.parking_management.cuenta.dominio.Saldo;
 import com.example.parking_management.cuenta.dominio.SeriePrecios;
 import com.example.parking_management.cuenta.dominio.TipoDeCargo;
 import com.example.parking_management.exception.NoEncontradoException;
@@ -24,23 +28,27 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 // Cuenta de un cliente: antes de leerla genera los cargos que se omitieron hasta hoy, sin depender de que el servidor
-// haya estado despierto (RF-05, RN-14, CD-22), y calcula el saldo (RN-06). También lee y pone la fecha de inicio
-// (D58(8)). No sabe de HTTP ni de permisos; los pagos llegan en BSM-30.
+// haya estado despierto (RF-05, RN-14, CD-22), y calcula qué cubren los pagos y el saldo (RN-06, RN-07). Registra
+// pagos y lee y pone la fecha de inicio (D58(8)). No sabe de HTTP ni de permisos; anular llega en BSM-31.
 @Service
 public class LibroDeCuenta {
 
-    public record Cuenta(Optional<LocalDate> cuentaDesde, List<MotoACobrar> motos, List<Cargo> cargos,
-                         BigDecimal saldo) {
+    // Los cargos y los pagos válidos; los anulados se muestran en BSM-31.
+    public record Cuenta(Optional<LocalDate> cuentaDesde, List<MotoACobrar> motos,
+                         List<EstadoDeCuenta.CargoCubierto> cargos, List<Pago> pagos, BigDecimal saldo) {
     }
 
     private final RepositorioDeCargos cargos;
     private final RepositorioDePrecios precios;
+    private final RepositorioDePagos pagos;
     private final GeneradorDeCargos generador;
     private final Clock reloj;
 
-    public LibroDeCuenta(RepositorioDeCargos cargos, RepositorioDePrecios precios, Clock reloj) {
+    public LibroDeCuenta(RepositorioDeCargos cargos, RepositorioDePrecios precios, RepositorioDePagos pagos,
+                         Clock reloj) {
         this.cargos = cargos;
         this.precios = precios;
+        this.pagos = pagos;
         this.generador = new GeneradorDeCargos(reloj);
         this.reloj = reloj;
     }
@@ -56,8 +64,32 @@ public class LibroDeCuenta {
         } catch (CargoRepetidoException choque) {
             generarLosOmitidos(idCliente);
         }
-        List<Cargo> delCliente = cargos.cargosDelCliente(idCliente);
-        return new Cuenta(cargos.cuentaDesde(), cargos.motosDelCliente(idCliente), delCliente, Saldo.de(delCliente, List.of()));
+        List<Pago> delCliente = pagos.pagosDelCliente(idCliente);
+        EstadoDeCuenta estado = EstadoDeCuenta.de(cargos.cargosDelCliente(idCliente), delCliente, LocalDate.now(reloj));
+        return new Cuenta(cargos.cuentaDesde(), cargos.motosDelCliente(idCliente), estado.cargos(),
+                delCliente.stream().filter(p -> !p.anulado()).toList(), estado.saldo());
+    }
+
+    // D58(10): fecha de hoy o pasada, en Bogotá; quien recibió y el canal, activos (D59). Un cliente de baja también
+    // paga lo que debe. Devuelve la cuenta ya con el pago.
+    public Cuenta registrarPago(PagoNuevo pago) {
+        if (!cargos.existeElCliente(pago.idCliente())) {
+            throw new NoEncontradoException("No existe ese cliente.");
+        }
+        if (pago.fecha().isAfter(LocalDate.now(reloj))) {
+            throw new PagoNoPermitidoException("La fecha no puede ser después de hoy.", "fecha");
+        }
+        boolean recibe = pagos.receptorActivo(pago.idReceptor())
+                .orElseThrow(() -> new NoEncontradoException("No existe esa persona."));
+        if (!recibe) {
+            throw new PagoNoPermitidoException("Esa persona ya no recibe pagos.", "idReceptor");
+        }
+        if (pago.idCanal() != null && !pagos.canalActivo(pago.idCanal())
+                .orElseThrow(() -> new NoEncontradoException("No existe ese canal."))) {
+            throw new PagoNoPermitidoException("Ese canal está desactivado.", "idCanal");
+        }
+        pagos.guardar(pago);
+        return cuentaDe(pago.idCliente());
     }
 
     public Optional<LocalDate> fechaDeInicio() {

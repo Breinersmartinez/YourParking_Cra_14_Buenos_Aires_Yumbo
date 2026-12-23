@@ -2,17 +2,19 @@ package com.example.parking_management.cuenta.adaptadores;
 
 import com.example.parking_management.cuenta.casosdeuso.LibroDeCuenta;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-// Cuenta del cliente con el módulo CARGOS, y la fecha de inicio con CONFIGURACION (D58(9), D58(11)). La fecha no sale
-// en la ruta pública del negocio (CS-11); la cuenta la trae también porque el OPERATOR no tiene CONFIGURACION y
-// debe ver el aviso.
+// Cuenta del cliente con el módulo CARGOS, el pago con PAGOS y la fecha de inicio con CONFIGURACION (D58(9),
+// D58(11)). La fecha no sale en la ruta pública del negocio (CS-11); la cuenta la trae también porque el OPERATOR no
+// tiene CONFIGURACION y debe ver el aviso.
 @RestController
 public class CuentaController {
 
@@ -26,6 +28,15 @@ public class CuentaController {
     @PreAuthorize("@permisos.puede(authentication, 'CARGOS', 'VER')")
     public ResponseEntity<CuentaResponse> ver(@PathVariable Long id) {
         return ResponseEntity.ok(CuentaResponse.de(libro.cuentaDe(id)));
+    }
+
+    // RF-06: responde la cuenta ya con el pago, para que la pantalla no la pida otra vez.
+    @PostMapping("/api/clientes/{id}/pagos")
+    @PreAuthorize("@permisos.puede(authentication, 'PAGOS', 'CREAR')")
+    public ResponseEntity<CuentaResponse> registrarPago(@PathVariable Long id,
+                                                        @Valid @RequestBody PagoRequest request) {
+        LibroDeCuenta.Cuenta cuenta = libro.registrarPago(request.paraCliente(id));
+        return ResponseEntity.status(HttpStatus.CREATED).body(CuentaResponse.de(cuenta));
     }
 
     @GetMapping("/api/negocio/cuenta-desde")

@@ -7,9 +7,12 @@ import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
 import com.example.parking_management.cuenta.dominio.Concepto;
 import com.example.parking_management.cuenta.dominio.FilasDePrecios;
 import com.example.parking_management.cuenta.dominio.MotoACobrar;
+import com.example.parking_management.cuenta.dominio.Pago;
+import com.example.parking_management.cuenta.dominio.PagoNuevo;
 import com.example.parking_management.cuenta.dominio.PlanDeMoto;
 import com.example.parking_management.cuenta.dominio.Precio;
 import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
+import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
 import com.example.parking_management.cuenta.dominio.TipoDeCargo;
 import com.example.parking_management.exception.NoEncontradoException;
@@ -90,6 +93,31 @@ class LibroDeCuentaTest {
         }
     }
 
+    // Sin pagos: estas pruebas miran la generación de cargos; los pagos se prueban por la API (PagosApiTest).
+    private static RepositorioDePagos sinPagos() {
+        return new RepositorioDePagos() {
+            @Override
+            public List<Pago> pagosDelCliente(Long idCliente) {
+                return List.of();
+            }
+
+            @Override
+            public Optional<Boolean> receptorActivo(Long idReceptor) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public Optional<Boolean> canalActivo(Long idCanal) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public void guardar(PagoNuevo pago) {
+                throw new UnsupportedOperationException();
+            }
+        };
+    }
+
     private RepositorioDePrecios veinticincoMil() {
         return new RepositorioDePrecios() {
             @Override
@@ -133,7 +161,7 @@ class LibroDeCuentaTest {
     @Test
     void generaLosOmitidosUnaSolaVez() {
         CargosEnMemoria cargos = new CargosEnMemoria();
-        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), reloj);
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj);
 
         LibroDeCuenta.Cuenta primera = libro.cuentaDe(1L);
         LibroDeCuenta.Cuenta segunda = libro.cuentaDe(1L);
@@ -152,7 +180,7 @@ class LibroDeCuentaTest {
                 new CargoNuevo(7L, LocalDate.parse("2026-09-09"), BigDecimal.valueOf(25000)),
                 new CargoNuevo(7L, LocalDate.parse("2026-10-09"), BigDecimal.valueOf(25000)),
                 new CargoNuevo(7L, LocalDate.parse("2026-11-09"), BigDecimal.valueOf(25000)));
-        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), reloj);
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj);
 
         LibroDeCuenta.Cuenta cuenta = libro.cuentaDe(1L);
 
@@ -166,7 +194,7 @@ class LibroDeCuentaTest {
         CargosEnMemoria cargos = new CargosEnMemoria();
         cargos.inicio = Optional.empty();
 
-        LibroDeCuenta.Cuenta cuenta = new LibroDeCuenta(cargos, veinticincoMil(), reloj).cuentaDe(1L);
+        LibroDeCuenta.Cuenta cuenta = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj).cuentaDe(1L);
 
         assertThat(cuenta.cuentaDesde()).isEmpty();
         assertThat(cuenta.cargos()).isEmpty();
@@ -175,7 +203,8 @@ class LibroDeCuentaTest {
 
     @Test
     void unClienteQueNoExisteEsNoEncontrado() {
-        assertThatThrownBy(() -> new LibroDeCuenta(new CargosEnMemoria(), veinticincoMil(), reloj).cuentaDe(99L))
+        LibroDeCuenta libro = new LibroDeCuenta(new CargosEnMemoria(), veinticincoMil(), sinPagos(), reloj);
+        assertThatThrownBy(() -> libro.cuentaDe(99L))
                 .isInstanceOf(NoEncontradoException.class);
     }
 }

@@ -77,7 +77,7 @@ class AccesoYEntradaTest {
                 }
             }
         }
-        assertThat(probadas).hasSizeGreaterThanOrEqualTo(37)
+        assertThat(probadas).hasSizeGreaterThanOrEqualTo(38)
                 .contains("POST /api/auth/register", "PUT /api/negocio",
                         "GET /api/clientes", "POST /api/clientes", "POST /api/clientes/{idCliente}/motos",
                         "POST /api/motos/{id}/planes", "POST /api/motos/{id}/planes/{idPlan}/anulacion",
@@ -87,7 +87,8 @@ class AccesoYEntradaTest {
                         "POST /api/precios/{id}/correccion", "GET /api/motos/{id}/precios",
                         "POST /api/motos/{id}/precios", "POST /api/motos/{id}/precios/{idPrecio}/anulacion",
                         "POST /api/motos/{id}/precios/{idPrecio}/correccion",
-                        "GET /api/clientes/{id}/cuenta", "GET /api/negocio/cuenta-desde",
+                        "GET /api/clientes/{id}/cuenta", "POST /api/clientes/{id}/pagos",
+                        "GET /api/negocio/cuenta-desde",
                         "PUT /api/negocio/cuenta-desde",
                         "GET /api/receptores", "POST /api/receptores", "PUT /api/receptores/{id}",
                         "POST /api/receptores/{id}/desactivacion", "POST /api/receptores/{id}/activacion",

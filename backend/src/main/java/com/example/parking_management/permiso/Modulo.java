@@ -10,5 +10,6 @@ public enum Modulo {
     CLIENTES,
     CARGOS,
     RECEPTORES,
-    METODOS_PAGO
+    METODOS_PAGO,
+    PAGOS
 }

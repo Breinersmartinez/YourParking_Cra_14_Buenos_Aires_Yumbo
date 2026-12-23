@@ -1,0 +1,21 @@
+package com.example.parking_management.cuenta.dominio;
+
+import java.util.List;
+import java.util.Optional;
+
+// Por dónde pide el caso de uso los pagos y si la persona o el canal del pago siguen activos, sin saber de JPA
+// (RNF-23). Los pagos se guardan sin borrarse nunca (RN-10).
+public interface RepositorioDePagos {
+
+    // Los pagos del cliente, anulados incluidos, del más nuevo al más viejo.
+    List<Pago> pagosDelCliente(Long idCliente);
+
+    // Vacío si la persona no existe; falso si ya no recibe pagos (D59(2)).
+    Optional<Boolean> receptorActivo(Long idReceptor);
+
+    // Vacío si el canal no existe; falso si está desactivado.
+    Optional<Boolean> canalActivo(Long idCanal);
+
+    // Una sola transacción (RNF-25); quién lo registró lo pone la auditoría con el usuario de la sesión (RF-27).
+    void guardar(PagoNuevo pago);
+}

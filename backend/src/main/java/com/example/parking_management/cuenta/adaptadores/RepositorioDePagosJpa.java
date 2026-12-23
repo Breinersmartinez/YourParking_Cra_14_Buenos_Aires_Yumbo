@@ -1,0 +1,72 @@
+package com.example.parking_management.cuenta.adaptadores;
+
+import com.example.parking_management.cuenta.dominio.Pago;
+import com.example.parking_management.cuenta.dominio.PagoNuevo;
+import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
+import com.example.parking_management.model.canal.CanalTransferencia;
+import com.example.parking_management.model.receptor.Receptor;
+import com.example.parking_management.repository.CanalTransferenciaRepository;
+import com.example.parking_management.repository.ReceptorRepository;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+
+// Guarda y lee pagos en PAGO. La persona y el canal se leen por su nombre de hoy, porque el pago apunta a la fila y no
+// copia el nombre (D59(3)); las dos listas son cortas y se leen enteras.
+@Component
+class RepositorioDePagosJpa implements RepositorioDePagos {
+
+    private final PagoJpaRepository pagos;
+    private final ReceptorRepository receptores;
+    private final CanalTransferenciaRepository canales;
+
+    RepositorioDePagosJpa(PagoJpaRepository pagos, ReceptorRepository receptores, CanalTransferenciaRepository canales) {
+        this.pagos = pagos;
+        this.receptores = receptores;
+        this.canales = canales;
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Pago> pagosDelCliente(Long idCliente) {
+        Map<Long, String> personas = receptores.findAll().stream()
+                .collect(Collectors.toMap(Receptor::getId, Receptor::getNombre));
+        Map<Long, String> nombresDeCanal = canales.findAll().stream()
+                .collect(Collectors.toMap(CanalTransferencia::getId, CanalTransferencia::getNombre));
+        return pagos.findByIdClienteOrderByFechaDescIdDesc(idCliente).stream()
+                .map(p -> new Pago(p.getId(), p.getFecha(), p.getMonto(), p.getMetodo(),
+                        p.getIdCanal() == null ? null : nombresDeCanal.get(p.getIdCanal()), personas.get(p.getIdReceptor()),
+                        p.getNota(), p.getFechaAnulacion() != null))
+                .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Boolean> receptorActivo(Long idReceptor) {
+        return receptores.findById(idReceptor).map(Receptor::isActivo);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Boolean> canalActivo(Long idCanal) {
+        return canales.findById(idCanal).map(CanalTransferencia::isActivo);
+    }
+
+    @Override
+    @Transactional
+    public void guardar(PagoNuevo nuevo) {
+        PagoJpa fila = new PagoJpa();
+        fila.setIdCliente(nuevo.idCliente());
+        fila.setFecha(nuevo.fecha());
+        fila.setMonto(nuevo.monto());
+        fila.setMetodo(nuevo.metodo());
+        fila.setIdCanal(nuevo.idCanal());
+        fila.setIdReceptor(nuevo.idReceptor());
+        fila.setNota(nuevo.nota());
+        pagos.save(fila);
+    }
+}
