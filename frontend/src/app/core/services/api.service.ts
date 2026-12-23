@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import type {
-  AuthResponse, Cliente, ClienteDatos, Cuenta, CuentaDesde, ListaDelPago, Moto, MotoDatos, MotoNueva, Negocio, OpcionDelPago, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
+  AuthResponse, Cliente, ClienteDatos, Cuenta, CuentaDesde, ListaDelPago, Moto, MotoDatos, MotoNueva, Negocio, OpcionDelPago, PagoNuevo, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -44,6 +44,7 @@ export class ApiService {
   darDeBajaMoto(id: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${id}/baja`, {}); }
 
   getCuenta(idCliente: number): Observable<Cuenta> { return this.http.get<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/cuenta`); }
+  registrarPago(idCliente: number, pago: PagoNuevo): Observable<Cuenta> { return this.http.post<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/pagos`, pago); }
 
   // ---- Precio propio de una moto (RF-17) ----
   getPreciosPropios(idMoto: number): Observable<PreciosPropios> { return this.http.get<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios`); }

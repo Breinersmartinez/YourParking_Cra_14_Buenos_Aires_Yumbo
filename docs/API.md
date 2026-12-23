@@ -13,7 +13,7 @@ Formato de cuerpo y respuestas: `application/json`.
 ## Acceso
 
 - **Token:** lo da el login y vence a las `JWT_VENCIMIENTO_HORAS` (12 por omisión, D48(2)). Un token vencido, mal firmado o de un usuario desactivado responde `401`.
-- **Permisos:** cada ruta pide un permiso `módulo:acción` (columna «Permiso»). `ADMIN` los tiene todos; `OPERATOR` tiene `clientes:VER`, `clientes:CREAR`, `clientes:ACTUALIZAR`, `motos:VER`, `motos:CREAR`, `motos:ACTUALIZAR`, `tarifas:VER`, `planes:VER`, `cargos:VER`, `receptores:VER` y `metodos_pago:VER` (D48(1), D53(2), D58(9)). Sin el permiso, `403`.
+- **Permisos:** cada ruta pide un permiso `módulo:acción` (columna «Permiso»). `ADMIN` los tiene todos; `OPERATOR` tiene `clientes:VER`, `clientes:CREAR`, `clientes:ACTUALIZAR`, `motos:VER`, `motos:CREAR`, `motos:ACTUALIZAR`, `tarifas:VER`, `planes:VER`, `cargos:VER`, `receptores:VER`, `metodos_pago:VER`, `pagos:VER` y `pagos:CREAR` (D48(1), D53(2), D58(9)). Sin el permiso, `403`.
 - **CORS:** solo los orígenes de `CORS_ORIGENES`, sin cookies. Las vistas previas de Vercel no están en la lista (D48(3)).
 
 ## Errores
@@ -112,14 +112,16 @@ Sobre `/api/public/negocio` y `/api/public/tarifas`, `POST`, `PUT` y `DELETE` pi
 
 ## Cuenta del cliente
 
-Cargos y saldo de un cliente (RF-05, RN-06). Pedir la cuenta genera antes los cargos mensuales que se omitieron hasta hoy, sin duplicar aunque dos peticiones lleguen a la vez (CD-22); «hoy» es el de Bogotá.
+Cargos, pagos y saldo de un cliente (RF-05, RF-06, RN-06, RN-07). Pedir la cuenta genera antes los cargos mensuales que se omitieron hasta hoy, sin duplicar aunque dos peticiones lleguen a la vez (CD-22); «hoy» es el de Bogotá.
 
 | Método | Endpoint | Permiso | Descripción |
 | ------ | -------- | ------- | ----------- |
-| GET | `/api/clientes/{id}/cuenta` | `cargos:VER` | `{ cuentaDesde, saldo, cargos }`. Cliente inexistente: `404`. |
+| GET | `/api/clientes/{id}/cuenta` | `cargos:VER` | `{ cuentaDesde, saldo, cargos, pagos }`. Cliente inexistente: `404`. |
+| POST | `/api/clientes/{id}/pagos` | `pagos:CREAR` | Registra un pago y responde `201` con la cuenta ya al día. |
 
-- **Respuesta:** `cuentaDesde` es `null` mientras no esté la fecha de inicio: sin ella no hay cargos y el saldo es 0 (CD-29). `saldo` es la suma de los cargos válidos, en pesos enteros. Cada cargo es `{ id, fecha, valor, idMoto, placa, descripcion }`, del más nuevo al más viejo; `valor` es el de la mensualidad ese día (RN-09). Los anulados no salen hasta BSM-31.
-- **Permisos:** el `OPERATOR` solo tiene `cargos:VER` (D58(9)).
+- **Respuesta:** `cuentaDesde` es `null` mientras no esté la fecha de inicio: sin ella no hay cargos (CD-29). `saldo` es cargos válidos − pagos válidos, en pesos enteros; negativo es lo que queda a favor. Cada cargo es `{ id, fecha, valor, idMoto, placa, descripcion, estado, falta, diasDeAtraso }`, del más nuevo al más viejo; `valor` es el de la mensualidad ese día (RN-09). La suma de los pagos cubre los cargos del más antiguo al más nuevo y, a igual fecha, primero el de la moto registrada antes (D58(2), D60(4)); `estado` es `PAGADO`, `PARCIAL` o `DEBE`, y los dos últimos traen lo que `falta` y los días desde la fecha del cargo hasta hoy (RN-11, RN-17). Cada pago es `{ id, fecha, monto, metodo, canal, recibio, nota }`, del más nuevo al más viejo; `canal` y `recibio` son los nombres de hoy (D59(3)). Los anulados no salen hasta BSM-31.
+- **Pago:** `{ monto, fecha, metodo, idCanal, idReceptor, nota }`. `monto` en pesos enteros de 1 a 1.000.000 (D60(5)); `fecha` no anterior al 1 de enero de 2025; `metodo` es `EFECTIVO` o `TRANSFERENCIA`; `idCanal` es opcional y solo en transferencia; `idReceptor` es obligatorio; `nota` hasta 200 caracteres. Si no, `400` con su campo (el canal en efectivo sale en `canalSoloConTransferencia`). Fecha futura, persona o canal desactivado: `409` con el campo `fecha`, `idReceptor` o `idCanal`. Persona o canal inexistente: `404`. Quien registró el pago es el usuario de la sesión (RF-27).
+- **Permisos:** el `OPERATOR` tiene `cargos:VER`, `pagos:VER` y `pagos:CREAR`: registra pagos y no los anula (D58(9)).
 
 ## Quién recibe el dinero y canales de transferencia
 

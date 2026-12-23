@@ -72,7 +72,7 @@ class GeneradorDeCargosTest {
         assertThat(fechas(nuevos)).containsExactly(dia("2026-09-09"), dia("2026-10-09"), dia("2026-11-09"));
         List<Cargo> guardados = new ArrayList<>();
         nuevos.forEach(n -> guardados.add(new Cargo(null, n.idMoto(), TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), false)));
-        assertThat(Saldo.de(guardados)).isEqualByComparingTo("75000");
+        assertThat(Saldo.de(guardados, List.of())).isEqualByComparingTo("75000");
     }
 
     // CD-29: sin la fecha de inicio no se genera ningún cargo.
@@ -205,7 +205,7 @@ class GeneradorDeCargosTest {
                 new Cargo(1L, 7L, TipoDeCargo.MENSUALIDAD, dia("2026-09-09"), BigDecimal.valueOf(25000), false),
                 new Cargo(2L, 7L, TipoDeCargo.MENSUALIDAD, dia("2026-10-09"), BigDecimal.valueOf(25000), true));
 
-        assertThat(Saldo.de(cargos)).isEqualByComparingTo("25000");
-        assertThat(Saldo.de(List.of())).isEqualByComparingTo("0");
+        assertThat(Saldo.de(cargos, List.of())).isEqualByComparingTo("25000");
+        assertThat(Saldo.de(List.of(), List.of())).isEqualByComparingTo("0");
     }
 }
