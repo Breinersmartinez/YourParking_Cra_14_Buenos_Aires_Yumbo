@@ -123,7 +123,7 @@ export class RegistrarPagoComponent implements OnChanges {
   @Output() registrado = new EventEmitter<Cuenta>();
   @Output() cerrar = new EventEmitter<void>();
 
-  readonly hoy = hoyEnBogota();
+  hoy = hoyEnBogota();
   readonly primeraEntrada = PRIMERA_ENTRADA;
   readonly metodos: { valor: MetodoDePago; nombre: string }[] = [
     { valor: 'EFECTIVO', nombre: 'Efectivo' },
@@ -141,9 +141,11 @@ export class RegistrarPagoComponent implements OnChanges {
 
   constructor(private api: ApiService) {}
 
-  // Cada vez que se abre empieza de nuevo, con lo que debe en ese momento.
+  // Cada vez que se abre empieza de nuevo, con lo que debe y la fecha de ese momento: la página puede seguir abierta
+  // pasada la medianoche.
   ngOnChanges(cambios: SimpleChanges): void {
     if (!cambios['abierta'] || !this.abierta) return;
+    this.hoy = hoyEnBogota();
     this.pago = this.enBlanco();
     this.montoTexto = this.saldo > 0 ? this.saldo.toLocaleString('es-CO') : '';
     this.pago.monto = this.saldo > 0 ? this.saldo : null;

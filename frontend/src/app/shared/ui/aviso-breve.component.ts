@@ -1,7 +1,7 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, OnDestroy } from '@angular/core';
 
 // Aviso que confirma sin pedir un clic: entra con fundido, se queda 4 s y se va solo (A8, «Pago registrado»).
-// Al terminar avisa para que quien lo muestra lo deje en blanco y pueda mostrarlo otra vez.
+// Mostrarlo otra vez antes de que se vaya vuelve a contar los 4 s.
 @Component({
   selector: 'app-aviso-breve',
   standalone: true,
@@ -14,19 +14,17 @@ import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@a
     </div>
   `,
 })
-export class AvisoBreveComponent implements OnChanges, OnDestroy {
-  @Input() mensaje = '';
-  @Output() terminado = new EventEmitter<void>();
-
+export class AvisoBreveComponent implements OnDestroy {
+  mensaje = '';
   saliendo = false;
   private tiempos: ReturnType<typeof setTimeout>[] = [];
 
-  ngOnChanges(): void {
+  mostrar(mensaje: string): void {
     this.limpiar();
+    this.mensaje = mensaje;
     this.saliendo = false;
-    if (!this.mensaje) return;
     this.tiempos.push(setTimeout(() => (this.saliendo = true), 4000));
-    this.tiempos.push(setTimeout(() => this.terminado.emit(), 4200));
+    this.tiempos.push(setTimeout(() => (this.mensaje = ''), 4200));
   }
 
   ngOnDestroy(): void {

@@ -144,7 +144,7 @@ interface Panel {
           <app-registrar-pago [idCliente]="cliente.id" [alias]="cliente.alias" [saldo]="cuenta.saldo" [esAdmin]="esAdmin"
             [abierta]="pagando" (cerrar)="pagando = false" (registrado)="pagoRegistrado($event)"></app-registrar-pago>
         }
-        <app-aviso-breve [mensaje]="avisoDelPago" (terminado)="avisoDelPago = ''"></app-aviso-breve>
+        <app-aviso-breve></app-aviso-breve>
 
         <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-semibold text-white">Motos</h2>
@@ -386,7 +386,7 @@ export class ClienteDetalleComponent implements OnInit {
   campos: Record<string, string> = {};
   panel: Panel | null = null;
   pagando = false;
-  avisoDelPago = '';
+  @ViewChild(AvisoBreveComponent) private avisoDelPago!: AvisoBreveComponent;
 
   datos: ClienteDatos = { alias: '', telefono: '', nota: '' };
   moto: MotoForm = motoEnBlanco();
@@ -456,7 +456,7 @@ export class ClienteDetalleComponent implements OnInit {
   pagoRegistrado(cuenta: Cuenta): void {
     this.cuenta = cuenta;
     this.pagando = false;
-    this.avisoDelPago = 'Pago registrado';
+    this.avisoDelPago.mostrar('Pago registrado');
   }
 
   // Todos los que se pueden corregir, del más antiguo al programado más lejano (D54(1)).

@@ -1,7 +1,7 @@
 # Plan de Pagos (I4, BSM-30)
 
 **Estado:** v0.2 · 2026-12-22 · aprobado en el punto de control 1 (CA4 y CA5) con D60 · plan de [`04-pagos.md`](./04-pagos.md) v0.2
-**Depende de:** [`04-pagos.md`](./04-pagos.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.50 (RF-06, RF-07, RF-10, RF-27, RF-28, RN-06 a RN-12, RN-17, RNF-13 a RNF-19, RNF-23, RNF-25 a RNF-28, D14, D39(8), D55, D58, D59, D60, Anexo C A7 y A8) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
+**Depende de:** [`04-pagos.md`](./04-pagos.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.50 (RF-06, RF-07, RF-10, RF-27, RF-28, RN-06 a RN-12, RN-17, RNF-13 a RNF-19, RNF-23, RNF-25 a RNF-28, D14, D39(8), D55, D58, D59, D60, Anexo C A7 y A8) y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-30, y deja su commit a nombre del dueño, sin firma. Tras el «apruebo», la sesión sigue sin parar, salvo una desviación, una duda de negocio o una comprobación que falle.
 
@@ -83,3 +83,5 @@ El paso 2. El orden de lo cubierto decide todos los estados: si una mensualidad 
   > OJO: en algunas corridas Chrome sin ventana canceló una petición recién enviada (`net::ERR_ABORTED`, `canceled: true`) y la pantalla mostró «Error de conexión con el servidor.»; pasó también en la lista de clientes, que esta pieza no toca. Al repetir, pasó. Causa sin hallar.
 - [x] 6. CA1 a CA12 y documentos
   > `API.md` con `POST /api/clientes/{id}/pagos`, la cuenta con estado, falta, días y pagos, y `pagos:VER` y `pagos:CREAR` del `OPERATOR`; `DICCIONARIO_DATOS.md` con `PAGO` y sus tres relaciones; `EXPLICACION_SISTEMA.md` v0.12 en 897 palabras con D40. La spec, en 867. La búsqueda de RNF-28 (D47) sobre lo que cambió en `backend/` y `frontend/` solo encuentra «TODO» dentro de `METODO` y la clase `AuthorityUtils` de Spring; datos: solo ficticios (Marta, Rosa, Hermanos Ruiz, `ABC12D`).
+- [x] Respuesta a la validación (sirve con reservas)
+  > CA1: las tres viñetas de 4.3 citan su regla y la spec pasa a v0.3 (876 palabras). De lo que el criterio no cubría: el aviso se muestra con `mostrar()` y vuelve a contar los 4 s si llega un segundo pago antes de irse (en pantalla, dos pagos seguidos: el aviso siguió 4.066 ms tras cerrarse la segunda ventana); la fecha máxima de la ventana se calcula al abrirla; el comentario del modal ya no habla del historial. `lint`: 0 errores y 7 avisos; `build`: 483,47 kB.

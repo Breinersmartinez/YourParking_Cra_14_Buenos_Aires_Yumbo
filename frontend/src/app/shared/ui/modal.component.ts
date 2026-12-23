@@ -2,7 +2,7 @@ import { Component, EventEmitter, Input, OnDestroy, Output } from '@angular/core
 import { CerrarIconComponent } from '../icons/icons';
 
 // Ventana sobre la página. Con «movimiento» entra desde abajo en el celular y con fundido en escritorio, y al cerrarse
-// se queda 150 ms más para salir (A7, la ventana del pago); sin él aparece y se va de golpe, como hasta ahora.
+// se queda 150 ms más para salir (A7, la ventana del pago); sin él aparece y se va de golpe.
 @Component({
   selector: 'app-modal',
   standalone: true,

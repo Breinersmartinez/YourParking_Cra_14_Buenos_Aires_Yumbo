@@ -1,6 +1,6 @@
 # Pagos: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.2 · 2026-12-22 · aprobada en el punto de control 1 con D60 (análisis v0.50): lo recaudado por persona pasa a BSM-32 y RF-25 a BSM-31 · v0.1 era el borrador · spec de la tercera parte de I4 (BSM-30) · anulaciones, cuaderno y pago inicial son BSM-31 a BSM-34
+**Estado:** v0.3 · 2026-12-22 · las tres viñetas de la API citan su regla, por la validación · v0.2 aprobada en el punto de control 1 con D60 (análisis v0.50): lo recaudado por persona pasa a BSM-32 y RF-25 a BSM-31 · v0.1 era el borrador · spec de la tercera parte de I4 (BSM-30) · anulaciones, cuaderno y pago inicial son BSM-31 a BSM-34
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.50, [`04-cargos-y-saldo.md`](./04-cargos-y-saldo.md) v0.4, [`04-receptores-y-canales.md`](./04-receptores-y-canales.md) v0.3 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -71,9 +71,9 @@ CREATE INDEX IX_PAGO_CLIENTE ON PAGO (ID_CLIENTE, FECHA);
 ### 4.3 API
 
 - `Modulo` suma `PAGOS`; el `OPERATOR` ve y crea, sin anular (D58(9), D58(11)). `SecurityConfig` no cambia.
-- `POST /api/clientes/{id}/pagos` (`PAGOS`, `CREAR`): `201` con la cuenta al día.
-- `GET /api/clientes/{id}/cuenta` (sigue con `CARGOS`, `VER`) suma a cada cargo su estado, lo que falta y los días, y la lista de pagos, del más nuevo al más viejo.
-- `@Valid` en la entrada (`400`); fecha futura, persona o canal desactivado: `409` con su campo; `404` si el cliente, la persona o el canal no existe.
+- `POST /api/clientes/{id}/pagos` (`PAGOS`, `CREAR`): `201` con la cuenta al día (RF-06, D58(9)).
+- `GET /api/clientes/{id}/cuenta` (sigue con `CARGOS`, `VER`) suma a cada cargo su estado, lo que falta y los días, y la lista de pagos, del más nuevo al más viejo (RF-07, RN-11, RN-17).
+- `@Valid` en la entrada (`400`); fecha futura, persona o canal desactivado: `409` con su campo; `404` si el cliente, la persona o el canal no existe (RNF-16, D55, D58(10), D59).
 
 ### 4.4 Pantallas
 
