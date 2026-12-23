@@ -122,12 +122,17 @@ export interface AuthResponse {
   role: Role;
 }
 
-// RF-05, RN-06: la cuenta de un cliente. Sin «Usar la app desde el» (D58(16)) no hay cargos y la tarjeta avisa.
+// RF-05, RN-06: la cuenta de un cliente. Sin «Usar la app desde el» (D58(16)) no hay cargos y la tarjeta avisa. Un
+// saldo negativo es lo que queda a favor (RN-07).
 export interface Cuenta {
   cuentaDesde: string | null;
   saldo: number;
   cargos: CargoDeCuenta[];
+  pagos: PagoDeCuenta[];
 }
+
+// RN-11: lo calcula la API; PARCIAL y DEBE traen lo que falta y los días de atraso.
+export type EstadoDelMes = 'PAGADO' | 'PARCIAL' | 'DEBE';
 
 export interface CargoDeCuenta {
   id: number;
@@ -136,6 +141,31 @@ export interface CargoDeCuenta {
   idMoto: number;
   placa: string | null;
   descripcion: string | null;
+  estado: EstadoDelMes;
+  falta: number;
+  diasDeAtraso: number;
+}
+
+export type MetodoDePago = 'EFECTIVO' | 'TRANSFERENCIA';
+
+// El canal es nulo en efectivo o si no se eligió (RF-28).
+export interface PagoDeCuenta {
+  id: number;
+  fecha: string;
+  monto: number;
+  metodo: MetodoDePago;
+  canal: string | null;
+  recibio: string;
+  nota: string | null;
+}
+
+export interface PagoNuevo {
+  monto: number | null;
+  fecha: string;
+  metodo: MetodoDePago;
+  idCanal: number | null;
+  idReceptor: number | null;
+  nota: string;
 }
 
 export interface CuentaDesde {

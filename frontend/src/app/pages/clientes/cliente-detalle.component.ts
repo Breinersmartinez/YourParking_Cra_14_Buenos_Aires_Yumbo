@@ -3,16 +3,18 @@ import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import type { Cliente, ClienteDatos, Cuenta, Moto, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
+import type { CargoDeCuenta, Cliente, ClienteDatos, Cuenta, Moto, PagoDeCuenta, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { camposDe, mensajeDe } from '../../shared/errores';
 import { PRIMERA_ENTRADA, fechaCorta, formatCurrency, formatTelefono, hoyEnBogota } from '../../shared/formato';
 import { ChevronIconComponent } from '../../shared/icons/icons';
+import { AvisoBreveComponent } from '../../shared/ui/aviso-breve.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
 import { ClienteCamposComponent } from './cliente-campos.component';
 import { MotoCamposComponent, MotoForm, aMotoNueva, motoEnBlanco } from './moto-campos.component';
 import { PlanChipComponent, nombreDelPlan } from './plan-chip.component';
+import { RegistrarPagoComponent } from './registrar-pago.component';
 import { TipoPlanComponent } from './tipo-plan.component';
 
 // Lo que está abierto dentro de la página: un formulario o una confirmación a la vez.
@@ -24,12 +26,13 @@ interface Panel {
 
 // Un cliente con sus motos (RF-01, RF-02, RF-04) y, en las motos por días, su precio propio (RF-17). Cambiar, corregir o
 // anular un plan o un precio y las bajas solo se ofrecen al ADMIN (D53(2), D54(1)); ocultarlos no protege nada, la API
-// responde 403 (RN-20). Con un cambio de precio programado no se ofrece otro precio nuevo (D57(6)).
+// responde 403 (RN-20). Con un cambio de precio programado no se ofrece otro precio nuevo (D57(6)). La tarjeta «Cuenta»
+// muestra el estado de cada mensualidad y los pagos, y abre la ventana del pago (RF-06, RN-11).
 @Component({
   selector: 'app-cliente-detalle',
   standalone: true,
   imports: [FormsModule, RouterLink, PageHeaderComponent, ClienteCamposComponent, MotoCamposComponent,
-    PlanChipComponent, TipoPlanComponent, ChevronIconComponent],
+    PlanChipComponent, TipoPlanComponent, ChevronIconComponent, RegistrarPagoComponent, AvisoBreveComponent],
   template: `
     <div class="max-w-3xl [overflow-wrap:anywhere]">
       <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes"><app-icon-chevron class="mr-1 inline-block rotate-180" size="h-4 w-4"></app-icon-chevron>Clientes</a>
@@ -84,10 +87,13 @@ interface Panel {
             <h2 class="text-lg font-semibold text-white">Cuenta</h2>
             @if (cuenta) {
               <p class="text-[22px] font-semibold [font-variant-numeric:tabular-nums]">
-                <span class="mr-1.5 text-sm font-normal text-neutral-400">{{ cuenta.saldo > 0 ? 'Debe' : 'Saldo' }}</span>{{ moneda(cuenta.saldo) }}
+                <span class="mr-1.5 text-sm font-normal text-neutral-400">{{ cuenta.saldo > 0 ? 'Debe' : cuenta.saldo < 0 ? 'A favor' : 'Saldo' }}</span>{{ moneda(abs(cuenta.saldo)) }}
               </p>
             }
           </div>
+          @if (cuenta) {
+            <div><button type="button" class="btn-primary min-h-11" (click)="pagando = true">Registrar pago</button></div>
+          }
           @if (cuenta && !cuenta.cuentaDesde) {
             <p class="rounded-lg border border-primary-500/40 bg-primary-500/10 px-3.5 py-3 text-sm" role="status">
               Falta la fecha de inicio en la app. Sin ella no se anotan mensualidades.<br />
@@ -108,11 +114,37 @@ interface Panel {
                   <span class="col-span-2 text-sm text-neutral-400">
                     <span [class.font-semibold]="c.placa" [class.tracking-wide]="c.placa">{{ c.placa || 'Sin placa' }}</span>{{ c.descripcion ? ' · ' + c.descripcion : '' }}
                   </span>
+                  <span class="col-span-2 text-sm font-medium" [class]="colorDelEstado(c)">{{ estadoDe(c) }}</span>
                 </li>
               }
             </ul>
           }
+          @if (cuenta) {
+            <h3 class="mt-1.5 font-semibold text-white">Pagos</h3>
+            @if (cuenta.pagos.length) {
+              <ul class="grid">
+                @for (p of cuenta.pagos; track p.id) {
+                  <li class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-t border-neutral-800 py-3">
+                    <span class="font-medium">{{ fecha(p.fecha) }}</span>
+                    <span class="text-right [font-variant-numeric:tabular-nums]">{{ moneda(p.monto) }}</span>
+                    <span class="col-span-2 text-sm text-neutral-400">{{ comoPago(p) }}</span>
+                    @if (p.nota) {
+                      <span class="col-span-2 text-sm text-neutral-400">{{ p.nota }}</span>
+                    }
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="text-sm text-neutral-400">Todavía no hay pagos.</p>
+            }
+          }
         </section>
+
+        @if (cuenta) {
+          <app-registrar-pago [idCliente]="cliente.id" [alias]="cliente.alias" [saldo]="cuenta.saldo" [esAdmin]="esAdmin"
+            [abierta]="pagando" (cerrar)="pagando = false" (registrado)="pagoRegistrado($event)"></app-registrar-pago>
+        }
+        <app-aviso-breve [mensaje]="avisoDelPago" (terminado)="avisoDelPago = ''"></app-aviso-breve>
 
         <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-semibold text-white">Motos</h2>
@@ -353,6 +385,8 @@ export class ClienteDetalleComponent implements OnInit {
   exito = '';
   campos: Record<string, string> = {};
   panel: Panel | null = null;
+  pagando = false;
+  avisoDelPago = '';
 
   datos: ClienteDatos = { alias: '', telefono: '', nota: '' };
   moto: MotoForm = motoEnBlanco();
@@ -395,6 +429,34 @@ export class ClienteDetalleComponent implements OnInit {
 
   descripcionDelPlan(plan: Plan): string {
     return `${nombreDelPlan(plan.tipo)} desde el ${fechaCorta(plan.desde)}`;
+  }
+
+  abs(valor: number): number {
+    return Math.abs(valor);
+  }
+
+  // RN-11, RN-17: el atraso se muestra sin recargo; el día de pago mismo no es atraso.
+  estadoDe(cargo: CargoDeCuenta): string {
+    if (cargo.estado === 'PAGADO') return 'Pagado';
+    const dias = cargo.diasDeAtraso === 0 ? 'hoy es el día de pago'
+      : cargo.diasDeAtraso === 1 ? '1 día de atraso' : `${cargo.diasDeAtraso} días de atraso`;
+    return cargo.estado === 'PARCIAL' ? `Faltan ${formatCurrency(cargo.falta)} · ${dias}` : `Debe · ${dias}`;
+  }
+
+  colorDelEstado(cargo: CargoDeCuenta): string {
+    return cargo.estado === 'PAGADO' ? 'text-success-500' : cargo.estado === 'PARCIAL' ? 'text-accent-500' : 'text-danger-500';
+  }
+
+  comoPago(pago: PagoDeCuenta): string {
+    const metodo = pago.metodo === 'EFECTIVO' ? 'Efectivo' : pago.canal ? `Transferencia · ${pago.canal}` : 'Transferencia';
+    return `${metodo} · recibió ${pago.recibio}`;
+  }
+
+  // A8: la ventana se va y el aviso confirma; la cuenta que responde la API ya trae el pago.
+  pagoRegistrado(cuenta: Cuenta): void {
+    this.cuenta = cuenta;
+    this.pagando = false;
+    this.avisoDelPago = 'Pago registrado';
   }
 
   // Todos los que se pueden corregir, del más antiguo al programado más lejano (D54(1)).
