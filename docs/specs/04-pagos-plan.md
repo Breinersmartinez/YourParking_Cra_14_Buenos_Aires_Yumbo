@@ -67,3 +67,8 @@ El paso 2. El orden de lo cubierto decide todos los estados: si una mensualidad 
 
 - `V8`, el dominio del pago con sus casos dorados, la ruta del pago, la cuenta ampliada y la tarjeta «Cuenta» con la ventana del pago, en `feat/BSM_30_PAGOS`, con un commit por paso.
 - `API.md`, `DICCIONARIO_DATOS.md`, `EXPLICACION_SISTEMA.md` y `decisiones.md` al día, y el PR hacia `develop`.
+
+## Avance
+
+- [x] 1. `V8`, `PagoJpa` y su repositorio
+  > Línea base sobre `8072171`: `clean verify` con 178 pruebas y 0 `[WARNING]`, jar de 65.498.447 bytes; `lint` con 0 errores y los 7 avisos de siempre; `build` de 468,40 kB iniciales. `V8` es el bloque de 4.1 sin cambios y `validate` lo acepta en H2. `PagoTablaTest` (4): efectivo y transferencia con canal y sin canal se guardan, hasta $1.000.000; la base rechaza $0, $1.000.001, el canal en efectivo y el pago sin persona. `MetodoDePago` va en el dominio porque el cálculo y el pago lo usan. `clean verify`: 182 pruebas, 0 `[WARNING]`. El frontend no cambió.

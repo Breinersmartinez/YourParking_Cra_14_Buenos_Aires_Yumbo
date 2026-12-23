@@ -2432,6 +2432,9 @@ Spec en `specs/04-pagos.md`, plan en `specs/04-pagos-plan.md` y boceto en `docs/
 - Decidido por la IA sin preguntar, dicho en el punto de control y sin objeción: se acepta el pago de un cliente de baja; si la persona recordada se desactivó, «Recibido por» queda vacío; la referencia de la transferencia va en la nota; la tarjeta ya lista los pagos y BSM-31 suma anular.
 - Hallazgo del boceto: una captura de página completa deja la ventana y el aviso fijos a media página. El boceto bloquea el desplazamiento con la ventana abierta, como la app, y `?quieto` apaga las animaciones para capturar, porque Chrome sin ventana capturaba el fundido a medias.
 
+**Ejecución del plan (2026-12-22).**
+- Paso 1: línea base de 178 pruebas, jar de 65.498.447 bytes, `lint` con 0 errores y 7 avisos y `build` de 468,40 kB. `V8` tal como se aprobó; 182 pruebas tras el paso. Hallazgo: el dominio del paso 2 cambia la firma de `Saldo`, así que se escribió aparte para que el commit del paso 1 compile solo.
+
 ### BSM-29 · Receptores y canales (I4, segunda parte)
 
 Spec en `specs/04-receptores-y-canales.md` v0.1, plan v0.1 y boceto en `docs/mockups/BSM-29/`, sobre `e646697`, en la rama `feat/BSM_29_RECEPTORES_Y_CANALES`. El punto de control 1 se aprobó el 2026-12-22.
