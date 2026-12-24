@@ -2432,6 +2432,7 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 **Ejecución del plan (2026-12-24).**
 - Paso 1: el alta llama a `LibroDeCuenta.registrarPago` con el id del cliente recién guardado, en la misma transacción; si el pago no pasa, el error sale como 409 bajo `pagoInicial.<campo>` y no queda ni el cliente. Decidido por la IA sin preguntar: el permiso extra se pide en el `@PreAuthorize` del alta solo cuando viene `pagoInicial`, para que un rol sin `PAGOS:CREAR` siga dando de alta sin pago. 249 pruebas, 0 `[WARNING]`.
+- Paso 2: los campos del pago salen de la ventana a `pago-campos.component.ts` sin cambiar su aspecto; lo que recuerda a quien recibió pasa con ellos. Como el contenido de `app-modal` se crea aunque la ventana esté cerrada, la ventana vuelve a crear los campos en cada apertura, y así las listas llegan al día, como antes.
 
 ### BSM-33 · Cuaderno digital, pantalla (I4, sexta parte)
 

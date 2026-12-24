@@ -65,7 +65,9 @@ El paso 1. Que el pago y el alta se deshagan juntos depende de que ningún repos
 
 - [x] 1. `pagoInicial` en el alta
   > Línea base: 244 pruebas, 0 `[WARNING]`, jar de 65.570.959 bytes; `lint` con 0 errores y 7 avisos; `build` de 496,61 kB. Tras el paso: 249 pruebas, 0 `[WARNING]`, jar de 65.571.569 bytes. `PagoInicialApiTest` (5) prueba CD-18 con una y dos motos, el alta sin pago, todo o nada con la persona inactiva, la fecha futura y el monto 0, y el alta con pago del `OPERATOR`; `CuentaApiTest` dice ahora que el `OPERATOR` lee la fecha y no la pone.
-- [ ] 2. `pago-campos.component.ts`
+- [x] 2. `pago-campos.component.ts`
+  > La ventana del pago usa `app-pago-campos`; `lint` con 0 errores y 7 avisos, `build` de 498,24 kB. Con `entorno-prueba.sh`, ocho clientes ficticios y un guion de clics desechable, como `ADMIN` y como `OPERATOR`, en oscuro y en claro: la ventana se ve igual que en BSM-33, trae lo que debe, recuerda a quien recibió, borra el canal al reabrir, muestra «La fecha no puede ser después de hoy.» bajo la fecha y registra desde el cuaderno y desde el detalle, sin desborde.
+  > OJO: lo que va dentro de `app-modal` se crea con la página aunque la ventana esté cerrada; por eso los campos van en un `@for` que cambia en cada apertura. Leer el componente hijo con `@ViewChild` en la plantilla dio NG0100: el hijo avisa con `hayQuienRecibe`.
 - [ ] 3. Sección «Primer pago»
 - [ ] 4. Detalle con el aviso
 - [ ] 5. Capturas y recorrido
