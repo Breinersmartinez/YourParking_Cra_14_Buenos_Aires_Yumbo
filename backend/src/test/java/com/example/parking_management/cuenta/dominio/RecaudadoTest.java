@@ -37,6 +37,16 @@ class RecaudadoTest {
     }
 
     @Test
+    void lasPersonasVanEnOrdenAlfabetico() {
+        List<PagoRecibido> pagos = List.of(
+                pago(1, "Marta", "2026-11-09", 25000, false),
+                pago(2, "Álvaro", "2026-11-10", 25000, false));
+
+        assertThat(Recaudado.de(NOVIEMBRE, pagos).porPersona()).extracting(Recaudado.PorPersona::nombre)
+                .containsExactly("Álvaro", "Marta");
+    }
+
+    @Test
     void unMesSinPagosDaCero() {
         Recaudado recaudado = Recaudado.de(NOVIEMBRE, List.of(pago(1, "Julián", "2026-10-31", 30000, false)));
 

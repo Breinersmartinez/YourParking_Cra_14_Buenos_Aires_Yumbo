@@ -252,7 +252,7 @@ class CuadernoApiTest {
     }
 
     // CD-23: en noviembre, Marta recibe dos pagos de $25.000 y Julián uno de $50.000; el anulado y el de octubre no
-    // cuentan. Lo lee el OPERATOR (D62(6)); sin mes, es el de hoy.
+    // cuentan. Lo leen el ADMIN y el OPERATOR (D62(6)); sin mes, es el de hoy.
     @Test
     void loRecaudadoPorPersona() throws Exception {
         usarDesdeSeptiembre();
@@ -269,16 +269,18 @@ class CuadernoApiTest {
                 "{\"motivo\":\"Se anotó dos veces\"}").andExpect(status().isOk());
 
         for (String ruta : List.of("/api/pagos/recaudado?mes=2026-11", "/api/pagos/recaudado")) {
-            enviar(get(ruta), operador)
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.mes").value("2026-11"))
-                    .andExpect(jsonPath("$.total").value(100000))
-                    .andExpect(jsonPath("$.porPersona", hasSize(2)))
-                    .andExpect(jsonPath("$.porPersona[0].idReceptor").value(julian))
-                    .andExpect(jsonPath("$.porPersona[0].nombre").value("Julián"))
-                    .andExpect(jsonPath("$.porPersona[0].total").value(50000))
-                    .andExpect(jsonPath("$.porPersona[1].nombre").value("Marta"))
-                    .andExpect(jsonPath("$.porPersona[1].total").value(50000));
+            for (String token : List.of(admin, operador)) {
+                enviar(get(ruta), token)
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.mes").value("2026-11"))
+                        .andExpect(jsonPath("$.total").value(100000))
+                        .andExpect(jsonPath("$.porPersona", hasSize(2)))
+                        .andExpect(jsonPath("$.porPersona[0].idReceptor").value(julian))
+                        .andExpect(jsonPath("$.porPersona[0].nombre").value("Julián"))
+                        .andExpect(jsonPath("$.porPersona[0].total").value(50000))
+                        .andExpect(jsonPath("$.porPersona[1].nombre").value("Marta"))
+                        .andExpect(jsonPath("$.porPersona[1].total").value(50000));
+            }
         }
         enviar(get("/api/pagos/recaudado?mes=2026-10"), operador)
                 .andExpect(status().isOk())

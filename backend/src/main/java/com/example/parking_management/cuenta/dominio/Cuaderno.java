@@ -1,11 +1,13 @@
 package com.example.parking_management.cuenta.dominio;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -20,6 +22,9 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
 
     // D58(7), D62(7): el mes en curso y los cinco anteriores.
     private static final int MESES_ATRAS = 5;
+
+    // D62(4): orden alfabético del español, para que «Ángela» vaya con la A y no después de la Z.
+    private static final Collator ALFABETICO = Collator.getInstance(Locale.forLanguageTag("es-CO"));
 
     // diasDeAtraso y atraso son de la mensualidad sin pagar más antigua de cualquier moto, aunque quede fuera de los
     // meses (D62(8)); sin deuda, atraso es nulo. Las celdas solo están en los meses que tienen algo.
@@ -40,7 +45,7 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
         List<Fila> filas = clientes.stream()
                 .flatMap(c -> filaSiVa(c, mensualidad, cuentaDesde, hoy, umbral).stream())
                 .sorted(Comparator.comparing((Fila f) -> f.diasDePago().isEmpty() ? 32 : f.diasDePago().get(0))
-                        .thenComparing(Fila::alias, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(Fila::alias, ALFABETICO)
                         .thenComparing(Fila::idCliente))
                 .toList();
         return new Cuaderno(meses(filas, cuentaDesde, hoy), filas);
