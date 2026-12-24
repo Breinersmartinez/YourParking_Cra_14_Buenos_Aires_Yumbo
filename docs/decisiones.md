@@ -2424,6 +2424,11 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-34 · Pago inicial en el alta (I4, séptima parte)
+
+- Spec `docs/specs/04-pago-inicial.md` v0.1 (895 palabras) y plan v0.1, borradores para el punto de control 1. Boceto `docs/mockups/BSM-34/` con las opciones recomendadas de las cinco dudas: 14 estados y 28 capturas, sin desborde.
+- Decidido por la IA sin preguntar: el pago inicial usa el mismo DTO y el mismo caso de uso que el pago de BSM-30, dentro de la transacción del alta, para que las reglas sean las mismas y no haya un segundo camino. Sus campos salen de la ventana a un componente que usan las dos pantallas (RNF-28: reutilizar).
+
 ### BSM-33 · Cuaderno digital, pantalla (I4, sexta parte)
 
 Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/BSM-33/` (`32c8b8e`), antes de la spec, como pide D58(14). Spec en `specs/04-cuaderno-pantalla.md` (v0.2, 898 palabras) y plan en `specs/04-cuaderno-pantalla-plan.md` (v0.2), escritos con las respuestas del dueño al boceto.
@@ -2451,6 +2456,7 @@ Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/B
   - Con un guion de clics desechable se capturaron, a 360 px y en escritorio, en oscuro y en claro, el cuaderno, «Solo los que deben», la ventana de pago y la fila pagada, con y sin `--operador`, y el error y el guardado del umbral para el `ADMIN`. Son 40 capturas, sin desborde, en `~/yourparking-capturas/2026-12-24-10-55-57`, `…-10-56-32`, `…-10-57-26` y `…-10-58-00`; las de `…-10-55-24` y `…-10-56-59`, que el guion dejó a medias, no cuentan.
   - El caso borde 5.4 tiene datos ficticios: «Familia Restrepo Valencia de Santa Marta» (40 letras), con motos de los días 5, 14 y 22 y $1.800.000 de deuda. Para eso la primera tarifa rige desde enero de 2025 y «Usar la app desde el» es el 1 de enero de 2025.
   - Pagarle todo a un cliente de baja lo saca del cuaderno (D62(3)); el guion lo vio con Zoila y luego eligió otra fila.
+- Fusión (PR #157, 2026-12-24): el dueño aprobó «Nadie debe por ahora.»; la recarga que falla tras un pago queda como está, y el caso borde 5.4 de $1.000.000 queda cubierto con la prueba de $1.800.000. No queda nada pendiente de BSM-33.
 
 ### BSM-37 · Cierre de BSM-32
 

@@ -1,0 +1,91 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto · pago inicial en el alta (BSM-34)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panel.css">
+<style>
+.content{max-width:800px}
+form{display:grid;gap:16px;margin-top:16px}
+.seccion{padding:20px;display:grid;gap:16px}
+.seccion h2{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.fecha{max-width:280px}
+.casilla{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;cursor:pointer}
+.casilla input{width:20px;height:20px;accent-color:rgb(var(--btn))}
+.monto{position:relative}
+.monto span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:rgb(var(--muted))}
+.monto .input{padding-left:26px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+select.input{appearance:auto}
+.seg{display:flex}.seg label{flex:1;justify-content:center}
+h1,.sub{overflow-wrap:anywhere}
+.e.pagado{color:rgb(var(--success));grid-column:1/-1;font-size:14px;font-weight:500}
+.pagos{list-style:none;padding:0;display:grid}
+.pagos li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid rgb(var(--border))}
+.pagos .f{font-size:15px;font-weight:500}.pagos .v{font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.pagos .m{grid-column:1/-1;font-size:14px;color:rgb(var(--muted));overflow-wrap:anywhere}
+.aviso-pago{position:fixed;z-index:12;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 18px;border-radius:8px;background:rgb(var(--surface-2));border:1px solid rgb(var(--success)/.5);color:rgb(var(--success));font-weight:500;box-shadow:0 8px 24px rgb(0 0 0/.35);animation:fundido 200ms var(--ease-out) both;white-space:nowrap}
+@keyframes fundido{from{opacity:0}to{opacity:1}}
+</style></head><body data-nav="clientes">
+<div class="main"><main class="content" id="pagina"></main></div>
+<script src="shell.js"></script>
+<script>
+// Hoy es el 20 nov 2026 y la mensualidad vale $25.000 (CD-18). Datos ficticios.
+const q=new URLSearchParams(location.search), estado=q.get('estado')||'pago', op=q.get('rol')==='operador';
+if(q.has('quieto'))document.head.insertAdjacentHTML('beforeend','<style>*{animation:none!important}</style>');
+const largo=estado==='largo', dos=estado==='dosmotos', dias=estado==='pordias';
+const alias=largo?'María Fernanda de los Ángeles Restrepo O':'Familia Mora';
+const canal=largo?'Cooperativa de ahorro del barrio Las Vegas':'Nequi';
+const nota=largo?'Pagó en dos partes: una el viernes en el patio y la otra por la noche cuando pasó el hijo mayor a guardar la moto; dijo que el mes que viene paga por adelantado los dos meses.':'';
+const transf=estado==='transferencia'||largo, error=estado==='error', sinPago=estado==='sinpago';
+const flecha='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>';
+
+function moto(n,placa,desc,plan){
+  const mensual=plan==='MENSUAL';
+  return `<section class="card seccion" aria-label="Moto ${n}"><h2>Moto ${n}${n>1?'<button type="button" class="btn btn-ghost">Quitar</button>':''}</h2>
+  <div class="grid2"><div><label class="label">Placa <span class="muted" style="font-weight:400">(opcional)</span></label><input class="input placa" value="${placa}" placeholder="Sin placa"><p class="help">Como ABC12D. Si no tiene, déjela vacía.</p></div>
+  <div><label class="label">Descripción <span class="muted" style="font-weight:400">(opcional)</span></label><input class="input" value="${desc}"></div></div>
+  <div><span class="label">Plan</span><div class="seg" style="max-width:320px"><label${mensual?' class="on"':''}>Mensual</label><label${mensual?'':' class="on"'}>Por días</label></div></div>
+  <div class="fecha"><label class="label">Empieza el</label><input class="input" type="date" value="2026-11-20"><p class="help">${mensual?'Paga el 20 de cada mes. Para un cliente del cuaderno, ponga el día en que entró.':'El precio de cada día se define en Tarifas.'}</p></div></section>`;
+}
+
+function primerPago(){
+  if(dias)return '';
+  const cab='<h2>Primer pago</h2>';
+  if(estado==='sinfecha')return `<section class="card seccion" aria-label="Primer pago">${cab}<p class="aviso">Falta la fecha «Usar la app desde el»: sin ella la app no anota mensualidades. El primer pago se registra después, desde el cliente.${op?'':'<br><a href="#">Ponerla en Configuración</a>'}</p></section>`;
+  const casilla=`<label class="casilla"><input type="checkbox"${sinPago?'':' checked'}> Registrar el primer pago</label>`;
+  if(sinPago)return `<section class="card seccion" aria-label="Primer pago">${cab}${casilla}</section>`;
+  const sinPersona=estado==='sinpersona';
+  const falta=sinPersona?`<p class="aviso">Falta quién recibe el dinero.<br>${op?'Pídale al administrador que lo agregue.':'<a href="#">Agregarlo en Configuración</a>'}</p>`:'';
+  const monto=error?'0':dos?'50.000':'25.000';
+  return `<section class="card seccion" aria-label="Primer pago">${cab}${casilla}${falta}
+  <div><label class="label">Monto</label><div class="monto"><span>$</span><input class="input${error?' bad':''}" value="${monto}"></div>
+   ${error?'<p class="field-error">El monto va de $1 a $1.000.000.</p>':`<p class="help">Sugerido: una mensualidad por cada moto mensual.</p>`}</div>
+  <div><label class="label">Recibido por</label><select class="input"${sinPersona?' disabled':''}><option>${sinPersona?'Elija quién':'Marta'}</option></select></div>
+  <div><span class="label">Cómo pagó</span><div class="seg"><label${transf?'':' class="on"'}>Efectivo</label><label${transf?' class="on"':''}>Transferencia</label></div></div>
+  ${transf?`<div><label class="label">Canal</label><select class="input"><option>${canal}</option></select></div>`:''}
+  <div class="grid2"><div><label class="label">Fecha</label><input class="input" type="date" value="2026-11-20"></div>
+  <div><label class="label">Nota (opcional)</label><input class="input" value="${nota}"></div></div></section>`;
+}
+
+function alta(){
+  return `<a class="back" href="#">${flecha}Clientes</a><h1 style="margin-top:4px">Nuevo cliente</h1>
+  <form>${error?'<div class="error" role="alert">Revise el campo marcado.</div>':''}
+  <section class="card seccion" aria-label="Cliente"><h2>Cliente</h2>
+   <div class="grid2"><div><label class="label">Alias o nombre</label><input class="input" value="${alias}"></div>
+   <div><label class="label">Teléfono <span class="muted" style="font-weight:400">(opcional)</span></label><input class="input" placeholder="10 dígitos"></div></div>
+   <div><label class="label">Nota <span class="muted" style="font-weight:400">(opcional)</span></label><input class="input"></div></section>
+  ${moto(1,'ABC12D','AKT negra',dias?'POR_DIAS':'MENSUAL')}${dos?moto(2,'','Pulsar blanca del hijo','MENSUAL'):''}
+  <div><button type="button" class="btn btn-outline">Agregar otra moto</button></div>
+  ${primerPago()}
+  <div class="foot" style="border-top:0;padding-top:0"><a class="btn btn-ghost" href="#">Cancelar</a><button type="button" class="btn btn-primary">Guardar cliente</button></div></form>`;
+}
+
+// D58(3), CD-18: después de guardar, el detalle del cliente con el primer mes pagado; el siguiente se anota el 20 dic.
+function registrado(){
+  return `<a class="back" href="#">${flecha}Clientes</a><div class="head" style="margin-top:4px"><h1>Familia Mora</h1><button class="btn btn-outline">Editar datos</button></div>
+  <section class="card cuenta" aria-label="Cuenta del cliente"><div class="cuenta-top"><h2>Cuenta</h2><p class="saldo"><small>Saldo</small>$0</p></div>
+  <div><button class="btn btn-primary">Registrar pago</button></div>
+  <ul class="cargos"><li><span class="f">20 nov 2026</span><span class="v">$25.000</span><span class="m"><span class="placa">ABC12D</span> · AKT negra</span><span class="e pagado">Pagado</span></li></ul>
+  <h2 style="margin-top:8px">Pagos</h2><ul class="pagos"><li><span class="f">20 nov 2026</span><span class="v">$25.000</span><span class="m">Efectivo · recibió Marta</span></li></ul></section>
+  <div class="aviso-pago" role="status">Cliente y pago registrados</div>`;
+}
+
+document.getElementById('pagina').innerHTML=estado==='registrado'?registrado():alta();
+</script><script src="logo.js"></script>
+</body></html>
