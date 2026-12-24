@@ -271,6 +271,23 @@
   .velo-sale {
     animation: se-va 150ms ease-in both;
   }
+  /* A6: la fila del cuaderno que cambió con un pago resalta su fondo y lo suelta, una vez en 800 ms. Se anima la
+     opacidad de una capa encima de cada celda, no el fondo; la celda fija del nombre ya es su propio contenedor. */
+  .resalta > td,
+  li.resalta {
+    position: relative;
+  }
+  .resalta > td::after,
+  .resalta > th::after,
+  li.resalta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: rgb(var(--success-500) / 0.18);
+    opacity: 0;
+    animation: resalta 800ms theme('transitionTimingFunction.out') both;
+  }
   /* A8: el aviso «Pago registrado» entra en 200 ms y se va solo a los 4 s, con el mismo fundido. */
   .aviso-entra {
     animation: funde 200ms ease-out both;
@@ -299,6 +316,10 @@
 @keyframes hacia-abajo {
   from { transform: none; }
   to { transform: translateY(100%); }
+}
+@keyframes resalta {
+  0%, 25% { opacity: 1; }
+  to { opacity: 0; }
 }
 @keyframes sube {
   from { opacity: 0; transform: translateY(8px); }

@@ -188,6 +188,49 @@ export interface CuentaDesde {
   cuentaDesde: string | null;
 }
 
+// RF-09, D62: el cuaderno que arma la API, con una celda por mes en el orden de «meses» («2026-11»). Una celda sin
+// estado es un mes sin mensualidad; «vence» es el día de pago de ese mes que aún no llega (D63(8), D63(9)). Saldo
+// negativo es a favor (RN-07); atraso nulo, sin deuda (RF-38).
+export type Atraso = 'POR_COBRAR' | 'ATRASADO';
+
+export interface CeldaDelCuaderno {
+  estado: EstadoDelMes | 'ADELANTADO' | null;
+  falta: number;
+  diasDeAtraso: number;
+  atraso: Atraso | null;
+  vence: string | null;
+}
+
+export interface FilaDelCuaderno {
+  idCliente: number;
+  alias: string;
+  fechaBaja: string | null;
+  diasDePago: number[];
+  saldo: number;
+  diasDeAtraso: number;
+  atraso: Atraso | null;
+  celdas: CeldaDelCuaderno[];
+}
+
+export interface Cuaderno {
+  cuentaDesde: string | null;
+  umbral: number;
+  meses: string[];
+  filas: FilaDelCuaderno[];
+}
+
+// RF-38, D62(5): los días entre «Por cobrar» y «Atrasado», de 1 a 30.
+export interface UmbralDeAtraso {
+  umbral: number;
+}
+
+// Lo recibido en el mes por quien recibió el dinero (RF-27, CD-23).
+export interface Recaudado {
+  mes: string;
+  total: number;
+  porPersona: { idReceptor: number; nombre: string; total: number }[];
+}
+
 // Quién recibe el dinero (RF-27) y los canales de la transferencia (RF-28): las dos listas que ofrece el pago.
 export type ListaDelPago = 'receptores' | 'canales';
 

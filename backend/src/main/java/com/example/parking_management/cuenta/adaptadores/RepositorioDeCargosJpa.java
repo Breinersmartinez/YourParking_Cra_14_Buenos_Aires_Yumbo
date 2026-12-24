@@ -84,6 +84,15 @@ class RepositorioDeCargosJpa implements RepositorioDeCargos {
                 .orElseThrow(() -> new IllegalStateException("Falta la fila de NEGOCIO que crea V2"));
     }
 
+    // D63(7): lo cambia la tarjeta «Atraso» de Configuración; el CHECK de V9 lo deja entre 1 y 30.
+    @Override
+    @Transactional
+    public void ponerUmbralDeAtraso(int dias) {
+        Negocio fila = negocio.findById(Negocio.ID_UNICO)
+                .orElseThrow(() -> new IllegalStateException("Falta la fila de NEGOCIO que crea V2"));
+        fila.setUmbralAtraso((short) dias);
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<MotoACobrar> motosDelCliente(Long idCliente) {

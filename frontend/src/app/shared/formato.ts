@@ -1,4 +1,6 @@
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const MESES_LARGOS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre',
+  'noviembre', 'diciembre'];
 
 // RN-16: pesos enteros. Sin valor no hay cifra: un «$0» se leería como un precio.
 export function formatCurrency(value: number | null | undefined): string {
@@ -17,6 +19,19 @@ export function formatDate(value: string | number | Date | null | undefined): st
 export function fechaCorta(iso: string): string {
   const [anio, mes, dia] = iso.split('-').map(Number);
   return `${dia} ${MESES[mes - 1]} ${anio}`;
+}
+
+// Un mes de la API llega como «2026-11»: «nov» en la cuadrícula, «noviembre» y «noviembre 2026» en el celular.
+export function mesCorto(mes: string): string {
+  return MESES[Number(mes.slice(5, 7)) - 1];
+}
+
+export function nombreDelMes(mes: string): string {
+  return MESES_LARGOS[Number(mes.slice(5, 7)) - 1];
+}
+
+export function mesLargo(mes: string): string {
+  return `${nombreDelMes(mes)} ${mes.slice(0, 4)}`;
 }
 
 // RF-25, D61(3): la hora llega ya en Bogotá («2026-12-22T15:40:00») y se lee como «22 dic 2026, 3:40 p. m.».

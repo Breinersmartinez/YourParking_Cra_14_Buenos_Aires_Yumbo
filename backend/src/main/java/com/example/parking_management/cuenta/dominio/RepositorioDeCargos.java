@@ -19,6 +19,9 @@ public interface RepositorioDeCargos {
     // RF-38, D62(5): el umbral N de días entre POR_COBRAR y ATRASADO.
     int umbralDeAtraso();
 
+    // D62(5): de 1 a 30, ya revisado en la entrada; solo cambia la etiqueta, no los cargos (D63(7)).
+    void ponerUmbralDeAtraso(int dias);
+
     // Todas las motos del cliente, también las de baja: sus ciclos hasta la baja se cobran (RF-04, CD-30).
     List<MotoACobrar> motosDelCliente(Long idCliente);
 

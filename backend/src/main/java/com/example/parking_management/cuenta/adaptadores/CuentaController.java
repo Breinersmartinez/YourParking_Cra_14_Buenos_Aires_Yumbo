@@ -78,4 +78,16 @@ public class CuentaController {
     public ResponseEntity<CuentaDesdeResponse> ponerFecha(@Valid @RequestBody CuentaDesdeRequest request) {
         return ResponseEntity.ok(new CuentaDesdeResponse(libro.ponerFechaDeInicio(request.getCuentaDesde())));
     }
+
+    @GetMapping("/api/negocio/umbral-atraso")
+    @PreAuthorize("@permisos.puede(authentication, 'CONFIGURACION', 'VER')")
+    public ResponseEntity<UmbralDeAtrasoResponse> verUmbral() {
+        return ResponseEntity.ok(new UmbralDeAtrasoResponse(libro.umbralDeAtraso()));
+    }
+
+    @PutMapping("/api/negocio/umbral-atraso")
+    @PreAuthorize("@permisos.puede(authentication, 'CONFIGURACION', 'ACTUALIZAR')")
+    public ResponseEntity<UmbralDeAtrasoResponse> ponerUmbral(@Valid @RequestBody UmbralDeAtrasoRequest request) {
+        return ResponseEntity.ok(new UmbralDeAtrasoResponse(libro.ponerUmbralDeAtraso(request.getUmbral())));
+    }
 }

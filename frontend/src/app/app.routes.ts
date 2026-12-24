@@ -18,8 +18,10 @@ export const routes: Routes = [
     component: AdminLayoutComponent,
     canActivate: [authGuard],
     children: [
-      // D44(6): hasta el cuaderno digital de I4, /admin abre la página de clientes.
-      { path: '', redirectTo: 'clientes', pathMatch: 'full' },
+      // D58(7): /admin abre el cuaderno digital, como el cuaderno de papel que reemplaza. Llega en su propio archivo
+      // para que el paquete inicial no pase de los 500 kB del presupuesto.
+      { path: '', redirectTo: 'cuaderno', pathMatch: 'full' },
+      { path: 'cuaderno', loadComponent: () => import('./pages/cuaderno/cuaderno.component').then((m) => m.CuadernoComponent) },
       { path: 'clientes', component: ClientesComponent },
       { path: 'clientes/nuevo', component: ClienteNuevoComponent },
       { path: 'clientes/:id', component: ClienteDetalleComponent },
