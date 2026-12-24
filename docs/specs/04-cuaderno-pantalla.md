@@ -34,17 +34,17 @@ Sin migración: `UMBRAL_ATRASO` llegó con `V9` (D62(5)).
 - **Filtro.** «Todos» o «Solo los que deben», las filas con saldo mayor que cero (D63(2)).
 - **Pagar.** «Pagar» abre la ventana de BSM-30 con lo que debe. Al guardar se piden de nuevo el cuaderno y lo recibido, la fila resalta una vez y sale «Pago registrado» (RF-06, D60(1), A6 a A8). Con `prefers-reduced-motion`, sin animación (RNF-22). El nombre abre el detalle del cliente (D63(5)).
 - **Estados.** Sin «Usar la app desde el», un aviso con el enlace a Configuración para el `ADMIN`; el `OPERATOR` lee que se la pida al administrador (D58(8), CD-29). Sin filas: «Todavía no hay clientes con mensualidad.» y «Agregar cliente» (D58(7)). Al cargar, un esqueleto. Error: «No se pudo cargar el cuaderno. Revise la conexión.» e «Intentar de nuevo» (D63(4)).
-- **Atraso en Configuración.** Una tarjeta «Atraso», solo para el `ADMIN`, con «Días antes de «Atrasado»» (de 1 a 30), la ayuda del boceto, que aclara que no cobra nada de más, y el error bajo el campo (D63(7), RNF-16, RN-17).
+- **Atraso en Configuración.** Una tarjeta «Atraso», solo para el `ADMIN`, con «Días antes de «Atrasado»» (de 1 a 30), la ayuda del boceto (no cobra nada de más) y el error bajo el campo (D63(7), RNF-16, RN-17).
 
 ### 4.3 API
 
 - `GET /api/negocio/umbral-atraso` (`CONFIGURACION`, `VER`): `{ umbral }`.
 - `PUT /api/negocio/umbral-atraso` (`CONFIGURACION`, `ACTUALIZAR`): `{ umbral }`, entero de 1 a 30; si no, `400` con el campo `umbral` y «Escriba un número de días de 1 a 30.» (D62(5), RNF-16).
-- El cuaderno ya no muestra a quien pasó a por días y no tiene saldo (D63(11)). Sin módulo nuevo ni cambios en `SecurityConfig`: el `OPERATOR` ya ve el cuaderno y paga, y no tiene Configuración (D58(9), D50(5)).
+- `GET /api/cuaderno` suma `fechaBaja` en la fila y `vence` en la celda (D63(8)); sin saldo, quien pasó a por días ya no sale (D63(11)). Sin módulo nuevo ni cambios en `SecurityConfig`: el `OPERATOR` ya ve el cuaderno y paga, sin Configuración (D58(9), D50(5)).
 
 ### 4.4 Pantallas
 
-Las del boceto con D63: `/admin/cuaderno`, adonde lleva `/admin`, y la tarjeta «Atraso» en `/admin/configuracion`, a 360 px y en escritorio (RNF-21).
+Las del boceto con D63: `/admin/cuaderno` y la tarjeta «Atraso» en `/admin/configuracion`, a 360 px y en escritorio (RNF-21).
 
 ## 5. Casos borde
 

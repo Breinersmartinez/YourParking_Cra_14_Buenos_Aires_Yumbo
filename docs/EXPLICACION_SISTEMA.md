@@ -1,6 +1,6 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.14 · 2026-12-24 · Cumple RNF-26; se actualiza en cada incremento.
+> Versión 0.15 · 2026-12-24 · Cumple RNF-26; se actualiza en cada incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
@@ -68,7 +68,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 **Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y, de I4, los cargos con el saldo, quién recibe, los canales, los pagos, las anulaciones y los datos del cuaderno.
+**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y, de I4, los cargos con el saldo, quién recibe, los canales, los pagos, las anulaciones y el cuaderno en pantalla.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 
