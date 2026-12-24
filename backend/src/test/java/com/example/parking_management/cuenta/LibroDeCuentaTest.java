@@ -5,11 +5,13 @@ import com.example.parking_management.cuenta.dominio.Anulacion;
 import com.example.parking_management.cuenta.dominio.Cargo;
 import com.example.parking_management.cuenta.dominio.CargoNuevo;
 import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
+import com.example.parking_management.cuenta.dominio.ClienteDelCuaderno;
 import com.example.parking_management.cuenta.dominio.Concepto;
 import com.example.parking_management.cuenta.dominio.FilasDePrecios;
 import com.example.parking_management.cuenta.dominio.MotoACobrar;
 import com.example.parking_management.cuenta.dominio.Pago;
 import com.example.parking_management.cuenta.dominio.PagoNuevo;
+import com.example.parking_management.cuenta.dominio.PagoRecibido;
 import com.example.parking_management.cuenta.dominio.PlanDeMoto;
 import com.example.parking_management.cuenta.dominio.Precio;
 import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
@@ -23,15 +25,17 @@ import org.junit.jupiter.api.Test;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-// El caso de uso de la cuenta sobre repositorios en memoria, sin Spring ni base: genera lo omitido una sola vez y,
-// si otra petición se le adelanta (RNF-25), relee y no duplica (CD-22). «Hoy» es el 12-nov-2026 de Bogotá.
+// El caso de uso de la cuenta y del cuaderno sobre repositorios en memoria, sin Spring ni base: genera lo omitido una
+// sola vez y, si otra petición se le adelanta (RNF-25), relee y no duplica (CD-22). «Hoy» es el 12-nov-2026 de Bogotá.
 class LibroDeCuentaTest {
 
     private final RelojAdelantable reloj = new RelojAdelantable("2026-11-12T10:00:00");
@@ -67,6 +71,17 @@ class LibroDeCuentaTest {
         @Override
         public List<Cargo> cargosDelCliente(Long idCliente) {
             return List.copyOf(guardados);
+        }
+
+        @Override
+        public int umbralDeAtraso() {
+            return 5;
+        }
+
+        @Override
+        public List<ClienteDelCuaderno> clientesConSusCargos() {
+            return List.of(new ClienteDelCuaderno(1L, "Hermanos Ruiz", null, motosDelCliente(1L),
+                    List.copyOf(guardados), List.of()));
         }
 
         @Override
@@ -112,6 +127,16 @@ class LibroDeCuentaTest {
             @Override
             public List<Pago> pagosDelCliente(Long idCliente) {
                 return List.of();
+            }
+
+            @Override
+            public Map<Long, List<Pago>> pagosPorCliente() {
+                return Map.of();
+            }
+
+            @Override
+            public List<PagoRecibido> recibidosEn(YearMonth mes) {
+                throw new UnsupportedOperationException();
             }
 
             @Override
@@ -217,6 +242,23 @@ class LibroDeCuentaTest {
 
         assertThat(cuenta.cargos()).hasSize(3);
         assertThat(cuenta.saldo()).isEqualByComparingTo("75000");
+    }
+
+    // CD-22, RNF-25: el cuaderno genera lo omitido de todos; si otra apertura guardó uno antes, relee y no duplica.
+    @Test
+    void elCuadernoGeneraLoOmitidoAunqueOtraPeticionSeAdelante() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        cargos.competencia = List.of(new CargoNuevo(7L, LocalDate.parse("2026-09-09"), BigDecimal.valueOf(25000)));
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj);
+
+        LibroDeCuenta.CuadernoDigital digital = libro.cuaderno();
+
+        assertThat(cargos.guardados).extracting(Cargo::fecha).extracting(LocalDate::toString)
+                .containsExactlyInAnyOrder("2026-09-09", "2026-10-09", "2026-11-09");
+        assertThat(cargos.intentosDeGuardar).isEqualTo(2);
+        assertThat(digital.umbral()).isEqualTo(5);
+        assertThat(digital.cuaderno().filas()).singleElement()
+                .satisfies(fila -> assertThat(fila.saldo()).isEqualByComparingTo("75000"));
     }
 
     // CD-29: sin la fecha de inicio no se genera nada y la cuenta lo dice.

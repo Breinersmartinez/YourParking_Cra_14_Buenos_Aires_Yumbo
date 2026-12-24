@@ -126,6 +126,21 @@ Cargos, pagos y saldo de un cliente (RF-05, RF-06, RN-06, RN-07). Pedir la cuent
 - **Anulación:** `{ motivo }`, obligatorio y hasta 200 caracteres sin contar los espacios de los lados; si no, `400` con el campo `motivo`. Quien anula es el usuario de la sesión, con fecha y hora de Bogotá; nada se borra (RN-10). Mensualidad o pago inexistente, o de otro cliente: `404` («No existe esa mensualidad.», «No existe ese pago.»). Ya anulado, también si dos anulan a la vez: `409` «Ya está anulado.» (RNF-25). Se anula también en un cliente de baja (D61(5)). Lo pagado se reparte otra vez sobre lo que queda (D58(1)): anular un pago deja por pagar lo que cubría (CD-08); anular una mensualidad pasa lo pagado a la siguiente o lo deja a favor, y esa fecha no se vuelve a anotar (D61(1), CD-32). Sin mensualidades sin anular, el plan y el precio se pueden corregir (CD-31).
 - **Permisos:** el `OPERATOR` tiene `cargos:VER`, `pagos:VER` y `pagos:CREAR`: registra pagos y no los anula: las dos rutas de anulación le responden `403` (D58(9)).
 
+## Cuaderno digital y lo recaudado
+
+La cuadrícula de todos los clientes por mes (RF-09, D62) y lo recaudado del mes por quien recibió el dinero (RF-27). Pedir el cuaderno genera antes lo omitido de todos los clientes, como la cuenta, sin duplicar aunque dos peticiones lleguen a la vez (CD-22), y con las mismas consultas para 3 que para 30 clientes (RNF-24).
+
+| Método | Endpoint | Permiso | Descripción |
+| ------ | -------- | ------- | ----------- |
+| GET | `/api/cuaderno` | `cargos:VER` | `{ cuentaDesde, umbral, meses, filas }`. |
+| GET | `/api/pagos/recaudado?mes=2026-11` | `pagos:VER` | `{ mes, total, porPersona }`. Sin `mes`, el de hoy en Bogotá. |
+
+- **Meses:** `meses` va como `["2026-06", …]`: el mes en curso de Bogotá y los cinco anteriores, ninguno antes del mes de `cuentaDesde`, más los siguientes mientras alguna fila tenga uno `ADELANTADO` (D62(7)). Sin `cuentaDesde`, `meses` va vacío y no se genera nada (CD-29). `umbral` es N, los días entre `POR_COBRAR` y `ATRASADO` (RF-38, D62(5)).
+- **Filas:** una por cliente: los activos con algún plan mensual y los de baja con saldo distinto de cero (D62(3)), ordenados por su día de pago más temprano y por alias (D62(4), D62(8)). Cada fila es `{ idCliente, alias, diasDePago, saldo, diasDeAtraso, atraso, celdas }`: `diasDePago` son los días de sus motos, de menor a mayor; `saldo` como en la cuenta, negativo a favor; `diasDeAtraso` y `atraso` son de la mensualidad sin pagar más antigua de cualquier moto, aunque quede fuera de los meses, y `atraso` es `null` si no debe nada.
+- **Celdas:** una por mes, en el orden de `meses`: `{ estado, falta, diasDeAtraso, atraso }`. `PAGADO` si todas las mensualidades del mes están cubiertas, `DEBE` si ninguna tiene nada cubierto y `PARCIAL` en otro caso (D62(1)); `ADELANTADO` si el mes aún no tiene mensualidades y lo pagado de más alcanza para todas, con el precio que regirá ese día (D62(2), CD-14); lo que no alcanza para un mes entero queda a favor. `DEBE` y `PARCIAL` traen lo que `falta` y los días desde su mensualidad sin cubrir más antigua, con `atraso` `POR_COBRAR` (N días o menos) o `ATRASADO` (más); es una etiqueta, sin recargo. Un mes sin mensualidades va con `estado` `null`.
+- **Recaudado:** `total` y `porPersona`, `[{ idReceptor, nombre, total }]` por nombre, suman los pagos sin anular con fecha en el mes; el nombre es el de hoy (D59(3)) y quien no recibió nada no sale (CD-23). `mes` mal escrito o anterior a `2025-01`: `400` con el campo `mes` (D55).
+- **Permisos:** el `OPERATOR` lee los dos (D58(9), D62(6)).
+
 ## Quién recibe el dinero y canales de transferencia
 
 Las dos listas que ofrece el pago de BSM-30: personas de la familia que reciben el dinero (RF-27, D14) y canales de la transferencia (RF-28, RN-12). Las dos rutas siguen las mismas reglas (D59).

@@ -1,6 +1,6 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.13 · 2026-12-24 · Cumple RNF-26; se actualiza en cada incremento.
+> Versión 0.14 · 2026-12-24 · Cumple RNF-26; se actualiza en cada incremento.
 
 ## 1. Para qué sirve
 Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
@@ -18,7 +18,7 @@ Cada cliente tiene una **cuenta** con dos columnas:
 
 Reglas que lo hacen confiable:
 1. Pagar tarde es normal: se muestra «por cobrar» o «atrasado», sin recargo, y no mueve el día de pago.
-2. Cada cargo guarda el precio que tenía al generarse; un precio nuevo rige desde su fecha, sin alterar el pasado. Una moto por días puede tener precio propio.
+2. Cada cargo guarda el precio que tenía al generarse; un precio nuevo rige desde su fecha. Una moto por días puede tener precio propio.
 3. Nada se borra: se **anula con motivo**, y queda quién y cuándo.
 4. Cada pago guarda quién lo **registró** y quién lo **recibió**.
 5. Efectivo o transferencia es solo un dato: la app no cobra por sí sola.
@@ -68,7 +68,7 @@ Navegador ──► Frontend (Vercel): las pantallas
 **Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y, de I4, los cargos con el saldo, quién recibe, los canales, los pagos y las anulaciones.
+**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y, de I4, los cargos con el saldo, quién recibe, los canales, los pagos, las anulaciones y los datos del cuaderno.
 
 Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 

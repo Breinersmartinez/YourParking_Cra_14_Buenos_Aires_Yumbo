@@ -90,6 +90,7 @@ class AccesoYEntradaTest {
                         "GET /api/clientes/{id}/cuenta", "POST /api/clientes/{id}/pagos",
                         "POST /api/clientes/{id}/cargos/{idCargo}/anulacion",
                         "POST /api/clientes/{id}/pagos/{idPago}/anulacion",
+                        "GET /api/cuaderno", "GET /api/pagos/recaudado",
                         "GET /api/negocio/cuenta-desde",
                         "PUT /api/negocio/cuenta-desde",
                         "GET /api/receptores", "POST /api/receptores", "PUT /api/receptores/{id}",

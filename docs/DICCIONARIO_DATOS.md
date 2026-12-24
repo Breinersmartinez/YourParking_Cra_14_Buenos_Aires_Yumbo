@@ -5,7 +5,7 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 - Motor: PostgreSQL 18, esquema `parqueadero`. El rol `migrador` es su dueño y crea las tablas; el rol `app` lee, inserta y actualiza, pero no borra (RN-10, D43).
 - Las tablas y columnas se llaman como en `@Table` y `@Column`, en mayúsculas (`PhysicalNamingStrategyStandardImpl`).
 - Los enum se guardan como texto (`@Enumerated(EnumType.STRING)`) y un `CHECK` repite sus valores. Espejo en el frontend: `frontend/src/app/core/enums.ts`.
-- `V1` crea `USUARIO` y las tablas del sistema genérico que `V5` quitó: `VEHICULO`, `TARIFA` y `ABONO` ya no existen (D53(1), D53(10)). `V2` crea `NEGOCIO`; `V3`, las de clientes y motos; `V4`, las de precios; `V6`, la de cargos y la fecha de inicio de `NEGOCIO`; `V7`, las de quién recibe el dinero y los canales de transferencia; `V8`, la de pagos.
+- `V1` crea `USUARIO` y las tablas del sistema genérico que `V5` quitó: `VEHICULO`, `TARIFA` y `ABONO` ya no existen (D53(1), D53(10)). `V2` crea `NEGOCIO`; `V3`, las de clientes y motos; `V4`, las de precios; `V6`, la de cargos y la fecha de inicio de `NEGOCIO`; `V7`, las de quién recibe el dinero y los canales de transferencia; `V8`, la de pagos; `V9`, el umbral de atraso de `NEGOCIO`.
 - Modelo del negocio y decisiones: [MODELO_DOMINIO.md](./MODELO_DOMINIO.md). El esquema del sistema anterior queda en [`legado/parking_management.sql`](./legado/parking_management.sql) solo como referencia.
 
 ## Resumen
@@ -34,6 +34,8 @@ Todas las tablas heredan de `Auditable` y llevan estas cuatro columnas. Guardan 
 | `FECHA_CREACION` | timestamp(6) | Cuándo se creó, en hora de Bogotá aunque el servidor esté en UTC (RF-25, D61(3)). |
 | `ULTIMA_MODIFICACION_POR` | varchar(255) | Correo de quien hizo el último cambio. |
 | `ULTIMA_MODIFICACION_DATE` | timestamp(6) | Cuándo se hizo, también en hora de Bogotá. |
+
+Anular un cargo o un pago escribe sus columnas de anulación con una sola sentencia y no cambia `ULTIMA_MODIFICACION_POR` ni `ULTIMA_MODIFICACION_DATE`: quién anuló y cuándo están en `ANULADO_POR` y `FECHA_ANULACION`.
 
 Las tablas siguientes no las repiten.
 
@@ -66,6 +68,7 @@ Una sola fila: `CHECK (ID = 1)` impide otra, y la API solo la actualiza (D50(4))
 | `WHATSAPP` | varchar(10) | Sí | Celular de WhatsApp y Nequi: 10 dígitos que empiezan por 3, sin el 57. La API lo valida. |
 | `DIRECCION` | varchar(160) | Sí | Dirección, como la escribe el `ADMIN`. |
 | `CUENTA_DESDE` | date | Sí | «Usar la app desde el» (D58(8), D58(16)): sin valor no se genera ningún cargo. `V6` la agrega nula; no sale en la lectura pública (CS-11). |
+| `UMBRAL_ATRASO` | smallint | No | N de RF-38: una deuda de N días o menos es `POR_COBRAR` y una de más, `ATRASADO`; solo es una etiqueta, sin recargo. `V9` la agrega con `5`; un `CHECK` la deja entre 1 y 30 (D62(5)). Se edita en Configuración desde BSM-33; no sale en la lectura pública. |
 
 ## `CLIENTE`
 

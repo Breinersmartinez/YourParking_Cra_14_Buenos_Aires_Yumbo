@@ -16,11 +16,18 @@ public interface RepositorioDeCargos {
 
     void ponerCuentaDesde(LocalDate fecha);
 
+    // RF-38, D62(5): el umbral N de días entre POR_COBRAR y ATRASADO.
+    int umbralDeAtraso();
+
     // Todas las motos del cliente, también las de baja: sus ciclos hasta la baja se cobran (RF-04, CD-30).
     List<MotoACobrar> motosDelCliente(Long idCliente);
 
     // Los cargos de las motos del cliente, anulados incluidos.
     List<Cargo> cargosDelCliente(Long idCliente);
+
+    // Para el cuaderno: todos los clientes, también los de baja, con sus motos y sus cargos, anulados incluidos, en
+    // las mismas consultas con 3 o con 30 clientes (RNF-24). Vienen sin pagos: esos los lee RepositorioDePagos.
+    List<ClienteDelCuaderno> clientesConSusCargos();
 
     // D54(1), D57(2): ¿hay cargos sin anular de esa moto con fecha desde «desde» hasta antes de «hastaAntesDe»?
     // Sin límite superior si es nula. Con ellos, un plan no se corrige.
