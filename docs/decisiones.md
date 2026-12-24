@@ -2430,6 +2430,9 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 - Punto de control 1 (2026-12-24), en el análisis v0.54 como D64: el dueño eligió la opción recomendada en las cinco dudas, con un cambio en la cuarta: sin «Usar la app desde el», la sección «Primer pago» no aparece, sin aviso ni enlace, porque esa fecha se pone de última y un aviso en cada alta invitaría a ponerla antes de tiempo. Aprobó `pagoInicial` con `PAGOS:CREAR`, leer la fecha con `CARGOS:VER`, los cinco textos y `pago-campos`. El boceto y la spec se ajustaron a la cuarta.
 - Decidido por la IA sin preguntar: el pago inicial usa el mismo DTO y el mismo caso de uso que el pago de BSM-30, dentro de la transacción del alta, para que las reglas sean las mismas y no haya un segundo camino. Sus campos salen de la ventana a un componente que usan las dos pantallas (RNF-28: reutilizar).
 
+**Ejecución del plan (2026-12-24).**
+- Paso 1: el alta llama a `LibroDeCuenta.registrarPago` con el id del cliente recién guardado, en la misma transacción; si el pago no pasa, el error sale como 409 bajo `pagoInicial.<campo>` y no queda ni el cliente. Decidido por la IA sin preguntar: el permiso extra se pide en el `@PreAuthorize` del alta solo cuando viene `pagoInicial`, para que un rol sin `PAGOS:CREAR` siga dando de alta sin pago. 249 pruebas, 0 `[WARNING]`.
+
 ### BSM-33 · Cuaderno digital, pantalla (I4, sexta parte)
 
 Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/BSM-33/` (`32c8b8e`), antes de la spec, como pide D58(14). Spec en `specs/04-cuaderno-pantalla.md` (v0.2, 898 palabras) y plan en `specs/04-cuaderno-pantalla-plan.md` (v0.2), escritos con las respuestas del dueño al boceto.

@@ -16,9 +16,9 @@ import lombok.Setter;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-// Un pago tal como llega de la ventana (RF-06, RF-27, RF-28): pesos enteros de $1 a $1.000.000 (D60(5)), fecha desde
-// la del cuaderno (D55) y quien recibió obligatorio (D58(10)). Que la fecha no sea futura y que la persona y el canal
-// sigan activos lo decide el caso de uso, con el reloj de Bogotá. Los mensajes son los aprobados para la pantalla.
+// Un pago tal como llega de la ventana o, como primer pago, del alta (RF-06, RF-27, RF-28, D58(3)): pesos enteros de
+// $1 a $1.000.000 (D60(5)), fecha desde la del cuaderno (D55) y quien recibió obligatorio (D58(10)). Que la fecha no
+// sea futura y que la persona y el canal sigan activos lo decide el caso de uso, con el reloj de Bogotá.
 @Getter
 @Setter
 @NoArgsConstructor
@@ -55,7 +55,7 @@ public class PagoRequest {
         return idCanal == null || metodo == MetodoDePago.TRANSFERENCIA;
     }
 
-    PagoNuevo paraCliente(Long idCliente) {
+    public PagoNuevo paraCliente(Long idCliente) {
         return new PagoNuevo(idCliente, fecha, monto, metodo, idCanal, idReceptor, nota);
     }
 }

@@ -63,7 +63,8 @@ El paso 1. Que el pago y el alta se deshagan juntos depende de que ningún repos
 
 ## Pasos hechos
 
-- [ ] 1. `pagoInicial` en el alta
+- [x] 1. `pagoInicial` en el alta
+  > Línea base: 244 pruebas, 0 `[WARNING]`, jar de 65.570.959 bytes; `lint` con 0 errores y 7 avisos; `build` de 496,61 kB. Tras el paso: 249 pruebas, 0 `[WARNING]`, jar de 65.571.569 bytes. `PagoInicialApiTest` (5) prueba CD-18 con una y dos motos, el alta sin pago, todo o nada con la persona inactiva, la fecha futura y el monto 0, y el alta con pago del `OPERATOR`; `CuentaApiTest` dice ahora que el `OPERATOR` lee la fecha y no la pone.
 - [ ] 2. `pago-campos.component.ts`
 - [ ] 3. Sección «Primer pago»
 - [ ] 4. Detalle con el aviso

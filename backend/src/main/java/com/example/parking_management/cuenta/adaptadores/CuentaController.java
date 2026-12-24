@@ -67,8 +67,9 @@ public class CuentaController {
         return ResponseEntity.ok(RecaudadoResponse.de(libro.recaudado(request.elMes())));
     }
 
+    // D64(4): el alta la lee para mostrar «Primer pago» solo con la fecha puesta; quien ve el cuaderno ya la conoce.
     @GetMapping("/api/negocio/cuenta-desde")
-    @PreAuthorize("@permisos.puede(authentication, 'CONFIGURACION', 'VER')")
+    @PreAuthorize("@permisos.puede(authentication, 'CARGOS', 'VER')")
     public ResponseEntity<CuentaDesdeResponse> verFecha() {
         return ResponseEntity.ok(new CuentaDesdeResponse(libro.fechaDeInicio().orElse(null)));
     }
