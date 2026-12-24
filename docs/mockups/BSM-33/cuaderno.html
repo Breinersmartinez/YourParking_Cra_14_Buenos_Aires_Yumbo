@@ -1,0 +1,193 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto · cuaderno digital (BSM-33)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panel.css">
+<style>
+.content{max-width:1180px}
+.resumen{display:grid;gap:12px;margin-top:16px}
+@media(min-width:640px){.resumen{grid-template-columns:1fr 1fr}}
+.resumen .card{padding:16px 18px;display:grid;gap:4px}
+.resumen .t{font-size:14px;color:rgb(var(--muted))}
+.resumen .n{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.resumen .d{font-size:14px;color:rgb(var(--muted));overflow-wrap:anywhere}
+.filtro{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:20px}
+.pagado{color:rgb(var(--success))}
+.debe,.atrasado{color:rgb(var(--danger))}
+.parcial,.por-cobrar{color:rgb(var(--mark-pin))}
+:root[data-theme=light] .parcial,:root[data-theme=light] .por-cobrar{color:rgb(161 98 7)}
+.adelantado{color:rgb(var(--brand))}
+.afavor{color:rgb(var(--success))}
+/* Cuadrícula: la de escritorio, y a 360 px solo con ?vista=cuadricula */
+.tabla-wrap{position:relative;margin-top:12px;overflow-x:auto;border:1px solid rgb(var(--border));border-radius:12px;background:rgb(var(--surface))}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid rgb(var(--border));text-align:left;white-space:nowrap;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+thead th{font-size:13px;font-weight:500;color:rgb(var(--muted));background:rgb(var(--surface))}
+thead th.hoy{color:rgb(var(--text));font-weight:600}
+th.mes,td.mes{text-align:center;min-width:64px;padding-left:6px;padding-right:6px}
+td.mes.hoy{background:rgb(var(--surface-2))}
+td.mes.vacio{color:rgb(var(--muted))}
+.cli{position:sticky;left:0;z-index:1;background:rgb(var(--surface));min-width:180px;max-width:240px;white-space:normal;border-right:1px solid rgb(var(--border))}
+.cli a{font-weight:600;font-size:15px;text-decoration:none;overflow-wrap:anywhere}
+.cli .dia{display:block;font-size:13px;color:rgb(var(--muted));margin-top:2px}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+td.num .at{display:block;font-size:13px;margin-top:2px}
+td.accion{text-align:right;padding:6px 10px}
+.btn-pagar{min-height:44px;padding:0 14px}
+.baja{display:inline-block;margin-left:6px;font-size:12px;font-weight:500;color:rgb(var(--muted));border:1px solid rgb(var(--border));border-radius:999px;padding:1px 8px;vertical-align:1px}
+/* Celular: un mes a la vez */
+.mesnav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:16px;border:1px solid rgb(var(--border));border-radius:12px;background:rgb(var(--surface));padding:4px}
+.mesnav strong{font-size:16px}
+.mesnav .btn[disabled]{opacity:.35}
+.lista{list-style:none;padding:0;margin-top:12px;display:grid;border:1px solid rgb(var(--border));border-radius:12px;background:rgb(var(--surface))}
+.lista li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 14px;border-top:1px solid rgb(var(--border))}
+.lista li:first-child{border-top:0}
+.lista .a{font-size:16px;font-weight:600;text-decoration:none;overflow-wrap:anywhere;min-width:0}
+.lista .e{font-size:15px;font-weight:500}
+.lista .m{font-size:14px;color:rgb(var(--muted));overflow-wrap:anywhere}
+.lista .acc{grid-row:1/span 3;grid-column:2;align-self:center}
+.solo-escritorio{display:none}
+@media(min-width:768px){.solo-escritorio{display:block}.solo-celular{display:none}}
+.cuadricula .solo-escritorio{display:block}.cuadricula .solo-celular{display:none}
+/* A6: la fila que cambió resalta su fondo y lo suelta, una sola vez */
+.resalta,.resalta>td,.resalta>td.cli{animation:resalta 800ms var(--ease-out) both}
+@keyframes resalta{0%,25%{background:rgb(var(--success)/.18)}100%{background:transparent}}
+.lista li.resalta{animation:resalta 800ms var(--ease-out) both}
+/* A7 y A8, como en BSM-30 */
+.velo{position:fixed;inset:0;z-index:10;background:rgb(0 0 0/.6);animation:fundido 200ms var(--ease-out) both}
+.ventana{position:fixed;z-index:11;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:rgb(var(--surface));border:1px solid rgb(var(--border));border-radius:16px 16px 0 0;padding:20px 16px 16px;display:grid;gap:16px;animation:desde-abajo 200ms var(--ease-out) both}
+@media(min-width:640px){.ventana{left:50%;right:auto;bottom:auto;top:50%;width:min(480px,calc(100vw - 32px));transform:translate(-50%,-50%);border-radius:12px;padding:20px;animation:fundido 200ms var(--ease-out) both}}
+@keyframes desde-abajo{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fundido{from{opacity:0}to{opacity:1}}
+.ventana-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ventana-top p{font-size:14px;color:rgb(var(--muted));margin-top:2px;overflow-wrap:anywhere}
+.monto{position:relative}.monto span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:rgb(var(--muted))}
+.monto .input{padding-left:26px;font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.aviso-pago{position:fixed;z-index:12;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 18px;border-radius:8px;background:rgb(var(--surface-2));border:1px solid rgb(var(--success)/.5);color:rgb(var(--success));font-weight:500;box-shadow:0 8px 24px rgb(0 0 0/.35);animation:fundido 200ms var(--ease-out) both;white-space:nowrap}
+.esqueleto li{display:grid;gap:8px}
+</style></head><body data-nav="cuaderno">
+<div class="main"><main class="content" id="pagina">
+ <div class="head"><div><h1>Cuaderno</h1><p class="nota" style="margin-top:4px">Hoy es 20 nov 2026</p></div></div>
+ <div id="cuerpo"></div>
+</main></div>
+<div id="capa"></div>
+<script src="shell.js"></script><script src="logo.js"></script>
+<script>
+// Hoy es el 20 nov 2026, la app se usa desde el 1 jun 2026, la mensualidad es de $25.000 y N = 5 días. Datos ficticios.
+// Estados con ?estado=: cuaderno (por omisión), pago, pagado, sin-inicio, vacio, cargando, error y largo.
+// ?vista=cuadricula muestra la cuadrícula también a 360 px; ?mes=2026-10 elige el mes del celular; ?solo=deben filtra.
+const qp=new URLSearchParams(location.search), estado=qp.get('estado')||'cuaderno', op=qp.get('rol')==='operador';
+if(qp.has('quieto'))document.head.insertAdjacentHTML('beforeend','<style>*{animation:none!important}</style>');
+if(qp.get('vista')==='cuadricula')document.body.classList.add('cuadricula');
+const largo=estado==='largo';
+const peso=n=>'$'+n.toLocaleString('es-CO');
+const NOMBRES={'2026-06':'jun','2026-07':'jul','2026-08':'ago','2026-09':'sep','2026-10':'oct','2026-11':'nov','2026-12':'dic','2027-01':'ene','2027-02':'feb'};
+const LARGOS={'2026-06':'junio 2026','2026-07':'julio 2026','2026-08':'agosto 2026','2026-09':'septiembre 2026','2026-10':'octubre 2026','2026-11':'noviembre 2026','2026-12':'diciembre 2026','2027-01':'enero 2027','2027-02':'febrero 2027'};
+const HOY='2026-11';
+let meses=['2026-06','2026-07','2026-08','2026-09','2026-10','2026-11','2026-12'];
+// Celda: P pagó, D debe, F falta (monto), A adelantado, '' sin mensualidad. Atraso de la fila: [días, 'por-cobrar'|'atrasado'].
+const P='P',D='D',A='A',_='';
+const F=m=>['F',m];
+let filas=[
+ {alias:'Don Efraín',dias:[1],saldo:-25000,atraso:null,c:[P,P,P,P,P,P,A]},
+ {alias:'Zoila',dias:[3],baja:true,saldo:25000,atraso:[78,'atrasado'],c:[P,P,P,D,_,_,_]},
+ {alias:'Abril',dias:[5],saldo:0,atraso:null,c:[P,P,P,P,P,P,_]},
+ {alias:'Ángela',dias:[9],saldo:50000,atraso:[42,'atrasado'],c:[P,P,P,P,D,D,_]},
+ {alias:'Hermanos Ruiz',dias:[9,20],saldo:25000,atraso:[0,'por-cobrar'],c:[P,P,P,P,P,F(25000),_]},
+ {alias:'Julián',dias:[12],saldo:25000,atraso:[8,'atrasado'],c:[_,_,_,P,P,D,_]},
+ {alias:'Familia Mora',dias:[15],saldo:10000,atraso:[5,'por-cobrar'],c:[P,P,P,P,P,F(10000),_]},
+ {alias:'Luz Dary',dias:[28],saldo:0,atraso:null,c:[_,_,_,P,P,_,_]},
+];
+if(largo){
+ meses=[...meses,'2027-01','2027-02'];
+ filas.forEach(f=>f.c.push(_,_));
+ filas[0]={alias:'María Fernanda de los Ángeles Restrepo O',dias:[1,14,28],saldo:-75000,atraso:null,c:[P,P,P,P,P,P,A,A,A]};
+ filas[3].saldo=1000000;filas[3].atraso=[163,'atrasado'];
+}
+const ruiz=filas.find(f=>f.alias==='Hermanos Ruiz');
+if(estado==='pagado'){ruiz.saldo=0;ruiz.atraso=null;ruiz.c[5]=P;ruiz.resalta=true;}
+if(qp.get('solo')==='deben')filas=filas.filter(f=>f.saldo>0);
+
+const diasTexto=d=>d.length===1?`Paga el ${d[0]}`:`Pagan el ${d.slice(0,-1).join(', ')} y el ${d.at(-1)}`;
+function celda(v){
+ if(v===P)return['pagado','Pagó'];
+ if(v===D)return['debe','Debe'];
+ if(v===A)return['adelantado','Adelantado'];
+ if(Array.isArray(v))return['parcial','Falta '+peso(v[1])];
+ return['vacio',''];
+}
+const atrasoTexto=a=>!a?'':(a[1]==='atrasado'?'Atrasado':'Por cobrar')+' · '+(a[0]===0?'hoy':a[0]===1?'1 día':a[0]+' días');
+const saldoTexto=s=>s>0?`<span>${peso(s)}</span>`:s<0?`<span class="afavor">A favor ${peso(-s)}</span>`:'<span class="muted">$0</span>';
+const pagar=(f,i)=>`<button class="btn btn-outline btn-pagar" onclick="abrir(${i})">Pagar</button>`;
+
+function aviso(){
+ return `<p class="aviso" role="status" style="margin-top:16px">Falta la fecha «Usar la app desde el»: sin ella la app no anota mensualidades.<br>${op?'Pídale al administrador que la ponga.':'<a href="config.html">Ponerla en Configuración</a>'}</p>`;
+}
+function resumen(){
+ const deben=filas.filter(f=>f.saldo>0), total=deben.reduce((s,f)=>s+f.saldo,0);
+ return `<section class="resumen" aria-label="Resumen">
+  <div class="card"><span class="t">Deben</span><span class="n">${peso(total)}</span><span class="d">${deben.length} clientes</span></div>
+  <div class="card"><span class="t">Recibido en noviembre</span><span class="n">${peso(estado==='pagado'?130000:105000)}</span><span class="d">Marta ${peso(estado==='pagado'?90000:65000)} · Julián ${peso(40000)}</span></div>
+ </section>
+ <div class="filtro"><div class="seg" role="radiogroup" aria-label="Qué clientes ver">
+  <label class="${qp.get('solo')==='deben'?'':'on'}"><input type="radio" name="solo">Todos</label>
+  <label class="${qp.get('solo')==='deben'?'on':''}"><input type="radio" name="solo">Solo los que deben</label></div>
+  <span class="nota">Atrasado: más de 5 días</span></div>`;
+}
+function cuadricula(){
+ const cab=meses.map(m=>`<th class="mes${m===HOY?' hoy':''}" scope="col">${NOMBRES[m]}</th>`).join('');
+ const cuerpo=filas.map((f,i)=>`<tr class="${f.resalta?'resalta':''}">
+  <th class="cli" scope="row"><a href="#">${f.alias}</a>${f.baja?'<span class="baja">De baja</span>':''}<span class="dia">${diasTexto(f.dias)}</span></th>
+  ${f.c.map((v,j)=>{const[k,t]=celda(v);return`<td class="mes ${k}${meses[j]===HOY?' hoy':''}">${t}</td>`}).join('')}
+  <td class="num">${saldoTexto(f.saldo)}${f.atraso?`<span class="at ${f.atraso[1]}">${atrasoTexto(f.atraso)}</span>`:''}</td>
+  <td class="accion">${pagar(f,i)}</td></tr>`).join('');
+ return `<div class="tabla-wrap solo-escritorio"><table><thead><tr><th class="cli" scope="col">Cliente</th>${cab}<th class="num" scope="col">Debe</th><th scope="col"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Pagar</span></th></tr></thead><tbody>${cuerpo}</tbody></table></div>`;
+}
+function celular(){
+ const mes=qp.get('mes')||HOY, j=meses.indexOf(mes);
+ const items=filas.map((f,i)=>{const[k,t]=celda(f.c[j]);
+  const linea=[t?`<span class="${k}">${t}</span>`:'<span class="muted">Sin mensualidad este mes</span>'];
+  const otra=[diasTexto(f.dias)];
+  if(f.saldo>0)otra.push('debe '+peso(f.saldo)); else if(f.saldo<0)otra.push('a favor '+peso(-f.saldo));
+  return `<li class="${f.resalta?'resalta':''}"><a class="a" href="#">${f.alias}${f.baja?' <span class="baja">De baja</span>':''}</a>
+   <span class="acc">${pagar(f,i)}</span>
+   <span class="e">${linea}${f.atraso?` <span class="${f.atraso[1]}" style="font-weight:400;font-size:14px">· ${atrasoTexto(f.atraso)}</span>`:''}</span>
+   <span class="m">${otra.join(' · ')}</span></li>`}).join('');
+ return `<div class="solo-celular"><div class="mesnav"><button class="btn btn-ghost icon-btn" aria-label="Mes anterior" ${j===0?'disabled':''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
+  <strong>${LARGOS[mes]}</strong>
+  <button class="btn btn-ghost icon-btn" aria-label="Mes siguiente" ${j===meses.length-1?'disabled':''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <ul class="lista">${items}</ul></div>`;
+}
+function cargando(){
+ const fila='<li><span class="skeleton" style="width:55%"></span><span class="skeleton" style="width:35%"></span></li>';
+ return `<ul class="lista esqueleto" aria-busy="true" aria-label="Cargando el cuaderno">${fila.repeat(6)}</ul>`;
+}
+let html='';
+if(estado==='sin-inicio'){
+ html=aviso()+`<p class="nota" style="margin-top:16px">Cuando esté la fecha, aquí sale cada cliente con sus meses.</p>`;
+}else if(estado==='vacio'){
+ html=`<div class="card" style="margin-top:16px;padding:28px 20px;text-align:center;display:grid;gap:12px;justify-items:center"><p style="font-size:16px;font-weight:500">Todavía no hay clientes con mensualidad.</p><p class="nota">Cuando registre uno, aparece aquí con sus meses.</p><a class="btn btn-primary" href="#">Agregar cliente</a></div>`;
+}else if(estado==='cargando'){
+ html=cargando();
+}else if(estado==='error'){
+ html=`<p class="error" role="alert" style="margin-top:16px">No se pudo cargar el cuaderno. Revise la conexión.</p><button class="btn btn-outline" style="margin-top:12px">Intentar de nuevo</button>`;
+}else{
+ html=resumen()+cuadricula()+celular();
+}
+document.getElementById('cuerpo').innerHTML=html;
+
+function abrir(i){
+ const f=filas[i];
+ document.getElementById('capa').innerHTML=`<div class="velo" onclick="cerrar()"></div>
+ <form class="ventana" role="dialog" aria-label="Registrar pago" onsubmit="return false">
+  <div class="ventana-top"><div><h2>Registrar pago</h2><p>${f.alias} · ${f.saldo>0?'debe '+peso(f.saldo):'no debe nada'}</p></div>
+   <button class="btn btn-ghost icon-btn" aria-label="Cerrar" onclick="cerrar()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+  <div><label class="label" for="m">Monto</label><div class="monto"><span>$</span><input class="input" id="m" inputmode="numeric" value="${f.saldo>0?f.saldo.toLocaleString('es-CO'):''}"></div></div>
+  <div><label class="label" for="r">Recibido por</label><select class="input" id="r"><option>Marta</option><option>Julián</option></select></div>
+  <div><span class="label">Cómo pagó</span><div class="seg" style="display:flex"><label class="on" style="flex:1;justify-content:center"><input type="radio" name="c" checked>Efectivo</label><label style="flex:1;justify-content:center"><input type="radio" name="c">Transferencia</label></div></div>
+  <div><label class="label" for="n">Nota (opcional)</label><input class="input" id="n"></div>
+  <div class="foot"><button class="btn btn-ghost" onclick="cerrar()">Cancelar</button><a class="btn btn-primary" href="?estado=pagado${op?'&rol=operador':''}">Guardar pago</a></div>
+ </form>`;
+}
+function cerrar(){document.getElementById('capa').innerHTML='';}
+if(estado==='pago')abrir(filas.indexOf(ruiz));
+if(estado==='pagado'&&!qp.has('sinaviso'))document.getElementById('capa').innerHTML='<div class="aviso-pago" role="status">Pago registrado</div>';
+</script></body></html>
