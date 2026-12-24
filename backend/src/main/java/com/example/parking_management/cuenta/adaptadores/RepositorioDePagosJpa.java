@@ -1,5 +1,6 @@
 package com.example.parking_management.cuenta.adaptadores;
 
+import com.example.parking_management.cuenta.dominio.Anulacion;
 import com.example.parking_management.cuenta.dominio.Pago;
 import com.example.parking_management.cuenta.dominio.PagoNuevo;
 import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
@@ -10,6 +11,7 @@ import com.example.parking_management.repository.ReceptorRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -40,7 +42,9 @@ class RepositorioDePagosJpa implements RepositorioDePagos {
         return pagos.findByIdClienteOrderByFechaDescIdDesc(idCliente).stream()
                 .map(p -> new Pago(p.getId(), p.getFecha(), p.getMonto(), p.getMetodo(),
                         p.getIdCanal() == null ? null : nombresDeCanal.get(p.getIdCanal()), personas.get(p.getIdReceptor()),
-                        p.getNota(), p.getFechaAnulacion() != null))
+                        p.getNota(), p.getCreatedBy(), new Timestamp(p.getCreationDate().getTime()).toLocalDateTime(),
+                        p.getFechaAnulacion() == null ? null
+                                : new Anulacion(p.getAnuladoPor(), p.getFechaAnulacion(), p.getMotivoAnulacion())))
                 .toList();
     }
 

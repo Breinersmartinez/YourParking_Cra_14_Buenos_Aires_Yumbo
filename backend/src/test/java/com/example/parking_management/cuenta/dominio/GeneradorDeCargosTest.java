@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,6 +20,9 @@ class GeneradorDeCargosTest {
 
     private final RelojAdelantable reloj = new RelojAdelantable("2026-11-12T10:00:00");
     private final GeneradorDeCargos generador = new GeneradorDeCargos(reloj);
+
+    private static final Anulacion ANULADA = new Anulacion("Marta Ospina", LocalDateTime.parse("2026-11-10T09:15:00"),
+            "Se cobró dos veces");
 
     private static LocalDate dia(String fecha) {
         return LocalDate.parse(fecha);
@@ -71,7 +75,8 @@ class GeneradorDeCargosTest {
 
         assertThat(fechas(nuevos)).containsExactly(dia("2026-09-09"), dia("2026-10-09"), dia("2026-11-09"));
         List<Cargo> guardados = new ArrayList<>();
-        nuevos.forEach(n -> guardados.add(new Cargo(null, n.idMoto(), TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), false)));
+        nuevos.forEach(n -> guardados.add(new Cargo(null, n.idMoto(), TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(),
+                null)));
         assertThat(Saldo.de(guardados, List.of())).isEqualByComparingTo("75000");
     }
 
@@ -202,8 +207,8 @@ class GeneradorDeCargosTest {
     @Test
     void elSaldoNoSumaLosCargosAnulados() {
         List<Cargo> cargos = List.of(
-                new Cargo(1L, 7L, TipoDeCargo.MENSUALIDAD, dia("2026-09-09"), BigDecimal.valueOf(25000), false),
-                new Cargo(2L, 7L, TipoDeCargo.MENSUALIDAD, dia("2026-10-09"), BigDecimal.valueOf(25000), true));
+                new Cargo(1L, 7L, TipoDeCargo.MENSUALIDAD, dia("2026-09-09"), BigDecimal.valueOf(25000), null),
+                new Cargo(2L, 7L, TipoDeCargo.MENSUALIDAD, dia("2026-10-09"), BigDecimal.valueOf(25000), ANULADA));
 
         assertThat(Saldo.de(cargos, List.of())).isEqualByComparingTo("25000");
         assertThat(Saldo.de(List.of(), List.of())).isEqualByComparingTo("0");

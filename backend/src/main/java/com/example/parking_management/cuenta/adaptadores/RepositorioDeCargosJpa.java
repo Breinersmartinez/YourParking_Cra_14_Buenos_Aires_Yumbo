@@ -1,5 +1,6 @@
 package com.example.parking_management.cuenta.adaptadores;
 
+import com.example.parking_management.cuenta.dominio.Anulacion;
 import com.example.parking_management.cuenta.dominio.Cargo;
 import com.example.parking_management.cuenta.dominio.CargoNuevo;
 import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
@@ -73,7 +74,8 @@ class RepositorioDeCargosJpa implements RepositorioDeCargos {
     public List<Cargo> cargosDelCliente(Long idCliente) {
         return cargos.delCliente(idCliente).stream()
                 .map(c -> new Cargo(c.getId(), c.getIdMoto(), c.getTipo(), c.getFecha(), c.getValor(),
-                        c.getFechaAnulacion() != null))
+                        c.getFechaAnulacion() == null ? null
+                                : new Anulacion(c.getAnuladoPor(), c.getFechaAnulacion(), c.getMotivoAnulacion())))
                 .toList();
     }
 

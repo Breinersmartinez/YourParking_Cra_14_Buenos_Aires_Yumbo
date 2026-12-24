@@ -2434,6 +2434,9 @@ Spec en `specs/04-anulaciones.md`, plan en `specs/04-anulaciones-plan.md` y boce
 - Hallazgo de la spec: la auditoría de JPA ponía `FECHA_CREACION` con la hora del servidor (UTC en Heroku), mientras las anulaciones usan el reloj de Bogotá; quién registró un pago y cuándo (RF-25) habría salido cinco horas corrido.
 - Decidido por la IA sin preguntar, dicho en el punto de control y sin objeción: las rutas van bajo el cliente (`/api/clientes/{id}/cargos/{idCargo}/anulacion` y `/pagos/{idPago}/anulacion`) y responden la cuenta; `cuenta` trae lo anulado en listas aparte para que el frontend anterior no lo muestre como vigente; si el correo del usuario ya no existe se muestra el correo.
 
+**Ejecución del plan (2026-12-23).**
+- Paso 1: línea base de 201 pruebas y jar de 65.520.625 bytes; 204 tras el paso. CD-32 se prueba en `LibroDeCuentaTest` y no en el generador, porque es el caso de uso el que pasa al generador las fechas de los cargos anulados. Hallazgo: la primera versión de la prueba exigía un orden que solo da el repositorio real (del más nuevo al más viejo); el de memoria guarda en orden de llegada, así que se compara sin orden.
+
 ### BSM-30 · Pagos (I4, tercera parte)
 
 Spec en `specs/04-pagos.md`, plan en `specs/04-pagos-plan.md` y boceto en `docs/mockups/BSM-30/`, sobre `d84c986`, en la rama `feat/BSM_30_PAGOS`.

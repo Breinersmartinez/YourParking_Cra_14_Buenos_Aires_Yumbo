@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -18,16 +19,20 @@ class EstadoDeCuentaTest {
 
     private static final LocalDate HOY = LocalDate.parse("2026-11-20");
 
+    private static final Anulacion ANULADA = new Anulacion("Marta Ospina", LocalDateTime.parse("2026-11-20T09:15:00"),
+            "Se anotó dos veces");
+
     private static LocalDate dia(String fecha) {
         return LocalDate.parse(fecha);
     }
 
     private static Cargo cargo(long id, long idMoto, String fecha) {
-        return new Cargo(id, idMoto, TipoDeCargo.MENSUALIDAD, dia(fecha), BigDecimal.valueOf(25000), false);
+        return new Cargo(id, idMoto, TipoDeCargo.MENSUALIDAD, dia(fecha), BigDecimal.valueOf(25000), null);
     }
 
     private static Pago pago(String fecha, int monto) {
-        return new Pago(null, dia(fecha), BigDecimal.valueOf(monto), MetodoDePago.EFECTIVO, null, "Marta", null, false);
+        return new Pago(null, dia(fecha), BigDecimal.valueOf(monto), MetodoDePago.EFECTIVO, null, "Marta", null,
+                "Marta Ospina", LocalDateTime.parse(fecha + "T10:00:00"), null);
     }
 
     private static List<EstadoDelMes> estados(EstadoDeCuenta cuenta) {
@@ -139,8 +144,10 @@ class EstadoDeCuentaTest {
     // RN-10, D58(1): un pago anulado no cubre nada y un cargo anulado no se lista ni se cubre.
     @Test
     void losAnuladosNoCuentan() {
-        Cargo anulado = new Cargo(1L, 3L, TipoDeCargo.MENSUALIDAD, dia("2026-10-09"), BigDecimal.valueOf(25000), true);
-        Pago pagoAnulado = new Pago(1L, dia("2026-10-09"), BigDecimal.valueOf(25000), MetodoDePago.EFECTIVO, null, "Marta", null, true);
+        Cargo anulado = new Cargo(1L, 3L, TipoDeCargo.MENSUALIDAD, dia("2026-10-09"), BigDecimal.valueOf(25000),
+                ANULADA);
+        Pago pagoAnulado = new Pago(1L, dia("2026-10-09"), BigDecimal.valueOf(25000), MetodoDePago.EFECTIVO, null,
+                "Marta", null, "Marta Ospina", LocalDateTime.parse("2026-10-09T10:00:00"), ANULADA);
 
         EstadoDeCuenta cuenta = EstadoDeCuenta.de(List.of(cargo(2, 3, "2026-11-09"), anulado),
                 List.of(pagoAnulado, pago("2026-11-09", 20000)), HOY);
@@ -148,6 +155,35 @@ class EstadoDeCuentaTest {
         assertThat(cuenta.cargos()).extracting(c -> c.cargo().id()).containsExactly(2L);
         assertThat(estados(cuenta)).containsExactly(EstadoDelMes.PARCIAL);
         assertThat(cuenta.saldo()).isEqualByComparingTo("5000");
+    }
+
+    // CD-08: el pago de $25.000 anulado deja otra vez la deuda de $25.000.
+    @Test
+    void cd08PagoAnuladoDevuelveElSaldo() {
+        Pago anulado = new Pago(1L, dia("2026-11-09"), BigDecimal.valueOf(25000), MetodoDePago.EFECTIVO, null,
+                "Marta", null, "Marta Ospina", LocalDateTime.parse("2026-11-09T10:00:00"), ANULADA);
+
+        EstadoDeCuenta cuenta = EstadoDeCuenta.de(List.of(cargo(1, 3, "2026-11-09")), List.of(anulado), HOY);
+
+        assertThat(cuenta.saldo()).isEqualByComparingTo("25000");
+        assertThat(estados(cuenta)).containsExactly(EstadoDelMes.DEBE);
+    }
+
+    // D58(1): la mensualidad del 9-oct estaba pagada; al anularla, lo pagado cubre la del 9-nov y, sin otra, queda a
+    // favor.
+    @Test
+    void unaMensualidadPagadaQueSeAnulaPasaLoPagadoALaSiguiente() {
+        Cargo octubreAnulado = new Cargo(1L, 3L, TipoDeCargo.MENSUALIDAD, dia("2026-10-09"),
+                BigDecimal.valueOf(25000), ANULADA);
+        List<Pago> pagos = List.of(pago("2026-10-09", 25000));
+
+        EstadoDeCuenta conNoviembre = EstadoDeCuenta.de(List.of(cargo(2, 3, "2026-11-09"), octubreAnulado), pagos, HOY);
+        EstadoDeCuenta sinOtra = EstadoDeCuenta.de(List.of(octubreAnulado), pagos, HOY);
+
+        assertThat(estados(conNoviembre)).containsExactly(EstadoDelMes.PAGADO);
+        assertThat(conNoviembre.saldo()).isEqualByComparingTo("0");
+        assertThat(sinOtra.cargos()).isEmpty();
+        assertThat(sinOtra.saldo()).isEqualByComparingTo("-25000");
     }
 
     // El día de pago mismo cuenta con 0 días de atraso.

@@ -69,3 +69,6 @@ El paso 2. Anular toca filas que ya existen; si la sentencia no se limita a la f
 - `API.md`, `EXPLICACION_SISTEMA.md` y `decisiones.md` al día, y el PR hacia `develop`.
 
 ## Pasos hechos
+
+- [x] 1. Dominio de la anulación
+  > Línea base sobre `718bf97`: `clean verify` con 201 pruebas y 0 `[WARNING]`, jar de 65.520.625 bytes; el frontend no cambió desde el cierre de BSM-30 (`lint` con 0 errores y 7 avisos, `build` de 483,47 kB). `Anulacion` (quién, cuándo, motivo) reemplaza el booleano de `Cargo` y `Pago`, que siguen respondiendo `anulado()`; `Pago` suma quién lo registró y cuándo. Pruebas nuevas: CD-08, la mensualidad pagada que se anula (lo pagado cubre la siguiente o queda a favor) y CD-32 en `LibroDeCuentaTest` (abrir el 12-nov y el 10-dic no vuelve a anotar el 9-nov). ArchUnit en verde. `clean verify`: 204 pruebas, 0 `[WARNING]`, jar de 65.522.257 bytes.

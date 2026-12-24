@@ -1,6 +1,7 @@
 package com.example.parking_management.cuenta;
 
 import com.example.parking_management.cuenta.casosdeuso.LibroDeCuenta;
+import com.example.parking_management.cuenta.dominio.Anulacion;
 import com.example.parking_management.cuenta.dominio.Cargo;
 import com.example.parking_management.cuenta.dominio.CargoNuevo;
 import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -89,7 +91,7 @@ class LibroDeCuentaTest {
 
         private void almacenar(List<CargoNuevo> nuevos) {
             nuevos.forEach(n -> guardados.add(new Cargo((long) guardados.size() + 1, n.idMoto(),
-                    TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), false)));
+                    TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), null)));
         }
     }
 
@@ -199,6 +201,33 @@ class LibroDeCuentaTest {
         assertThat(cuenta.cuentaDesde()).isEmpty();
         assertThat(cuenta.cargos()).isEmpty();
         assertThat(cuenta.saldo()).isEqualByComparingTo("0");
+    }
+
+    private static Cargo mensualidad(Long id, String fecha, Anulacion anulacion) {
+        return new Cargo(id, 7L, TipoDeCargo.MENSUALIDAD, LocalDate.parse(fecha), BigDecimal.valueOf(25000), anulacion);
+    }
+
+    // CD-32, D58(1), D61(1): la mensualidad del 9-nov está anulada; abrir la cuenta el 12-nov y otra vez el 10-dic no
+    // la vuelve a anotar y el saldo no la cuenta.
+    @Test
+    void cd32UnaMensualidadAnuladaNoSeVuelveAAnotar() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        Anulacion anulacion = new Anulacion("Marta Ospina", LocalDateTime.parse("2026-11-10T09:15:00"),
+                "Se cobró dos veces");
+        cargos.guardados.add(mensualidad(1L, "2026-09-09", null));
+        cargos.guardados.add(mensualidad(2L, "2026-10-09", null));
+        cargos.guardados.add(mensualidad(3L, "2026-11-09", anulacion));
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj);
+
+        LibroDeCuenta.Cuenta el12 = libro.cuentaDe(1L);
+        reloj.fijar("2026-12-10T10:00:00");
+        LibroDeCuenta.Cuenta el10 = libro.cuentaDe(1L);
+
+        assertThat(cargos.intentosDeGuardar).isEqualTo(1);
+        assertThat(el12.saldo()).isEqualByComparingTo("50000");
+        assertThat(el10.cargos()).extracting(c -> c.cargo().fecha().toString())
+                .containsExactlyInAnyOrder("2026-09-09", "2026-10-09", "2026-12-09");
+        assertThat(el10.saldo()).isEqualByComparingTo("75000");
     }
 
     @Test
