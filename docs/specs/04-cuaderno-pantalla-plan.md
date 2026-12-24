@@ -1,15 +1,17 @@
 # Plan del cuaderno digital, pantalla (I4, BSM-33)
 
-**Estado:** v0.1 · 2026-12-24 · borrador para el punto de control 1 (CA4 y CA5) · plan de [`04-cuaderno-pantalla.md`](./04-cuaderno-pantalla.md) v0.1
-**Depende de:** [`04-cuaderno-pantalla.md`](./04-cuaderno-pantalla.md) v0.1, [`04-cuaderno-api.md`](./04-cuaderno-api.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.53 (RF-06, RF-09, RF-10, RF-27, RF-38, RN-11, RN-17, RNF-16, RNF-21 a RNF-23, RNF-26 a RNF-28, D50(5), D58, D60, D62, D63, CD-29, Anexo C: A6 a A8) y el boceto [`docs/mockups/BSM-33/`](../mockups/BSM-33/README.md).
+**Estado:** v0.2 · 2026-12-24 · aprobado en el punto de control 1 (CA4 y CA5) con D63 · plan de [`04-cuaderno-pantalla.md`](./04-cuaderno-pantalla.md) v0.2
+**Depende de:** [`04-cuaderno-pantalla.md`](./04-cuaderno-pantalla.md) v0.2, [`04-cuaderno-api.md`](./04-cuaderno-api.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.53 (RF-06, RF-09, RF-10, RF-27, RF-38, RN-11, RN-17, RNF-16, RNF-21 a RNF-23, RNF-26 a RNF-28, D50(5), D58, D60, D62, D63, CD-29, Anexo C: A6 a A8) y el boceto [`docs/mockups/BSM-33/`](../mockups/BSM-33/README.md).
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-33, y deja su commit a nombre del dueño, sin firma. Tras el «apruebo», la sesión sigue sin parar, salvo una desviación, una duda de negocio o una comprobación que falle.
 
 ## Boceto
 
-`docs/mockups/BSM-33/`, con las respuestas del dueño (D63); la revisión de quien cobra (D58(14)) sigue pendiente: `cuaderno.html` con sus estados y `config.html` con la tarjeta «Atraso»; 38 capturas a 360 px y en escritorio, oscuro y claro, sin desborde.
+`docs/mockups/BSM-33/`, con las respuestas del dueño (D63) y revisado por quien cobra sin cambios (D58(14)): `cuaderno.html` con sus estados y `config.html` con la tarjeta «Atraso»; 38 capturas a 360 px y en escritorio, oscuro y claro, sin desborde.
 
 ## Aprobaciones que pide este plan (CA5)
+
+El dueño aprobó las tres el 2026-12-24, tal como están abajo.
 
 **1. Dos rutas nuevas, en `CuentaController`, junto a las de «Usar la app desde el»:**
 
@@ -24,7 +26,7 @@ Ninguna dependencia nueva, ningún borrado y nada en `.github/workflows/`. El í
 
 ## Supuestos que este plan da por ciertos
 
-- La pantalla usa `GET /api/cuaderno` y `GET /api/pagos/recaudado` de BSM-32 tal como están; solo el umbral es nuevo.
+- La pantalla usa `GET /api/cuaderno` y `GET /api/pagos/recaudado` de BSM-32 con la misma forma; solo cambia qué clientes salen (D63(11)) y el umbral es nuevo.
 - La ventana del pago es `app-registrar-pago` de BSM-30, sin cambios; el aviso es `app-aviso-breve` y el resaltado de la fila, CSS que `prefers-reduced-motion` apaga (RNF-22).
 - El umbral se lee y se guarda en `LibroDeCuenta` con los repositorios de la cuenta, como la fecha de inicio.
 - Datos ficticios: «Marta», «Julián», «Hermanos Ruiz», «Familia Mora», «Luz Dary».
@@ -37,7 +39,7 @@ Se mide en el paso 1; no se estima. La última conocida es la del cierre de BSM-
 
 | # | Paso | Qué produce | Qué se mira al terminarlo |
 |---|------|-------------|---------------------------|
-| 1 | Medir el punto de partida y abrir las rutas del umbral | Las dos rutas, el DTO con `@Valid` y sus pruebas | Los tres comandos antes y después. CA6 con MockMvc: el `ADMIN` lee y cambia el umbral y el cuaderno responde con el nuevo; el `OPERATOR` recibe `403`; 0, 31 y vacío dan `400` con `umbral`; la barrida suma las dos rutas con `401` |
+| 1 | Medir el punto de partida, aplicar D63(11) en `Cuaderno` y abrir las rutas del umbral | La regla de qué clientes salen, las dos rutas, el DTO con `@Valid` y sus pruebas | Los tres comandos antes y después. CA6: en `CuadernoTest`, quien pasó a por días sin saldo no sale y con deuda o a favor sí; con MockMvc, el `ADMIN` lee y cambia el umbral y el cuaderno responde con el nuevo; el `OPERATOR` recibe `403`; 0, 31 y vacío dan `400` con `umbral`; la barrida suma las dos rutas con `401` |
 | 2 | Abrir la página del cuaderno: ruta `/admin/cuaderno`, `/admin` hacia ella (cambia el comentario D44(6)), «Cuaderno» primero en el menú, los modelos y `ApiService`, las tarjetas, el filtro, la cuadrícula, la lista por mes y los estados | `pages/cuaderno/` y los cambios de rutas y menú | `lint` y `build`; con `scripts/entorno-prueba.sh`, la página muestra los datos que da la API, sin desborde a 360 px |
 | 3 | Pagar desde la fila | «Pagar» con `app-registrar-pago`, A6 y A8 | Pagar una fila cambia su mes y lo recibido sin recargar la página; el nombre abre el detalle |
 | 4 | Poner la tarjeta «Atraso» en Configuración | La tarjeta, con su error bajo el campo | Guardar 8 cambia «Atrasado: más de 8 días» en el cuaderno; 31 muestra «Escriba un número de días de 1 a 30.» |
