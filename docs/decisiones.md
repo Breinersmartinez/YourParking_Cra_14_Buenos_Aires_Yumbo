@@ -2424,6 +2424,14 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-32 · Cuaderno digital, API (I4, quinta parte)
+
+Spec en `specs/04-cuaderno-api.md` y plan en `specs/04-cuaderno-api-plan.md`, sobre `1ee6bdd`, en la rama `feat/BSM_32_CUADERNO_API`. Sin boceto: la pieza no tiene pantalla, y el del cuaderno va antes de la spec de BSM-33 (D58(14)).
+
+**Punto de control 1 (2026-12-24).** El dueño respondió las siete dudas con la opción recomendada, y quedan en el análisis v0.52 como D62: una fila por cliente que junta sus motos (1); un mes futuro cubierto solo en parte queda sin estado (2); salen los activos con plan mensual y los de baja con saldo (3); orden por día de pago y alias (4); N en `NEGOCIO` con `V9`, de 1 a 30, editable en BSM-33 (5); lo recaudado lo ve también el `OPERATOR` (6); el mes en curso y los cinco anteriores (7). Aprobó `V9` tal como se mostró y que no haya módulo nuevo ni cambios en la fila del `OPERATOR`. Agregó (8): un cliente con motos de días de pago distintos se ordena por el más temprano y su atraso cuenta desde la mensualidad sin pagar más antigua, con su prueba. La spec pasa a v0.2 (899 palabras) y el plan a v0.2.
+- Al escribir el caso de (8), el ejemplo pasó de «la del 20 pagada y la del 9 no» a «la del 9 cubierta y la del 20 no»: lo pagado cubre primero la mensualidad más antigua (D58(2)), así que en un mismo mes la del 9 se cubre antes. Con ese orden el caso separa las dos reglas: la fila se ordena por el 9 y el atraso cuenta desde el 20.
+- Decidido por la IA sin preguntar, dicho en el punto de control y sin objeción: las rutas `GET /api/cuaderno` y `GET /api/pagos/recaudado`; sin mes, lo recaudado es el del mes en curso; el mes adelantado se cubre con el precio que regirá ese día; una deuda de más de seis meses suma en la fila con sus días; el diccionario recibe en este PR la nota de BSM-31 sobre las columnas de última modificación.
+
 ### BSM-31 · Anulaciones y estado de cuenta (I4, cuarta parte)
 
 Spec en `specs/04-anulaciones.md`, plan en `specs/04-anulaciones-plan.md` y boceto en `docs/mockups/BSM-31/`, sobre `e487fd0`, en la rama `feat/BSM_31_ANULACIONES`.
