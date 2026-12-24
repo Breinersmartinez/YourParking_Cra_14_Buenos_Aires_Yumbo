@@ -16,12 +16,16 @@ import com.example.parking_management.repository.ClienteRepository;
 import com.example.parking_management.repository.MotoRepository;
 import com.example.parking_management.repository.NegocioRepository;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.stream.Stream;
 
 // Guarda y lee cargos en CARGO y arma lo que el dominio necesita de las motos y del negocio. Las reglas de cuándo
@@ -33,13 +37,20 @@ class RepositorioDeCargosJpa implements RepositorioDeCargos {
     private final ClienteRepository clientes;
     private final MotoRepository motos;
     private final NegocioRepository negocio;
+    private final NombresDeUsuarios nombres;
+    private final AuditorAware<String> auditor;
+    private final Clock reloj;
 
     RepositorioDeCargosJpa(CargoJpaRepository cargos, ClienteRepository clientes, MotoRepository motos,
-                           NegocioRepository negocio) {
+                           NegocioRepository negocio, NombresDeUsuarios nombres, AuditorAware<String> auditor,
+                           Clock reloj) {
         this.cargos = cargos;
         this.clientes = clientes;
         this.motos = motos;
         this.negocio = negocio;
+        this.nombres = nombres;
+        this.auditor = auditor;
+        this.reloj = reloj;
     }
 
     @Override
@@ -72,11 +83,19 @@ class RepositorioDeCargosJpa implements RepositorioDeCargos {
     @Override
     @Transactional(readOnly = true)
     public List<Cargo> cargosDelCliente(Long idCliente) {
+        UnaryOperator<String> nombre = nombres.porCorreo();
         return cargos.delCliente(idCliente).stream()
                 .map(c -> new Cargo(c.getId(), c.getIdMoto(), c.getTipo(), c.getFecha(), c.getValor(),
                         c.getFechaAnulacion() == null ? null
-                                : new Anulacion(c.getAnuladoPor(), c.getFechaAnulacion(), c.getMotivoAnulacion())))
+                                : new Anulacion(nombre.apply(c.getAnuladoPor()), c.getFechaAnulacion(),
+                                c.getMotivoAnulacion())))
                 .toList();
+    }
+
+    @Override
+    @Transactional
+    public boolean anular(Long idCargo, String motivo) {
+        return cargos.anular(idCargo, LocalDateTime.now(reloj), auditor.getCurrentAuditor().orElseThrow(), motivo) == 1;
     }
 
     @Override

@@ -29,6 +29,10 @@ public interface RepositorioDeCargos {
     // Lo mismo para cualquier moto: con cargos de mensualidad en esa vigencia, el precio no se corrige.
     boolean hayCargosSinAnularDeMensualidad(LocalDate desde, LocalDate hastaAntesDe);
 
+    // D58(1), RN-10: anota quién, cuándo y por qué solo si la mensualidad sigue sin anular; falso si otra petición ya
+    // la anuló (RNF-25).
+    boolean anular(Long idCargo, String motivo);
+
     // Todos o ninguno: si uno repite un cargo que ya hay, no se guarda ninguno y lanza CargoRepetidoException.
     void guardar(List<CargoNuevo> cargos);
 }

@@ -16,6 +16,10 @@ public interface RepositorioDePagos {
     // Vacío si el canal no existe; falso si está desactivado.
     Optional<Boolean> canalActivo(Long idCanal);
 
+    // RN-10: anota quién, cuándo y por qué solo si el pago sigue sin anular; falso si otra petición ya lo anuló
+    // (RNF-25).
+    boolean anular(Long idPago, String motivo);
+
     // Una sola transacción (RNF-25); quién lo registró lo pone la auditoría con el usuario de la sesión (RF-27).
     void guardar(PagoNuevo pago);
 }

@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 
 // Fila de PAGO: lo que pagó un cliente, quién recibió el dinero y por dónde (RF-06, RF-27, RF-28). Quién lo registró
 // es el creador de la auditoría (D14). No guarda qué cargos cubre: se calcula al leer (D58(1)). Se anula sin borrar
-// (RN-10); anular llega en BSM-31.
+// (RN-10): fecha, usuario (su correo) y motivo, como el cargo.
 @Entity
 @Getter
 @Setter

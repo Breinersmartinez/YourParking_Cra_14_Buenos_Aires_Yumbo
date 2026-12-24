@@ -2436,6 +2436,7 @@ Spec en `specs/04-anulaciones.md`, plan en `specs/04-anulaciones-plan.md` y boce
 
 **Ejecución del plan (2026-12-23).**
 - Paso 1: línea base de 201 pruebas y jar de 65.520.625 bytes; 204 tras el paso. CD-32 se prueba en `LibroDeCuentaTest` y no en el generador, porque es el caso de uso el que pasa al generador las fechas de los cargos anulados. Hallazgo: la primera versión de la prueba exigía un orden que solo da el repositorio real (del más nuevo al más viejo); el de memoria guarda en orden de llegada, así que se compara sin orden.
+- Paso 2: 212 pruebas. Hallazgo: con `open-in-view` activo (el valor de Spring Boot), toda la petición comparte la sesión JPA; la cuenta que respondía la anulación se leía de las filas ya cargadas antes del UPDATE y salía sin anular. Los dos `anular` llevan `@Modifying(clearAutomatically = true)`. Lo cazó la prueba por la API, no la de dominio: un cambio que escribe con una consulta y relee en la misma petición se prueba por MockMvc. El nombre de quien registró o anuló sale de la tabla de usuarios por su correo; si ya no está, se muestra el correo (D61(2)).
 
 ### BSM-30 · Pagos (I4, tercera parte)
 

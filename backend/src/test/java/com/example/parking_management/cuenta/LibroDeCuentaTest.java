@@ -89,13 +89,19 @@ class LibroDeCuentaTest {
             almacenar(nuevos);
         }
 
+        @Override
+        public boolean anular(Long id, String motivo) {
+            throw new UnsupportedOperationException();
+        }
+
         private void almacenar(List<CargoNuevo> nuevos) {
             nuevos.forEach(n -> guardados.add(new Cargo((long) guardados.size() + 1, n.idMoto(),
                     TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), null)));
         }
     }
 
-    // Sin pagos: estas pruebas miran la generación de cargos; los pagos se prueban por la API (PagosApiTest).
+    // Sin pagos: estas pruebas miran la generación de cargos; los pagos y las anulaciones se prueban por la API
+    // (PagosApiTest, AnulacionesApiTest).
     private static RepositorioDePagos sinPagos() {
         return new RepositorioDePagos() {
             @Override
@@ -115,6 +121,11 @@ class LibroDeCuentaTest {
 
             @Override
             public void guardar(PagoNuevo pago) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean anular(Long id, String motivo) {
                 throw new UnsupportedOperationException();
             }
         };
