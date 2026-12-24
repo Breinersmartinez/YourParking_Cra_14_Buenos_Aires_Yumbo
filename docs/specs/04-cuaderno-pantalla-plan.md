@@ -7,7 +7,7 @@ Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean veri
 
 ## Boceto
 
-`docs/mockups/BSM-33/`, revisado antes de la spec (D58(14), D63): `cuaderno.html` con sus estados y `config.html` con la tarjeta «Atraso»; 38 capturas a 360 px y en escritorio, oscuro y claro, sin desborde.
+`docs/mockups/BSM-33/`, con las respuestas del dueño (D63); la revisión de quien cobra (D58(14)) sigue pendiente: `cuaderno.html` con sus estados y `config.html` con la tarjeta «Atraso»; 38 capturas a 360 px y en escritorio, oscuro y claro, sin desborde.
 
 ## Aprobaciones que pide este plan (CA5)
 

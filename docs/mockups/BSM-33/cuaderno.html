@@ -114,7 +114,7 @@ function celda(v){
  if(Array.isArray(v))return['parcial','Falta '+peso(v[1])];
  return['vacio',''];
 }
-// El día de pago de ese mes aún no llega: el mes en curso después de hoy, o un mes siguiente. De baja no vence nada.
+// D63(8) y D63(9): el día de pago de ese mes aún no llega: el mes en curso después de hoy, o un mes siguiente. De baja no vence nada.
 const venceEn=(f,mes)=>f.baja||mes<HOY?null:f.dias.find(d=>mes>HOY||d>20)??null;
 // Atraso de un mes, como la celda de la API: desde la mensualidad sin cubrir más antigua de ese mes. Lo pagado
 // cubre primero la más antigua, así que en una parcial queda sin cubrir la del último día de pago.
@@ -146,7 +146,8 @@ function cuadricula(){
  const cab=meses.map(m=>`<th class="mes${m===HOY?' hoy':''}" scope="col">${NOMBRES[m]}</th>`).join('');
  const cuerpo=filas.map((f,i)=>`<tr class="${f.resalta?'resalta':''}">
   <th class="cli" scope="row"><a href="#">${f.alias}</a>${f.baja?'<span class="baja">De baja</span>':''}<span class="dia">${diasTexto(f.dias)}</span></th>
-  ${f.c.map((v,j)=>{const[k,t]=celda(v);return`<td class="mes ${k}${meses[j]===HOY?' hoy':''}">${t}</td>`}).join('')}
+  ${f.c.map((v,j)=>{const[k,t]=celda(v);const vence=!t&&meses[j]===HOY?venceEn(f,HOY):null;
+   return`<td class="mes ${k}${meses[j]===HOY?' hoy':''}">${vence?`Vence el ${vence}`:t}</td>`}).join('')}
   <td class="num">${saldoTexto(f.saldo)}${f.atraso?`<span class="at ${f.atraso[1]}">${atrasoTexto(f.atraso)}</span>`:''}</td>
   <td class="accion">${pagar(f,i)}</td></tr>`).join('');
  return `<div class="tabla-wrap solo-escritorio"><table><thead><tr><th class="cli" scope="col">Cliente</th>${cab}<th class="num" scope="col">Debe</th><th scope="col"><span style="position:absolute;width:1px;height:1px;overflow:hidden">Pagar</span></th></tr></thead><tbody>${cuerpo}</tbody></table></div>`;
