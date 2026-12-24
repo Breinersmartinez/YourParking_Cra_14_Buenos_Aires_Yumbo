@@ -2424,6 +2424,14 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-33 · Cuaderno digital, pantalla (I4, sexta parte)
+
+Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/BSM-33/` (`32c8b8e`), antes de la spec, como pide D58(14). Spec en `specs/04-cuaderno-pantalla.md` (v0.1, 897 palabras) y plan en `specs/04-cuaderno-pantalla-plan.md`, escritos después de la revisión.
+
+**Revisión del boceto (2026-12-24), cumplimiento de D58(14).** El dueño respondió las siete dudas con la opción recomendada y agregó dos cambios; quedan en el análisis v0.53 como D63. A 360 px, un mes a la vez con flechas (1); se queda «Solo los que deben» (2); arriba, «Deben» y «Recibido» por persona (3); los textos tal como están (4); el nombre abre el detalle y «Pagar» la ventana (5); lo recibido, solo del mes en curso (6); N en una tarjeta aparte, «Atraso», en Configuración (7). Los cambios: en la lista de un mes, la fila dice «Vence el 28» si su día de pago aún no llega, y «Sin mensualidad este mes» queda para quien no la tiene ese mes (D63(8)); y el cliente ficticio «Julián» pasa a llamarse «Óscar», para no confundirlo con la persona que recibe el dinero (`d3dc5e5`).
+- Los comentarios de quien cobra no llegaron: el espacio para ellos vino sin llenar en la respuesta. No se inventan; se piden otra vez en el punto de control 1, y si cambian algo, el boceto se ajusta antes de ejecutar.
+- Decidido por la IA sin preguntar, al mirar las capturas nuevas (`0efe531`): en la lista de un mes, el atraso que acompaña al estado es el de ese mes y no el de toda la cuenta. Antes, en octubre, Óscar decía «Pagó · Atrasado · 8 días». La API ya lo trae por celda (`Celda.diasDeAtraso`, BSM-32). El atraso de toda la cuenta sigue en la cuadrícula, bajo «Debe»; a 360 px se ve lo que debe en total en la tercera línea de la fila.
+
 ### BSM-37 · Cierre de BSM-32
 
 El PR #155 se fusionó en `develop` (`5a4a9b4`, sobre `a1f7e42`) antes de que llegaran las correcciones de la primera validación. Esta rama sale de `5a4a9b4` y trae con cherry-pick `2c2bbb8` (las reservas) y `0062b10` (las notas de la segunda validación), como hizo BSM-36 con BSM-28. Su contenido es igual al de `0062b10`, que pasó `clean verify` con 241 pruebas y 0 `[WARNING]` y que la segunda validación dio por «sirve». Lo hecho está en la sección de BSM-32, párrafo «Validación».

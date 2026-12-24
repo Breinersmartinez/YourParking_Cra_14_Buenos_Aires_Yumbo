@@ -1,0 +1,72 @@
+# Plan del cuaderno digital, pantalla (I4, BSM-33)
+
+**Estado:** v0.1 · 2026-12-24 · borrador para el punto de control 1 (CA4 y CA5) · plan de [`04-cuaderno-pantalla.md`](./04-cuaderno-pantalla.md) v0.1
+**Depende de:** [`04-cuaderno-pantalla.md`](./04-cuaderno-pantalla.md) v0.1, [`04-cuaderno-api.md`](./04-cuaderno-api.md) v0.2, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.53 (RF-06, RF-09, RF-10, RF-27, RF-38, RN-11, RN-17, RNF-16, RNF-21 a RNF-23, RNF-26 a RNF-28, D50(5), D58, D60, D62, D63, CD-29, Anexo C: A6 a A8) y el boceto [`docs/mockups/BSM-33/`](../mockups/BSM-33/README.md).
+
+Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-33, y deja su commit a nombre del dueño, sin firma. Tras el «apruebo», la sesión sigue sin parar, salvo una desviación, una duda de negocio o una comprobación que falle.
+
+## Boceto
+
+`docs/mockups/BSM-33/`, revisado antes de la spec (D58(14), D63): `cuaderno.html` con sus estados y `config.html` con la tarjeta «Atraso»; 38 capturas a 360 px y en escritorio, oscuro y claro, sin desborde.
+
+## Aprobaciones que pide este plan (CA5)
+
+**1. Dos rutas nuevas, en `CuentaController`, junto a las de «Usar la app desde el»:**
+
+- `GET /api/negocio/umbral-atraso`, con `CONFIGURACION:VER`: `{ "umbral": 5 }`.
+- `PUT /api/negocio/umbral-atraso`, con `CONFIGURACION:ACTUALIZAR`: recibe `{ "umbral": 8 }` con `@Valid` (entero obligatorio, de 1 a 30) y responde igual; si no, `400` con el campo `umbral`.
+
+**2. Sin migración:** la columna `UMBRAL_ATRASO` y su `CHECK` de 1 a 30 llegaron con `V9`.
+
+**3. Sin módulo nuevo y la fila del `OPERATOR` sin cambios.** El cuaderno es `CARGOS:VER`, el pago `PAGOS:CREAR` y lo recaudado `PAGOS:VER`, que ya tiene; el umbral es `CONFIGURACION`, que no tiene (D50(5), D58(9)). `SecurityConfig` no cambia.
+
+Ninguna dependencia nueva, ningún borrado y nada en `.github/workflows/`. El ícono del menú es un SVG más en `shared/icons/icons.ts`, como los otros.
+
+## Supuestos que este plan da por ciertos
+
+- La pantalla usa `GET /api/cuaderno` y `GET /api/pagos/recaudado` de BSM-32 tal como están; solo el umbral es nuevo.
+- La ventana del pago es `app-registrar-pago` de BSM-30, sin cambios; el aviso es `app-aviso-breve` y el resaltado de la fila, CSS que `prefers-reduced-motion` apaga (RNF-22).
+- El umbral se lee y se guarda en `LibroDeCuenta` con los repositorios de la cuenta, como la fecha de inicio.
+- Datos ficticios: «Marta», «Julián», «Hermanos Ruiz», «Familia Mora», «Luz Dary».
+
+## Línea base
+
+Se mide en el paso 1; no se estima. La última conocida es la del cierre de BSM-32: `clean verify` con 241 pruebas y 0 `[WARNING]`, `lint` con 0 errores y 7 avisos, y `build` de 489,99 kB.
+
+## Pasos
+
+| # | Paso | Qué produce | Qué se mira al terminarlo |
+|---|------|-------------|---------------------------|
+| 1 | Medir el punto de partida y abrir las rutas del umbral | Las dos rutas, el DTO con `@Valid` y sus pruebas | Los tres comandos antes y después. CA6 con MockMvc: el `ADMIN` lee y cambia el umbral y el cuaderno responde con el nuevo; el `OPERATOR` recibe `403`; 0, 31 y vacío dan `400` con `umbral`; la barrida suma las dos rutas con `401` |
+| 2 | Abrir la página del cuaderno: ruta `/admin/cuaderno`, `/admin` hacia ella (cambia el comentario D44(6)), «Cuaderno» primero en el menú, los modelos y `ApiService`, las tarjetas, el filtro, la cuadrícula, la lista por mes y los estados | `pages/cuaderno/` y los cambios de rutas y menú | `lint` y `build`; con `scripts/entorno-prueba.sh`, la página muestra los datos que da la API, sin desborde a 360 px |
+| 3 | Pagar desde la fila | «Pagar» con `app-registrar-pago`, A6 y A8 | Pagar una fila cambia su mes y lo recibido sin recargar la página; el nombre abre el detalle |
+| 4 | Poner la tarjeta «Atraso» en Configuración | La tarjeta, con su error bajo el campo | Guardar 8 cambia «Atrasado: más de 8 días» en el cuaderno; 31 muestra «Escriba un número de días de 1 a 30.» |
+| 5 | Tomar las capturas y hacer el recorrido | Las capturas de CA7, fuera del repositorio, y el registro de CA8 | Los estados del boceto, a 360 px y en escritorio, oscuro y claro, con y sin `--operador`, sin desborde; el recorrido de CA8 |
+| 6 | Comprobar CA1 a CA11: `API.md`, `EXPLICACION_SISTEMA.md` (en 900 palabras), la búsqueda de RNF-28 y la de datos reales; el texto del PR | Documentos al día y el informe de CA | Cada criterio con su valor; la spec en 900 palabras; `git status` limpio |
+
+## El paso más riesgoso
+
+El paso 2. La cuadrícula con la columna del nombre fija y muchos meses es lo que más fácil desborda a 360 px y en escritorio; el boceto ya lo resolvió (`position: relative` en el contenedor y columnas de 64 px), y el estado `largo` lo prueba. Si desborda, el paso se detiene.
+
+## Dónde se puede caer
+
+| Paso | Qué puede salir mal | Cómo se nota |
+|------|---------------------|--------------|
+| 2 | La página desborda a 360 px con un nombre largo | La captura del estado largo |
+| 2 | `/admin` sigue abriendo clientes para el `OPERATOR` | El recorrido con `--operador` |
+| 3 | Tras pagar, lo recibido no cambia porque solo se actualiza la fila | El recorrido de CA8 |
+| 4 | El `OPERATOR` ve la tarjeta y recibe `403` al guardar | La captura de Configuración, que el `OPERATOR` no abre |
+
+## Qué se entrega al final
+
+- Las rutas del umbral, la página del cuaderno en `/admin` y la tarjeta «Atraso», en `feat/BSM_33_CUADERNO_PANTALLA`, con un commit por paso.
+- `API.md`, `EXPLICACION_SISTEMA.md` y `decisiones.md` al día, y el PR hacia `develop`.
+
+## Pasos hechos
+
+- [ ] 1. Línea base y rutas del umbral
+- [ ] 2. Página del cuaderno
+- [ ] 3. Pagar desde la fila
+- [ ] 4. Tarjeta «Atraso» en Configuración
+- [ ] 5. Capturas y recorrido
+- [ ] 6. CA1 a CA11 y documentos
