@@ -9,7 +9,7 @@ import java.time.YearMonth;
 import java.util.Optional;
 
 // El mes de lo recaudado, como 2026-11 (D62(6)). Sin mes, el caso de uso toma el de hoy. Ninguno antes de enero de
-// 2025, el año más antiguo del cuaderno (D55).
+// 2025, el año más antiguo del cuaderno (D55). Solo valida la forma: qué pagos entran lo decide Recaudado.
 @Getter
 @Setter
 @NoArgsConstructor

@@ -12,7 +12,8 @@ import java.util.List;
 
 // El cuaderno digital (RF-09, D62): los meses que se muestran y una fila por cliente con una celda por cada uno, en el
 // mismo orden. Un mes sin mensualidades va con estado nulo. Sin fecha de inicio, cuentaDesde es nula y la pantalla
-// avisa (CD-29). Saldo negativo es a favor (RN-07); atraso nulo, sin deuda (RF-38).
+// avisa (CD-29). Saldo negativo es a favor (RN-07); atraso nulo, sin deuda (RF-38). Solo traduce: no calcula estados
+// ni ordena filas, eso lo hace Cuaderno.
 public record CuadernoResponse(LocalDate cuentaDesde, int umbral, List<YearMonth> meses, List<FilaResponse> filas) {
 
     public record FilaResponse(Long idCliente, String alias, List<Integer> diasDePago, BigDecimal saldo,
