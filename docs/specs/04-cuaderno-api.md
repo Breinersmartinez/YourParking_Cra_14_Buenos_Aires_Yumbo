@@ -1,6 +1,6 @@
 # Cuaderno digital, API: YourParking_Cra_14_Buenos_Aires_Yumbo
 
-**Estado:** v0.3 · 2026-12-24 · aprobada en el punto de control 1 con D62 (análisis v0.52) · v0.3 precisa `ADELANTADO` y qué clientes salen con D63(10) y D63(11), de BSM-33 · v0.1 era el borrador · spec de la quinta parte de I4 (BSM-32) · la pantalla del cuaderno y el pago inicial son BSM-33 y BSM-34
+**Estado:** v0.3 · 2026-12-24 · aprobada en el punto de control 1 con D62 (análisis v0.52) · v0.3 precisa `ADELANTADO` y qué clientes salen con D63(10) y D63(11), y suma `fechaBaja` y `vence` (D63(8)), de BSM-33 · v0.1 era el borrador · spec de la quinta parte de I4 (BSM-32) · la pantalla del cuaderno y el pago inicial son BSM-33 y BSM-34
 **Depende de:** [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.52, [`04-cargos-y-saldo.md`](./04-cargos-y-saldo.md) v0.4, [`04-pagos.md`](./04-pagos.md) v0.3, [`04-anulaciones.md`](./04-anulaciones.md) v0.2 y [`00-cd-heroku.md`](./00-cd-heroku.md), 4.4.
 
 ## 1. Resumen
@@ -38,7 +38,7 @@ La pantalla del cuaderno, que `/admin` lo abra y editar N (BSM-33, D58(7), D58(1
 
 ### 4.3 API
 
-- `GET /api/cuaderno` (`CARGOS`, `VER`): `{ cuentaDesde, umbral, meses, filas }`. Cada fila: `idCliente`, `alias`, `diasDePago`, `saldo`, `diasDeAtraso`, `atraso` y una celda por mes con `estado`, `falta`, `diasDeAtraso` y `atraso` (RF-09).
+- `GET /api/cuaderno` (`CARGOS`, `VER`): `{ cuentaDesde, umbral, meses, filas }`. Cada fila: `idCliente`, `alias`, `fechaBaja`, `diasDePago`, `saldo`, `diasDeAtraso`, `atraso` y una celda por mes con `estado`, `falta`, `diasDeAtraso`, `atraso` y `vence` (RF-09, D63(8)).
 - `GET /api/pagos/recaudado?mes=2026-11` (`PAGOS`, `VER`, D62(6)): `{ mes, total, porPersona }`, con `idReceptor`, `nombre` y `total` de quien recibió algo. Sin `mes`, el de hoy en Bogotá; mal escrito o antes de enero de 2025, `400` con el campo `mes` (D55, RNF-16).
 - Sin módulo nuevo ni cambios en `SecurityConfig`: el `OPERATOR` ya tiene los dos permisos (D58(9)).
 - Todo se lee de una vez, sin una consulta por cliente (RNF-24).

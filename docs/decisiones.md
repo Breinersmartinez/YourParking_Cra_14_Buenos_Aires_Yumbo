@@ -2442,6 +2442,11 @@ Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/B
 - Paso 4: la tarjeta «Atraso» va después de «Inicio en la app», como en el boceto. Decidido por la IA sin preguntar: el límite de 1 a 30 lo dice solo la API (D62(5)), y la pantalla manda vacío lo que no es un número entero, para que el mensaje bajo el campo sea siempre el mismo; mientras lo escrito no sea válido, la ayuda sigue con el último número guardado.
 - Recorrido de los pasos 2 y 3, con `entorno-prueba.sh` (hoy 24-dic-2026) y ocho clientes ficticios cargados por la API, y un guion de clics desechable fuera del repositorio, como en BSM-30. En la primera captura a 360 px, la página mostró «No se pudo cargar el cuaderno. Revise la conexión.» sin rastro en la API; no se repitió en las seis corridas siguientes. Es el mismo hallazgo de BSM-30: Chrome sin ventana cancela a veces una petición recién enviada.
 - Paso 5: las capturas de CA7 salen de `capturas.mjs` sobre una base nueva de `entorno-prueba.sh`, que da «sin inicio» y «vacío» sin tocar la base a mano; luego, nueve clientes ficticios por la API, uno con nombre de 43 letras para el caso largo. «Cargando» y «Error» quedan sin captura de la app: `capturas.mjs` espera a que la página termine y necesita la API para entrar; el error ya se vio, sin buscarlo, en el recorrido de los pasos 2 y 3, y los dos están en el boceto aprobado.
+- Primera validación, «sirve con reservas» (2026-12-24):
+  - CA7 no tenía «Cargando» ni «Error». La spec ahora dice cómo se capturan: con un guion de clics desechable que retiene o hace fallar en el navegador la petición de `/api/cuaderno`, sin tocar la API ni la base. Hay 12 capturas, 360 px y escritorio, oscuro y claro, sin desborde, en `~/yourparking-capturas/2026-12-24-10-27-34` y `…-10-28-03`; las de `capturas.mjs`, en `…-09-00-27` a `…-09-01-42`.
+  - Decidido por la IA sin preguntar: con «Solo los que deben» y nadie debiendo, la tabla y la lista decían nada; ahora dicen «Nadie debe por ahora.».
+  - `04-cuaderno-api.md` v0.3 nombra `fechaBaja` y `vence`, y el puerto `RepositorioDeCargos.ponerUmbralDeAtraso` lleva su comentario.
+  - Si falla la recarga tras un pago, el cuaderno muestra el error aunque el pago quedó guardado y salió «Pago registrado»; «Intentar de nuevo» lo resuelve y no se cambia.
 
 ### BSM-37 · Cierre de BSM-32
 

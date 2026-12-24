@@ -114,6 +114,9 @@ import { RegistrarPagoComponent } from '../clientes/registrar-pago.component';
                     <button type="button" class="btn-outline min-h-11 px-3.5" (click)="pagar(f)">Pagar</button>
                   </td>
                 </tr>
+              } @empty {
+                <!-- Sin filas solo se llega con «Solo los que deben»: el cuaderno vacío tiene su propia tarjeta. -->
+                <tr><td class="px-3 py-6 text-center text-neutral-400" [attr.colspan]="cuaderno.meses.length + 3">Nadie debe por ahora.</td></tr>
               }
             </tbody>
           </table>
@@ -158,6 +161,8 @@ import { RegistrarPagoComponent } from '../clientes/registrar-pago.component';
                 }
                 <span class="text-sm text-neutral-400 [overflow-wrap:anywhere]">{{ resumenDeFila(f) }}</span>
               </li>
+            } @empty {
+              <li class="px-3.5 py-6 text-center text-neutral-400">Nadie debe por ahora.</li>
             }
           </ul>
         </div>

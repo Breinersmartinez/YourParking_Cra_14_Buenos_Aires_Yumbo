@@ -5,7 +5,7 @@
 
 ## 1. Resumen
 
-`/admin` abre el cuaderno: cada cliente con sus meses, lo que debe y su atraso, y el pago desde la fila; arriba, cuánto deben y lo recibido en el mes (RF-09, RF-10, RF-27, RF-38, D58(7)). El `ADMIN` cambia N en Configuración (D62(5)).
+`/admin` abre el cuaderno: cada cliente con sus meses, lo que debe y su atraso, y el pago desde la fila; arriba, cuánto deben y lo recibido en el mes (RF-09, RF-10, RF-27, RF-38, D58(7)).
 
 ## 2. Objetivos
 
@@ -29,11 +29,11 @@ Sin migración: `UMBRAL_ATRASO` llegó con `V9` (D62(5)).
 
 - **Lo calcula la API.** Estados, montos y atrasos llegan de `GET /api/cuaderno` y `GET /api/pagos/recaudado`, sin recalcular saldos (RN-11, RNF-23). «Deben» suma los saldos mayores que cero de las filas y cuenta esos clientes (D63(3)).
 - **Escritorio.** Una columna por mes y el nombre fijo al deslizar; el mes en curso, marcado y con «Vence el 28» en gris si el día de pago aún no llega. Al final, «Debe» con el atraso de la fila y «Pagar» (RF-09, D62(8), D63(9)).
-- **360 px.** Un mes a la vez con flechas, desde el mes en curso y dentro de los meses de la API (D63(1)). Cada fila dice el estado y el atraso de ese mes, «Vence el 28» si su día de pago aún no llega, o «Sin mensualidad este mes»; debajo, su día de pago y lo que debe en total (D63(8)).
-- **Textos.** En cada mes, «Pagó», «Debe», «Falta $10.000», «Adelantado» o vacío; el atraso, «Por cobrar · 5 días», «Atrasado · 42 días» o «Por cobrar · hoy»; junto al filtro, «Atrasado: más de 5 días», con el N de la API (D63(4), RF-38).
-- **Filtro.** «Todos» o «Solo los que deben», las filas con saldo mayor que cero (D63(2)).
-- **Pagar.** «Pagar» abre la ventana de BSM-30 con lo que debe. Al guardar se piden de nuevo el cuaderno y lo recibido, la fila resalta una vez y sale «Pago registrado» (RF-06, D60(1), A6 a A8). Con `prefers-reduced-motion`, sin animación (RNF-22). El nombre abre el detalle del cliente (D63(5)).
-- **Estados.** Sin «Usar la app desde el», un aviso con el enlace a Configuración para el `ADMIN`; el `OPERATOR` lee que se la pida al administrador (D58(8), CD-29). Sin filas: «Todavía no hay clientes con mensualidad.» y «Agregar cliente» (D58(7)). Al cargar, un esqueleto. Error: «No se pudo cargar el cuaderno. Revise la conexión.» e «Intentar de nuevo» (D63(4)).
+- **360 px.** Un mes a la vez con flechas, desde el en curso, dentro de los meses de la API (D63(1)). Cada fila dice el estado y el atraso de ese mes, «Vence el 28» si su día de pago aún no llega, o «Sin mensualidad este mes»; debajo, su día de pago y lo que debe en total (D63(8)).
+- **Textos.** En cada mes, «Pagó», «Debe», «Falta $10.000», «Adelantado» o vacío; el atraso, «Por cobrar · 5 días», «Atrasado · 42 días» o «Por cobrar · hoy»; junto al filtro, «Atrasado: más de 5 días», N de la API (D63(4), RF-38).
+- **Filtro.** «Todos» o «Solo los que deben», las filas con saldo mayor que cero; si no hay, «Nadie debe por ahora.» (D63(2)).
+- **Pagar.** «Pagar» abre la ventana de BSM-30 con lo que debe. Al guardar se recargan el cuaderno y lo recibido, la fila resalta una vez y sale «Pago registrado» (RF-06, D60(1), A6 a A8). Con `prefers-reduced-motion`, sin animación (RNF-22). El nombre abre el detalle del cliente (D63(5)).
+- **Estados.** Sin «Usar la app desde el», un aviso con el enlace a Configuración para el `ADMIN`; el `OPERATOR`, que la pida al administrador (D58(8), CD-29). Sin filas: «Todavía no hay clientes con mensualidad.» y «Agregar cliente» (D58(7)). Al cargar, un esqueleto. Error: «No se pudo cargar el cuaderno. Revise la conexión.» e «Intentar de nuevo» (D63(4)).
 - **Atraso en Configuración.** Una tarjeta «Atraso», solo para el `ADMIN`, con «Días antes de «Atrasado»» (de 1 a 30), la ayuda del boceto (no cobra nada de más) y el error bajo el campo (D63(7), RNF-16, RN-17).
 
 ### 4.3 API
@@ -67,7 +67,7 @@ Antes de programar:
 Al programar:
 
 - **CA6.** `CuadernoTest`: quien pasó a por días sale solo si tiene saldo (D63(11)). MockMvc: el `ADMIN` lee y cambia el umbral y el cuaderno lo usa; el `OPERATOR` recibe `403`; 0 y 31 dan `400` con `umbral`; `401` en la barrida.
-- **CA7.** Capturas con `scripts/capturas.mjs` de los estados del boceto, a 360 px y en escritorio, oscuro y claro, sin desborde.
+- **CA7.** Capturas de los estados del boceto, a 360 px y en escritorio, oscuro y claro, sin desborde: con `scripts/capturas.mjs`, y «Cargando» y «Error» con un guion de clics.
 - **CA8.** Con `scripts/entorno-prueba.sh`, `/admin` abre el cuaderno y pagar desde una fila cambia su mes y lo recibido.
 - **CA9.** `clean verify`, `lint` y `build` en verde.
 - **CA10.** Datos ficticios; sin hallazgos RNF-28 (D47).
