@@ -2438,6 +2438,8 @@ Spec en `specs/04-cuaderno-api.md` y plan en `specs/04-cuaderno-api-plan.md`, so
 - Paso 3: en PostgreSQL 18, V9 sobre una base con datos de develop y develop otra vez sobre V9, sin errores; el umbral se queda en 5 aunque develop guarde la Configuración, porque su entidad no conoce la columna y no la escribe. Sin hallazgos nuevos.
 - Paso 4: sin hallazgos en las búsquedas de RNF-28 (la palabra `Manager` solo aparece en `EntityManagerFactory`, de JPA) ni de datos reales. Para quedar en 899 palabras, `EXPLICACION_SISTEMA.md` suma «los datos del cuaderno» y quita «sin alterar el pasado», que ya dice la frase anterior.
 
+**Validación (2026-12-24).** Una sesión nueva con `valida-resultado` dio «sirve con reservas». Se corrigió en la rama: lo recaudado se prueba también con el `ADMIN`, como pide CA7, y el encabezado de `RecaudadoResponse` dice qué no hace. De sus notas se tomaron dos, que no pedían cambio: el orden por alias y por nombre usa el alfabeto del español (`Collator`), porque con `CASE_INSENSITIVE_ORDER` «Ángela» iba después de «Zoila»; y una prueba cubre al cliente de baja con saldo a favor (D62(3) dice «distinto de cero»). Queda para el dueño: la spec dice «un mes futuro» sale `ADELANTADO`, y el código también marca así el mes en curso que aún no tiene mensualidad (paso 1). Otras notas sin cambio: un cliente activo cuyo único plan mensual está en una moto de baja sale al final y sin día de pago; con «Usar la app desde el» en un mes futuro, `meses` sale vacío.
+
 ### BSM-31 · Anulaciones y estado de cuenta (I4, cuarta parte)
 
 Spec en `specs/04-anulaciones.md`, plan en `specs/04-anulaciones-plan.md` y boceto en `docs/mockups/BSM-31/`, sobre `e487fd0`, en la rama `feat/BSM_31_ANULACIONES`.
