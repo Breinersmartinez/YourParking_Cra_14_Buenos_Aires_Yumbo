@@ -2426,7 +2426,8 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ### BSM-34 · Pago inicial en el alta (I4, séptima parte)
 
-- Spec `docs/specs/04-pago-inicial.md` v0.1 (895 palabras) y plan v0.1, borradores para el punto de control 1. Boceto `docs/mockups/BSM-34/` con las opciones recomendadas de las cinco dudas: 14 estados y 28 capturas, sin desborde.
+- Spec `docs/specs/04-pago-inicial.md` v0.2 (886 palabras) y plan v0.2; v0.1 eran los borradores del punto de control 1. Boceto `docs/mockups/BSM-34/`: 14 estados y 28 capturas, sin desborde.
+- Punto de control 1 (2026-12-24), en el análisis v0.54 como D64: el dueño eligió la opción recomendada en las cinco dudas, con un cambio en la cuarta: sin «Usar la app desde el», la sección «Primer pago» no aparece, sin aviso ni enlace, porque esa fecha se pone de última y un aviso en cada alta invitaría a ponerla antes de tiempo. Aprobó `pagoInicial` con `PAGOS:CREAR`, leer la fecha con `CARGOS:VER`, los cinco textos y `pago-campos`. El boceto y la spec se ajustaron a la cuarta.
 - Decidido por la IA sin preguntar: el pago inicial usa el mismo DTO y el mismo caso de uso que el pago de BSM-30, dentro de la transacción del alta, para que las reglas sean las mismas y no haya un segundo camino. Sus campos salen de la ventana a un componente que usan las dos pantallas (RNF-28: reutilizar).
 
 ### BSM-33 · Cuaderno digital, pantalla (I4, sexta parte)

@@ -45,9 +45,9 @@ function moto(n,placa,desc,plan){
 }
 
 function primerPago(){
-  if(dias)return '';
+  // D64(4), D64(5): sin «Usar la app desde el» o sin moto mensual, la sección no aparece, sin aviso.
+  if(dias||estado==='sinfecha')return '';
   const cab='<h2>Primer pago</h2>';
-  if(estado==='sinfecha')return `<section class="card seccion" aria-label="Primer pago">${cab}<p class="aviso">Falta la fecha «Usar la app desde el»: sin ella la app no anota mensualidades. El primer pago se registra después, desde el cliente.${op?'':'<br><a href="#">Ponerla en Configuración</a>'}</p></section>`;
   const casilla=`<label class="casilla"><input type="checkbox"${sinPago?'':' checked'}> Registrar el primer pago</label>`;
   if(sinPago)return `<section class="card seccion" aria-label="Primer pago">${cab}${casilla}</section>`;
   const sinPersona=estado==='sinpersona';
