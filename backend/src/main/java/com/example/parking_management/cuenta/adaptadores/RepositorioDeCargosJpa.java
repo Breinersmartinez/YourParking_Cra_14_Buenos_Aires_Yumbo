@@ -4,6 +4,7 @@ import com.example.parking_management.cuenta.dominio.Anulacion;
 import com.example.parking_management.cuenta.dominio.Cargo;
 import com.example.parking_management.cuenta.dominio.CargoNuevo;
 import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
+import com.example.parking_management.cuenta.dominio.ClienteDelCuaderno;
 import com.example.parking_management.cuenta.dominio.MotoACobrar;
 import com.example.parking_management.cuenta.dominio.PlanDeMoto;
 import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
@@ -24,8 +25,10 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 // Guarda y lee cargos en CARGO y arma lo que el dominio necesita de las motos y del negocio. Las reglas de cuándo
@@ -76,6 +79,13 @@ class RepositorioDeCargosJpa implements RepositorioDeCargos {
 
     @Override
     @Transactional(readOnly = true)
+    public int umbralDeAtraso() {
+        return negocio.findById(Negocio.ID_UNICO).map(Negocio::getUmbralAtraso)
+                .orElseThrow(() -> new IllegalStateException("Falta la fila de NEGOCIO que crea V2"));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<MotoACobrar> motosDelCliente(Long idCliente) {
         return motos.findByClienteId(idCliente).stream().map(this::paraCobrar).toList();
     }
@@ -84,12 +94,33 @@ class RepositorioDeCargosJpa implements RepositorioDeCargos {
     @Transactional(readOnly = true)
     public List<Cargo> cargosDelCliente(Long idCliente) {
         UnaryOperator<String> nombre = nombres.porCorreo();
-        return cargos.delCliente(idCliente).stream()
-                .map(c -> new Cargo(c.getId(), c.getIdMoto(), c.getTipo(), c.getFecha(), c.getValor(),
-                        c.getFechaAnulacion() == null ? null
-                                : new Anulacion(nombre.apply(c.getAnuladoPor()), c.getFechaAnulacion(),
-                                c.getMotivoAnulacion())))
+        return cargos.delCliente(idCliente).stream().map(c -> deFila(c, nombre)).toList();
+    }
+
+    // Cuatro consultas con cualquier número de clientes: clientes, motos con planes, cargos y usuarios (RNF-24).
+    @Override
+    @Transactional(readOnly = true)
+    public List<ClienteDelCuaderno> clientesConSusCargos() {
+        List<Moto> todas = motos.todasConSusPlanes();
+        Map<Long, Long> clienteDeLaMoto = todas.stream()
+                .collect(Collectors.toMap(Moto::getId, m -> m.getCliente().getId()));
+        Map<Long, List<MotoACobrar>> motosPorCliente = todas.stream().collect(Collectors.groupingBy(
+                m -> m.getCliente().getId(), Collectors.mapping(this::paraCobrar, Collectors.toList())));
+        UnaryOperator<String> nombre = nombres.porCorreo();
+        Map<Long, List<Cargo>> cargosPorCliente = cargos.findAll().stream().map(c -> deFila(c, nombre))
+                .collect(Collectors.groupingBy(c -> clienteDeLaMoto.get(c.idMoto())));
+        return clientes.findAll().stream()
+                .map(c -> new ClienteDelCuaderno(c.getId(), c.getAlias(), c.getFechaBaja(),
+                        motosPorCliente.getOrDefault(c.getId(), List.of()),
+                        cargosPorCliente.getOrDefault(c.getId(), List.of()), List.of()))
                 .toList();
+    }
+
+    private static Cargo deFila(CargoJpa c, UnaryOperator<String> nombre) {
+        return new Cargo(c.getId(), c.getIdMoto(), c.getTipo(), c.getFecha(), c.getValor(),
+                c.getFechaAnulacion() == null ? null
+                        : new Anulacion(nombre.apply(c.getAnuladoPor()), c.getFechaAnulacion(),
+                        c.getMotivoAnulacion()));
     }
 
     @Override

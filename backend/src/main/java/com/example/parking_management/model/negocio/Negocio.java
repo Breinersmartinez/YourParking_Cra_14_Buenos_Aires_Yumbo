@@ -8,7 +8,8 @@ import lombok.Setter;
 
 import java.time.LocalDate;
 
-// La única fila de la Configuración del negocio (RF-37). La base solo admite ID = 1 (V2), así que se edita y nunca se crea.
+// La única fila de la Configuración del negocio (RF-37). La base solo admite ID = 1 (V2), así que se edita y nunca se
+// crea.
 @Entity
 @Getter
 @Setter
@@ -35,4 +36,9 @@ public class Negocio extends Auditable {
     // D58(8): «Usar la app desde el». Sin valor no se genera ningún cargo. No viaja en la respuesta pública (CS-11).
     @Column(name = "CUENTA_DESDE")
     private LocalDate cuentaDesde;
+
+    // RF-38, D62(5): una deuda de N días o menos es POR_COBRAR y una de más, ATRASADO. De 1 a 30, con 5 de V9; se
+    // edita en Configuración en BSM-33.
+    @Column(name = "UMBRAL_ATRASO", nullable = false)
+    private Short umbralAtraso;
 }

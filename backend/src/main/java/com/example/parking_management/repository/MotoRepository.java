@@ -20,4 +20,8 @@ public interface MotoRepository extends JpaRepository<Moto, Long> {
     // Las motos del cliente, también las de baja: la cuenta cobra sus ciclos hasta la baja (RF-04).
     @Query("select m from Moto m join fetch m.cliente where m.cliente.id = :idCliente")
     List<Moto> findByClienteId(@Param("idCliente") Long idCliente);
+
+    // El cuaderno: todas las motos con su cliente y sus planes en una consulta, sin una más por moto (RNF-24).
+    @Query("select distinct m from Moto m join fetch m.cliente left join fetch m.planes")
+    List<Moto> todasConSusPlanes();
 }

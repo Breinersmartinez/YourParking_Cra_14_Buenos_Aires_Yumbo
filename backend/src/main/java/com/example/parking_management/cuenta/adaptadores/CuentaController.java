@@ -12,9 +12,10 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-// Cuenta del cliente con el módulo CARGOS, el pago con PAGOS y la fecha de inicio con CONFIGURACION (D58(9),
-// D58(11)); anular pide ELIMINAR en CARGOS o en PAGOS (RN-10). La fecha no sale en la ruta pública del negocio
-// (CS-11); la cuenta la trae también porque el OPERATOR no tiene CONFIGURACION y debe ver el aviso.
+// Cuenta del cliente y cuaderno con el módulo CARGOS, el pago y lo recaudado con PAGOS y la fecha de inicio con
+// CONFIGURACION (D58(9), D58(11), D62(6)); anular pide ELIMINAR en CARGOS o en PAGOS (RN-10). La fecha no sale en la
+// ruta pública del negocio (CS-11); la cuenta y el cuaderno la traen porque el OPERATOR no tiene CONFIGURACION y debe
+// ver el aviso.
 @RestController
 public class CuentaController {
 
@@ -51,6 +52,19 @@ public class CuentaController {
     public ResponseEntity<CuentaResponse> anularPago(@PathVariable Long id, @PathVariable Long idPago,
                                                      @Valid @RequestBody AnulacionRequest request) {
         return ResponseEntity.ok(CuentaResponse.de(libro.anularPago(id, idPago, request.getMotivo())));
+    }
+
+    // RF-09: abrir el cuaderno genera lo omitido de todos los clientes (RF-05, CD-22).
+    @GetMapping("/api/cuaderno")
+    @PreAuthorize("@permisos.puede(authentication, 'CARGOS', 'VER')")
+    public ResponseEntity<CuadernoResponse> cuaderno() {
+        return ResponseEntity.ok(CuadernoResponse.de(libro.cuaderno()));
+    }
+
+    @GetMapping("/api/pagos/recaudado")
+    @PreAuthorize("@permisos.puede(authentication, 'PAGOS', 'VER')")
+    public ResponseEntity<RecaudadoResponse> recaudado(@Valid RecaudadoRequest request) {
+        return ResponseEntity.ok(RecaudadoResponse.de(libro.recaudado(request.elMes())));
     }
 
     @GetMapping("/api/negocio/cuenta-desde")

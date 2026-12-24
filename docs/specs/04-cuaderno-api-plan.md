@@ -71,3 +71,6 @@ El paso 1. Si `ADELANTADO` no sigue el mismo orden y el mismo precio que tendrá
 - [x] 1. Línea base y dominio del cuaderno y de lo recaudado
   > Línea base: 214 pruebas, 0 `[WARNING]`, jar de 65.549.712 bytes, `lint` con 0 errores y 7 avisos, `build` de 489,99 kB. Tras el paso: 231 pruebas (15 de `CuadernoTest`, 2 de `RecaudadoTest`), 0 `[WARNING]`; ArchUnit en verde.
   > `GeneradorDeCargos.cicloEn` da el ciclo de un mes; el cuaderno lo usa para proyectar los adelantados con los mismos días que generará el generador.
+- [x] 2. Abrir la API: `V9`, el umbral, generar para todos y las dos rutas
+  > 239 pruebas, 0 `[WARNING]`, jar de 65.566.464 bytes; `lint` y `build` sin cambios. `CuadernoApiTest` (7) cubre CA7: `ADMIN` y `OPERATOR` leen, `ADELANTADO` y celdas vacías, sin fecha de inicio, cuatro aperturas a la vez dejan 3 cargos, el `400` del mes y CD-23; la barrida suma las dos rutas con `401`.
+  > Las consultas se cuentan con las estadísticas de Hibernate, encendidas solo durante la apertura medida: con 3 y con 30 clientes son las mismas.

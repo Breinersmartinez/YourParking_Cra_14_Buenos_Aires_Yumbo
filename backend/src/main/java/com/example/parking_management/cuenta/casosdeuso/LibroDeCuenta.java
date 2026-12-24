@@ -3,13 +3,16 @@ package com.example.parking_management.cuenta.casosdeuso;
 import com.example.parking_management.cuenta.dominio.Cargo;
 import com.example.parking_management.cuenta.dominio.CargoNuevo;
 import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
+import com.example.parking_management.cuenta.dominio.ClienteDelCuaderno;
 import com.example.parking_management.cuenta.dominio.Concepto;
+import com.example.parking_management.cuenta.dominio.Cuaderno;
 import com.example.parking_management.cuenta.dominio.EstadoDeCuenta;
 import com.example.parking_management.cuenta.dominio.GeneradorDeCargos;
 import com.example.parking_management.cuenta.dominio.MotoACobrar;
 import com.example.parking_management.cuenta.dominio.Pago;
 import com.example.parking_management.cuenta.dominio.PagoNoPermitidoException;
 import com.example.parking_management.cuenta.dominio.PagoNuevo;
+import com.example.parking_management.cuenta.dominio.Recaudado;
 import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
@@ -22,15 +25,18 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-// Cuenta de un cliente: antes de leerla genera los cargos que se omitieron hasta hoy, sin depender de que el servidor
-// haya estado despierto (RF-05, RN-14, CD-22), y calcula qué cubren los pagos y el saldo (RN-06, RN-07). Registra
-// y anula pagos y mensualidades (RN-10) y lee y pone la fecha de inicio (D58(8)). No sabe de HTTP ni de permisos.
+// Cuenta de un cliente y cuaderno de todos: antes de leerlos genera los cargos que se omitieron hasta hoy, sin depender
+// de que el servidor haya estado despierto (RF-05, RN-14, CD-22), y calcula qué cubren los pagos y el saldo (RN-06,
+// RN-07). Registra y anula pagos y mensualidades (RN-10), suma lo recaudado del mes (RF-27) y lee y pone la fecha de
+// inicio (D58(8)). No sabe de HTTP ni de permisos.
 @Service
 public class LibroDeCuenta {
 
@@ -38,6 +44,10 @@ public class LibroDeCuenta {
     public record Cuenta(Optional<LocalDate> cuentaDesde, List<MotoACobrar> motos,
                          List<EstadoDeCuenta.CargoCubierto> cargos, List<Pago> pagos, BigDecimal saldo,
                          List<Cargo> cargosAnulados, List<Pago> pagosAnulados) {
+    }
+
+    // El cuaderno con la fecha de inicio, que sin valor la pantalla avisa (CD-29), y el umbral N (RF-38).
+    public record CuadernoDigital(Optional<LocalDate> cuentaDesde, int umbral, Cuaderno cuaderno) {
     }
 
     private final RepositorioDeCargos cargos;
@@ -134,21 +144,70 @@ public class LibroDeCuenta {
         return fecha;
     }
 
+    // RF-09, D62: como la cuenta, pero de todos los clientes a la vez y con las mismas consultas para 3 o para 30
+    // (RNF-24). Sin @Transactional por la misma razón que cuentaDe.
+    public CuadernoDigital cuaderno() {
+        try {
+            generarLosOmitidosDeTodos();
+        } catch (CargoRepetidoException choque) {
+            generarLosOmitidosDeTodos();
+        }
+        Optional<LocalDate> cuentaDesde = cargos.cuentaDesde();
+        Map<Long, List<Pago>> pagosPorCliente = pagos.pagosPorCliente();
+        List<ClienteDelCuaderno> clientes = cargos.clientesConSusCargos().stream()
+                .map(c -> new ClienteDelCuaderno(c.idCliente(), c.alias(), c.baja(), c.motos(), c.cargos(),
+                        pagosPorCliente.getOrDefault(c.idCliente(), List.of())))
+                .toList();
+        int umbral = cargos.umbralDeAtraso();
+        return new CuadernoDigital(cuentaDesde, umbral,
+                Cuaderno.de(clientes, mensualidad(), cuentaDesde, LocalDate.now(reloj), umbral));
+    }
+
+    // D62(6): sin mes, el de hoy en Bogotá (RN-14).
+    public Recaudado recaudado(Optional<YearMonth> mes) {
+        YearMonth elMes = mes.orElseGet(() -> YearMonth.now(reloj));
+        return Recaudado.de(elMes, pagos.recibidosEn(elMes));
+    }
+
     private void generarLosOmitidos(Long idCliente) {
         Optional<LocalDate> cuentaDesde = cargos.cuentaDesde();
         if (cuentaDesde.isEmpty()) {
             return;
         }
-        SeriePrecios mensualidad = new SeriePrecios(precios.deConcepto(Concepto.MENSUALIDAD).filas(), reloj);
-        List<Cargo> existentes = cargos.cargosDelCliente(idCliente);
+        guardarSiFaltan(faltantes(cuentaDesde, mensualidad(), cargos.motosDelCliente(idCliente),
+                cargos.cargosDelCliente(idCliente)));
+    }
+
+    private void generarLosOmitidosDeTodos() {
+        Optional<LocalDate> cuentaDesde = cargos.cuentaDesde();
+        if (cuentaDesde.isEmpty()) {
+            return;
+        }
+        SeriePrecios mensualidad = mensualidad();
+        guardarSiFaltan(cargos.clientesConSusCargos().stream()
+                .flatMap(c -> faltantes(cuentaDesde, mensualidad, c.motos(), c.cargos()).stream())
+                .toList());
+    }
+
+    private List<CargoNuevo> faltantes(Optional<LocalDate> cuentaDesde, SeriePrecios mensualidad,
+            List<MotoACobrar> motos, List<Cargo> existentes) {
         List<CargoNuevo> faltantes = new ArrayList<>();
-        for (MotoACobrar moto : cargos.motosDelCliente(idCliente)) {
-            Set<LocalDate> fechas = existentes.stream().filter(c -> c.idMoto().equals(moto.idMoto()) && c.tipo() == TipoDeCargo.MENSUALIDAD)
+        for (MotoACobrar moto : motos) {
+            Set<LocalDate> fechas = existentes.stream()
+                    .filter(c -> c.idMoto().equals(moto.idMoto()) && c.tipo() == TipoDeCargo.MENSUALIDAD)
                     .map(Cargo::fecha).collect(Collectors.toSet());
             faltantes.addAll(generador.faltantes(cuentaDesde, moto, mensualidad, fechas));
         }
+        return faltantes;
+    }
+
+    private void guardarSiFaltan(List<CargoNuevo> faltantes) {
         if (!faltantes.isEmpty()) {
             cargos.guardar(faltantes);
         }
+    }
+
+    private SeriePrecios mensualidad() {
+        return new SeriePrecios(precios.deConcepto(Concepto.MENSUALIDAD).filas(), reloj);
     }
 }
