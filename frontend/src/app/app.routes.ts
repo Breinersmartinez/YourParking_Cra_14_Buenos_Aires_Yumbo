@@ -4,7 +4,6 @@ import { LoginComponent } from './auth/login/login.component';
 import { AdminLayoutComponent } from './layouts/admin-layout.component';
 import { adminGuard, authGuard } from './core/guards/auth.guard';
 import { ClienteDetalleComponent } from './pages/clientes/cliente-detalle.component';
-import { ClienteNuevoComponent } from './pages/clientes/cliente-nuevo.component';
 import { ClientesComponent } from './pages/clientes/clientes.component';
 import { UsersComponent } from './pages/users/users.component';
 import { TarifasComponent } from './pages/tarifas/tarifas.component';
@@ -23,7 +22,11 @@ export const routes: Routes = [
       { path: '', redirectTo: 'cuaderno', pathMatch: 'full' },
       { path: 'cuaderno', loadComponent: () => import('./pages/cuaderno/cuaderno.component').then((m) => m.CuadernoComponent) },
       { path: 'clientes', component: ClientesComponent },
-      { path: 'clientes/nuevo', component: ClienteNuevoComponent },
+      // Por el mismo presupuesto, «Nuevo cliente» también llega aparte desde que trae el primer pago (BSM-34).
+      {
+        path: 'clientes/nuevo',
+        loadComponent: () => import('./pages/clientes/cliente-nuevo.component').then((m) => m.ClienteNuevoComponent),
+      },
       { path: 'clientes/:id', component: ClienteDetalleComponent },
       { path: 'usuarios', component: UsersComponent },
       { path: 'tarifas', component: TarifasComponent },

@@ -1,0 +1,13 @@
+// Menú y barra superior del panel; ?rol=operador simula al OPERATOR (D58(9)); body[data-nav] marca la entrada activa
+const qs=new URLSearchParams(location.search);
+const operador=qs.get('rol')==='operador';
+const nav=document.body.dataset.nav||'clientes';
+const on=n=>nav===n?' class="on"':'';
+document.body.insertAdjacentHTML('afterbegin',`
+<aside><div class="side-top"><span data-logo="32"></span>YourParking</div>
+<nav><a href="../BSM-33/cuaderno.html">Cuaderno</a><a${on('clientes')} href="alta.html">Clientes</a><a href="#">Tarifas</a><a href="#">Usuarios</a>${operador?'':'<a href="#">Configuración</a>'}</nav></aside>`);
+document.querySelector('.main').insertAdjacentHTML('afterbegin',`
+<div class="topbar"><div style="display:flex;align-items:center;gap:8px">
+ <button class="btn btn-ghost icon-btn menu" aria-label="Abrir el menú"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+ <span style="font-weight:600;font-size:15px">Panel de administración</span></div>
+ <button class="btn btn-outline" style="min-height:40px">Salir</button></div>`);

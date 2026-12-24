@@ -2424,6 +2424,19 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-34 · Pago inicial en el alta (I4, séptima parte)
+
+- Spec `docs/specs/04-pago-inicial.md` v0.2 (886 palabras) y plan v0.2; v0.1 eran los borradores del punto de control 1. Boceto `docs/mockups/BSM-34/`: 14 estados y 28 capturas, sin desborde.
+- Punto de control 1 (2026-12-24), en el análisis v0.54 como D64: el dueño eligió la opción recomendada en las cinco dudas, con un cambio en la cuarta: sin «Usar la app desde el», la sección «Primer pago» no aparece, sin aviso ni enlace, porque esa fecha se pone de última y un aviso en cada alta invitaría a ponerla antes de tiempo. Aprobó `pagoInicial` con `PAGOS:CREAR`, leer la fecha con `CARGOS:VER`, los cinco textos y `pago-campos`. El boceto y la spec se ajustaron a la cuarta.
+- Decidido por la IA sin preguntar: el pago inicial usa el mismo DTO y el mismo caso de uso que el pago de BSM-30, dentro de la transacción del alta, para que las reglas sean las mismas y no haya un segundo camino. Sus campos salen de la ventana a un componente que usan las dos pantallas (RNF-28: reutilizar).
+
+**Ejecución del plan (2026-12-24).**
+- Paso 1: el alta llama a `LibroDeCuenta.registrarPago` con el id del cliente recién guardado, en la misma transacción; si el pago no pasa, el error sale como 409 bajo `pagoInicial.<campo>` y no queda ni el cliente. Decidido por la IA sin preguntar: el permiso extra se pide en el `@PreAuthorize` del alta solo cuando viene `pagoInicial`, para que un rol sin `PAGOS:CREAR` siga dando de alta sin pago. 249 pruebas, 0 `[WARNING]`.
+- Paso 2: los campos del pago salen de la ventana a `pago-campos.component.ts` sin cambiar su aspecto; lo que recuerda a quien recibió pasa con ellos. Como el contenido de `app-modal` se crea aunque la ventana esté cerrada, la ventana vuelve a crear los campos en cada apertura, y así las listas llegan al día, como antes.
+- Paso 3: decidido por la IA sin preguntar: el sugerido se escribe en el monto en cada revisión de la página (`ngDoCheck`) mientras quien cobra no haya escrito, porque el plan de cada moto cambia dentro de su componente; si «Usar la app desde el» o las tarifas no cargan, el alta queda como antes, sin la sección. En la sección, «Fecha» y «Nota» van una debajo de otra, como en la ventana, y no lado a lado como en el boceto: son el mismo componente. «Nuevo cliente» llega en su propio archivo por el presupuesto de 500 kB, como el cuaderno en BSM-33.
+- Paso 4: el alta pasa el aviso en el estado de navegación y el detalle lo consume al recibir la cuenta, para no enseñar «Cliente y pago registrados» antes del mes pagado. Al recargar, el estado no vuelve y el aviso no se repite. Se comprobó con 249 pruebas de backend, `lint` sin errores y el build de 496,34 kB; las capturas de «Nuevo cliente» sin fecha de inicio, como ADMIN y OPERATOR a 360 px y escritorio, no tienen desborde y no muestran la sección (D64(4)).
+- Pasos 5 y 6: las capturas con datos ficticios confirman la sección marcada con $25.000 y todos sus campos en ADMIN y OPERATOR, y su ausencia sin fecha de inicio; no hay desborde a 360 px. La suite automatizada prueba CD-18, las dos motos, el alta sin pago, los tres fallos atómicos y el OPERATOR. `API.md` documenta `pagoInicial` y el permiso condicional; `EXPLICACION_SISTEMA.md` queda en 888 palabras. La implementación queda lista para su validación en una sesión nueva, como pide el proceso del proyecto.
+
 ### BSM-33 · Cuaderno digital, pantalla (I4, sexta parte)
 
 Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/BSM-33/` (`32c8b8e`), antes de la spec, como pide D58(14). Spec en `specs/04-cuaderno-pantalla.md` (v0.2, 898 palabras) y plan en `specs/04-cuaderno-pantalla-plan.md` (v0.2), escritos con las respuestas del dueño al boceto.
@@ -2451,6 +2464,7 @@ Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/B
   - Con un guion de clics desechable se capturaron, a 360 px y en escritorio, en oscuro y en claro, el cuaderno, «Solo los que deben», la ventana de pago y la fila pagada, con y sin `--operador`, y el error y el guardado del umbral para el `ADMIN`. Son 40 capturas, sin desborde, en `~/yourparking-capturas/2026-12-24-10-55-57`, `…-10-56-32`, `…-10-57-26` y `…-10-58-00`; las de `…-10-55-24` y `…-10-56-59`, que el guion dejó a medias, no cuentan.
   - El caso borde 5.4 tiene datos ficticios: «Familia Restrepo Valencia de Santa Marta» (40 letras), con motos de los días 5, 14 y 22 y $1.800.000 de deuda. Para eso la primera tarifa rige desde enero de 2025 y «Usar la app desde el» es el 1 de enero de 2025.
   - Pagarle todo a un cliente de baja lo saca del cuaderno (D62(3)); el guion lo vio con Zoila y luego eligió otra fila.
+- Fusión (PR #157, 2026-12-24): el dueño aprobó «Nadie debe por ahora.»; la recarga que falla tras un pago queda como está, y el caso borde 5.4 de $1.000.000 queda cubierto con la prueba de $1.800.000. No queda nada pendiente de BSM-33.
 
 ### BSM-37 · Cierre de BSM-32
 

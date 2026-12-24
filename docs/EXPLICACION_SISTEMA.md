@@ -1,13 +1,13 @@
 # YourParking_Cra_14_Buenos_Aires_Yumbo — el sistema en una página
 
-> Versión 0.15 · 2026-12-24 · Cumple RNF-26; se actualiza en cada incremento.
+> Versión 0.16 · 2026-12-24 · Cumple RNF-26; se actualiza en cada incremento.
 
 ## 1. Para qué sirve
-Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita lo que cuesta: calcular a mano cuánto debe cada cliente y acordarse de abrir cada mes.
+Reemplaza el cuaderno del parqueadero de motos (patio de una casa en Yumbo, 25–30 motos). Conserva su lógica y quita calcular a mano cuánto debe cada cliente.
 
 ## 2. Quién la usa
 - **Administrador:** define precios, ve quién debe, anula errores, registra pagos.
-- **Operador (segunda persona de la familia):** registra clientes, motos y pagos y consulta saldos; planes, precios y bajas son del administrador.
+- **Operador (segunda persona de la familia):** registra clientes, motos, pagos iniciales y pagos, y consulta saldos; planes, precios y bajas son del administrador.
 - **Clientes y visitantes:** solo ven la página pública.
 
 ## 3. Cómo se maneja el dinero (la idea central)
@@ -68,9 +68,9 @@ Navegador ──► Frontend (Vercel): las pantallas
 **Más adelante:** copia semanal de la base con restauración probada (I6). Si la app falla, queda el cuaderno.
 
 ## 8. Cómo se pone en marcha
-**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y, de I4, los cargos con el saldo, quién recibe, los canales, los pagos, las anulaciones y el cuaderno en pantalla.
+**Hoy funcionan** los cimientos (I0), el acceso (I1), la página pública (I2), el registro de clientes, motos, planes y precios (I3) y, de I4, cargos, saldo, receptores, canales, pagos, anulaciones, cuaderno y pago inicial.
 
-Pasos pequeños (I0 a I10), cada uno con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
+Pasos pequeños con pruebas. Piloto **en paralelo con el cuaderno**, solo mensualidades (hasta I6); con **dos cierres de mes seguidos sin diferencias** se deja el cuaderno. Después: días y visitantes (I7), informes (I8), permisos editables (I9), mejoras (I10).
 
 ## 9. Reglas para no complicarlo ni romperlo
 - **Nada sin motivo:** ninguna protección, capa ni dependencia sin un requisito o caso que la pida; si una pieza no cabe en esta página, se simplifica.

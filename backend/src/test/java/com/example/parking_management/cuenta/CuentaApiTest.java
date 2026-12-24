@@ -171,11 +171,13 @@ class CuentaApiTest {
                 .andExpect(jsonPath("$.saldo").value(75000));
     }
 
-    // D58(9), D50(5): el OPERATOR lee la cuenta pero no toca la fecha de inicio, y en Configuración no tiene nada.
+    // D58(9), D50(5): el OPERATOR lee la cuenta pero no pone la fecha de inicio. La lee, como en el cuaderno, para que
+    // el alta sepa si mostrar «Primer pago» (D64(4)).
     @Test
-    void elOperatorNoPoneNiLeeLaFechaDeInicio() throws Exception {
+    void elOperatorLeeLaFechaDeInicioPeroNoLaPone() throws Exception {
         enviar(put("/api/negocio/cuenta-desde"), operador, INICIO).andExpect(status().isForbidden());
-        enviar(get("/api/negocio/cuenta-desde"), operador).andExpect(status().isForbidden());
+        enviar(get("/api/negocio/cuenta-desde"), operador).andExpect(status().isOk())
+                .andExpect(jsonPath("$.cuentaDesde").value(nullValue()));
         enviar(get("/api/negocio/cuenta-desde"), admin).andExpect(status().isOk())
                 .andExpect(jsonPath("$.cuentaDesde").value(nullValue()));
         mvc.perform(get("/api/clientes/1/cuenta")).andExpect(status().isUnauthorized());
