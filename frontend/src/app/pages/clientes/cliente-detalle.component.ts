@@ -3,14 +3,15 @@ import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
-import type { CargoDeCuenta, Cliente, ClienteDatos, Cuenta, Moto, PagoDeCuenta, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
+import type { CargoAnulado, CargoDeCuenta, Cliente, ClienteDatos, Cuenta, Moto, PagoAnulado, PagoDeCuenta, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { camposDe, mensajeDe } from '../../shared/errores';
-import { PRIMERA_ENTRADA, fechaCorta, formatCurrency, formatTelefono, hoyEnBogota } from '../../shared/formato';
+import { PRIMERA_ENTRADA, fechaCorta, fechaYHora, formatCurrency, formatTelefono, hoyEnBogota } from '../../shared/formato';
 import { ChevronIconComponent } from '../../shared/icons/icons';
 import { AvisoBreveComponent } from '../../shared/ui/aviso-breve.component';
 import { PageHeaderComponent } from '../../shared/ui/page-header.component';
+import { AnularComponent, QueSeAnula } from './anular.component';
 import { ClienteCamposComponent } from './cliente-campos.component';
 import { MotoCamposComponent, MotoForm, aMotoNueva, motoEnBlanco } from './moto-campos.component';
 import { PlanChipComponent, nombreDelPlan } from './plan-chip.component';
@@ -24,15 +25,27 @@ interface Panel {
   moto?: number;
 }
 
+// Una fila de la sección «Anulado», sea mensualidad o pago.
+interface Anulado {
+  clave: string;
+  titulo: string;
+  valor: number;
+  detalle: string;
+  anuladoPor: string;
+  anuladoEl: string;
+  motivo: string;
+}
+
 // Un cliente con sus motos (RF-01, RF-02, RF-04) y, en las motos por días, su precio propio (RF-17). Cambiar, corregir o
 // anular un plan o un precio y las bajas solo se ofrecen al ADMIN (D53(2), D54(1)); ocultarlos no protege nada, la API
 // responde 403 (RN-20). Con un cambio de precio programado no se ofrece otro precio nuevo (D57(6)). La tarjeta «Cuenta»
-// muestra el estado de cada mensualidad y los pagos, y abre la ventana del pago (RF-06, RN-11).
+// muestra el estado de cada mensualidad y los pagos, y abre la ventana del pago (RF-06, RN-11); el ADMIN anula desde
+// ella y lo anulado queda abajo con quién, cuándo y por qué (RF-08, RN-10).
 @Component({
   selector: 'app-cliente-detalle',
   standalone: true,
   imports: [FormsModule, RouterLink, PageHeaderComponent, ClienteCamposComponent, MotoCamposComponent,
-    PlanChipComponent, TipoPlanComponent, ChevronIconComponent, RegistrarPagoComponent, AvisoBreveComponent],
+    PlanChipComponent, TipoPlanComponent, ChevronIconComponent, RegistrarPagoComponent, AnularComponent, AvisoBreveComponent],
   template: `
     <div class="max-w-3xl [overflow-wrap:anywhere]">
       <a class="inline-flex min-h-11 items-center text-sm text-neutral-400 hover:text-white" routerLink="/admin/clientes"><app-icon-chevron class="mr-1 inline-block rotate-180" size="h-4 w-4"></app-icon-chevron>Clientes</a>
@@ -114,7 +127,10 @@ interface Panel {
                   <span class="col-span-2 text-sm text-neutral-400">
                     <span [class.font-semibold]="c.placa" [class.tracking-wide]="c.placa">{{ c.placa || 'Sin placa' }}</span>{{ c.descripcion ? ' · ' + c.descripcion : '' }}
                   </span>
-                  <span class="col-span-2 text-sm font-medium" [class]="colorDelEstado(c)">{{ estadoDe(c) }}</span>
+                  <span class="self-center text-sm font-medium" [class]="colorDelEstado(c)">{{ estadoDe(c) }}</span>
+                  @if (esAdmin) {
+                    <button type="button" class="btn-ghost min-h-11 justify-self-end px-2.5 text-sm text-neutral-400" (click)="anularMensualidad(c)">Anular</button>
+                  }
                 </li>
               }
             </ul>
@@ -129,7 +145,11 @@ interface Panel {
                     <span class="text-right [font-variant-numeric:tabular-nums]">{{ moneda(p.monto) }}</span>
                     <span class="col-span-2 text-sm text-neutral-400">{{ comoPago(p) }}</span>
                     @if (p.nota) {
-                      <span class="col-span-2 text-sm text-neutral-400">{{ p.nota }}</span>
+                      <span class="col-span-2 text-sm text-neutral-400 [overflow-wrap:anywhere]">{{ p.nota }}</span>
+                    }
+                    <span class="self-center text-[13px] text-neutral-400 [overflow-wrap:anywhere]">Registró {{ p.registradoPor }} · {{ fechaHora(p.registradoEl) }}</span>
+                    @if (esAdmin) {
+                      <button type="button" class="btn-ghost min-h-11 justify-self-end px-2.5 text-sm text-neutral-400" (click)="anularPago(p)">Anular</button>
                     }
                   </li>
                 }
@@ -137,12 +157,28 @@ interface Panel {
             } @else {
               <p class="text-sm text-neutral-400">Todavía no hay pagos.</p>
             }
+            @if (anulados.length) {
+              <h3 class="mt-1.5 font-semibold text-white">Anulado</h3>
+              <ul class="grid">
+                @for (a of anulados; track a.clave) {
+                  <li class="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 border-t border-neutral-800 py-3 opacity-75">
+                    <span class="font-medium">{{ a.titulo }}</span>
+                    <span class="text-right line-through [font-variant-numeric:tabular-nums]">{{ moneda(a.valor) }}</span>
+                    <span class="col-span-2 text-sm text-neutral-400 [overflow-wrap:anywhere]">{{ a.detalle }}</span>
+                    <span class="col-span-2 text-sm text-neutral-400 [overflow-wrap:anywhere]">Anuló {{ a.anuladoPor }} · {{ fechaHora(a.anuladoEl) }}</span>
+                    <span class="col-span-2 text-sm text-neutral-400 [overflow-wrap:anywhere]">Motivo: {{ a.motivo }}</span>
+                  </li>
+                }
+              </ul>
+            }
           }
         </section>
 
         @if (cuenta) {
           <app-registrar-pago [idCliente]="cliente.id" [alias]="cliente.alias" [saldo]="cuenta.saldo" [esAdmin]="esAdmin"
             [abierta]="pagando" (cerrar)="pagando = false" (registrado)="pagoRegistrado($event)"></app-registrar-pago>
+          <app-anular [idCliente]="cliente.id" [que]="queSeAnula" [abierta]="anulando" (cerrar)="anulando = false"
+            (anulado)="anuladoListo($event)"></app-anular>
         }
         <app-aviso-breve></app-aviso-breve>
 
@@ -386,6 +422,9 @@ export class ClienteDetalleComponent implements OnInit {
   campos: Record<string, string> = {};
   panel: Panel | null = null;
   pagando = false;
+  anulando = false;
+  queSeAnula: QueSeAnula | null = null;
+  anulados: Anulado[] = [];
   @ViewChild(AvisoBreveComponent) private avisoDelPago!: AvisoBreveComponent;
 
   datos: ClienteDatos = { alias: '', telefono: '', nota: '' };
@@ -400,6 +439,7 @@ export class ClienteDetalleComponent implements OnInit {
   readonly hoy = hoyEnBogota();
   readonly primeraEntrada = PRIMERA_ENTRADA;
   readonly fecha = fechaCorta;
+  readonly fechaHora = fechaYHora;
   readonly moneda = formatCurrency;
   readonly telefono = formatTelefono;
 
@@ -454,9 +494,27 @@ export class ClienteDetalleComponent implements OnInit {
 
   // A8: la ventana se va y el aviso confirma; la cuenta que responde la API ya trae el pago.
   pagoRegistrado(cuenta: Cuenta): void {
-    this.cuenta = cuenta;
+    this.verCuenta(cuenta);
     this.pagando = false;
     this.avisoDelPago.mostrar('Pago registrado');
+  }
+
+  anularMensualidad(cargo: CargoDeCuenta): void {
+    this.queSeAnula = { tipo: 'mensualidad', id: cargo.id, descripcion: `${fechaCorta(cargo.fecha)} · ${formatCurrency(cargo.valor)} · ${cargo.placa || 'Sin placa'}` };
+    this.anulando = true;
+  }
+
+  anularPago(pago: PagoDeCuenta): void {
+    const metodo = pago.metodo === 'EFECTIVO' ? 'Efectivo' : 'Transferencia';
+    this.queSeAnula = { tipo: 'pago', id: pago.id, descripcion: `${fechaCorta(pago.fecha)} · ${formatCurrency(pago.monto)} · ${metodo}` };
+    this.anulando = true;
+  }
+
+  // A8, como el pago: la cuenta que responde la API ya trae lo anulado en su sección.
+  anuladoListo(cuenta: Cuenta): void {
+    this.verCuenta(cuenta);
+    this.anulando = false;
+    this.avisoDelPago.mostrar(this.queSeAnula?.tipo === 'pago' ? 'Pago anulado' : 'Mensualidad anulada');
   }
 
   // Todos los que se pueden corregir, del más antiguo al programado más lejano (D54(1)).
@@ -643,10 +701,26 @@ export class ClienteDetalleComponent implements OnInit {
     });
   }
 
+  // Mensualidades y pagos anulados en una sola lista, lo último que se anuló primero.
+  private verCuenta(cuenta: Cuenta): void {
+    this.cuenta = cuenta;
+    this.anulados = [
+      ...cuenta.cargosAnulados.map((c: CargoAnulado) => ({
+        clave: `c${c.id}`, titulo: `Mensualidad · ${fechaCorta(c.fecha)}`, valor: c.valor,
+        detalle: (c.placa || 'Sin placa') + (c.descripcion ? ` · ${c.descripcion}` : ''),
+        anuladoPor: c.anuladoPor, anuladoEl: c.anuladoEl, motivo: c.motivo,
+      })),
+      ...cuenta.pagosAnulados.map((p: PagoAnulado) => ({
+        clave: `p${p.id}`, titulo: `Pago · ${fechaCorta(p.fecha)}`, valor: p.monto, detalle: this.comoPago(p),
+        anuladoPor: p.anuladoPor, anuladoEl: p.anuladoEl, motivo: p.motivo,
+      })),
+    ].sort((a, b) => b.anuladoEl.localeCompare(a.anuladoEl));
+  }
+
   // Leer la cuenta genera los cargos que se omitieron hasta hoy (RF-05); el saldo lo calcula la API (RN-06).
   private cargarCuenta(): void {
     this.api.getCuenta(this.id).subscribe({
-      next: (cuenta) => (this.cuenta = cuenta),
+      next: (cuenta) => this.verCuenta(cuenta),
       error: (err: HttpErrorResponse) => (this.aviso = mensajeDe(err, 'No se pudo cargar la cuenta.')),
     });
   }
