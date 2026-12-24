@@ -2447,6 +2447,10 @@ Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/B
   - Decidido por la IA sin preguntar: con «Solo los que deben» y nadie debiendo, la tabla y la lista decían nada; ahora dicen «Nadie debe por ahora.».
   - `04-cuaderno-api.md` v0.3 nombra `fechaBaja` y `vence`, y el puerto `RepositorioDeCargos.ponerUmbralDeAtraso` lleva su comentario.
   - Si falla la recarga tras un pago, el cuaderno muestra el error aunque el pago quedó guardado y salió «Pago registrado»; «Intentar de nuevo» lo resuelve y no se cambia.
+- Segunda validación, «sirve con reservas» (2026-12-24): CA7 seguía corto en variantes, sin cambios de código.
+  - Con un guion de clics desechable se capturaron, a 360 px y en escritorio, en oscuro y en claro, el cuaderno, «Solo los que deben», la ventana de pago y la fila pagada, con y sin `--operador`, y el error y el guardado del umbral para el `ADMIN`. Son 40 capturas, sin desborde, en `~/yourparking-capturas/2026-12-24-10-55-57`, `…-10-56-32`, `…-10-57-26` y `…-10-58-00`; las de `…-10-55-24` y `…-10-56-59`, que el guion dejó a medias, no cuentan.
+  - El caso borde 5.4 tiene datos ficticios: «Familia Restrepo Valencia de Santa Marta» (40 letras), con motos de los días 5, 14 y 22 y $1.800.000 de deuda. Para eso la primera tarifa rige desde enero de 2025 y «Usar la app desde el» es el 1 de enero de 2025.
+  - Pagarle todo a un cliente de baja lo saca del cuaderno (D62(3)); el guion lo vio con Zoila y luego eligió otra fila.
 
 ### BSM-37 · Cierre de BSM-32
 
