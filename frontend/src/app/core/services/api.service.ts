@@ -33,7 +33,7 @@ export class ApiService {
   // ---- Clientes, motos y planes ----
   getClientes(): Observable<Cliente[]> { return this.http.get<Cliente[]>(`${BASE_URL}/api/clientes`); }
   getCliente(id: number): Observable<Cliente> { return this.http.get<Cliente>(`${BASE_URL}/api/clientes/${id}`); }
-  crearCliente(data: ClienteDatos & { motos: MotoNueva[] }): Observable<Cliente> { return this.http.post<Cliente>(`${BASE_URL}/api/clientes`, data); }
+  crearCliente(data: ClienteDatos & { motos: MotoNueva[]; pagoInicial: PagoNuevo | null }): Observable<Cliente> { return this.http.post<Cliente>(`${BASE_URL}/api/clientes`, data); }
   actualizarCliente(id: number, data: ClienteDatos): Observable<Cliente> { return this.http.put<Cliente>(`${BASE_URL}/api/clientes/${id}`, data); }
   darDeBajaCliente(id: number): Observable<Cliente> { return this.http.post<Cliente>(`${BASE_URL}/api/clientes/${id}/baja`, {}); }
   agregarMoto(idCliente: number, data: MotoNueva): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/clientes/${idCliente}/motos`, data); }

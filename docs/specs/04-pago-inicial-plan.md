@@ -68,7 +68,8 @@ El paso 1. Que el pago y el alta se deshagan juntos depende de que ningún repos
 - [x] 2. `pago-campos.component.ts`
   > La ventana del pago usa `app-pago-campos`; `lint` con 0 errores y 7 avisos, `build` de 498,24 kB. Con `entorno-prueba.sh`, ocho clientes ficticios y un guion de clics desechable, como `ADMIN` y como `OPERATOR`, en oscuro y en claro: la ventana se ve igual que en BSM-33, trae lo que debe, recuerda a quien recibió, borra el canal al reabrir, muestra «La fecha no puede ser después de hoy.» bajo la fecha y registra desde el cuaderno y desde el detalle, sin desborde.
   > OJO: lo que va dentro de `app-modal` se crea con la página aunque la ventana esté cerrada; por eso los campos van en un `@for` que cambia en cada apertura. Leer el componente hijo con `@ViewChild` en la plantilla dio NG0100: el hijo avisa con `hayQuienRecibe`.
-- [ ] 3. Sección «Primer pago»
+- [x] 3. Sección «Primer pago»
+  > `lint` con 0 errores y 7 avisos; `build` de 496,16 kB más 6,04 kB de «Nuevo cliente», que llega en su propio archivo porque con la sección el paquete inicial pasaba los 500 kB (501,02 kB). Con clics: la sección abre marcada con $25.000 y «Sugerido: una mensualidad por cada moto mensual.»; con dos motos mensuales, $50.000; con una por días, $25.000; con las dos por días, desaparece. Desmarcada, sin campos. Con el monto vacío, «Escriba el monto.» bajo el campo, «Revise el campo marcado.» y la página no cambia. Con $25.000 por Nequi, abre el detalle con el primer mes «Pagado» y saldo $0.
 - [ ] 4. Detalle con el aviso
 - [ ] 5. Capturas y recorrido
 - [ ] 6. CA1 a CA11 y documentos
