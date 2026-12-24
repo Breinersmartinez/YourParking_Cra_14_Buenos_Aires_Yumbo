@@ -1,6 +1,6 @@
 # Plan del pago inicial en el alta (I4, BSM-34)
 
-**Estado:** v0.2 · 2026-12-24 · aprobado en el punto de control 1 con D64 · v0.1 era el borrador · plan de [`04-pago-inicial.md`](./04-pago-inicial.md) v0.2
+**Estado:** v0.3 · 2026-12-24 · los seis pasos hechos; falta la validación en sesión nueva · plan de [`04-pago-inicial.md`](./04-pago-inicial.md) v0.2
 **Depende de:** [`04-pago-inicial.md`](./04-pago-inicial.md) v0.2, [`04-pagos.md`](./04-pagos.md) v0.3, [`ANALISIS_REQUISITOS.md`](../ANALISIS_REQUISITOS.md) v0.54 (RF-03, RF-06, RN-02, RN-07, RN-17, RNF-21, RNF-25 a RNF-28, D58, D59, D60, D64, CD-14, CD-18, Anexo C: A8) y el boceto [`docs/mockups/BSM-34/`](../mockups/BSM-34/README.md).
 
 Un paso por vez, con `ejecuta-plan`. Cada paso termina con `./mvnw -B clean verify`, `npm run lint` y `npm run build` en verde, su casilla marcada aquí y lo aprendido en `docs/decisiones.md`, BSM-34, y deja su commit a nombre del dueño, sin firma. Tras el «apruebo», la sesión sigue sin parar, salvo una desviación, una duda de negocio o una comprobación que falle.
@@ -70,6 +70,9 @@ El paso 1. Que el pago y el alta se deshagan juntos depende de que ningún repos
   > OJO: lo que va dentro de `app-modal` se crea con la página aunque la ventana esté cerrada; por eso los campos van en un `@for` que cambia en cada apertura. Leer el componente hijo con `@ViewChild` en la plantilla dio NG0100: el hijo avisa con `hayQuienRecibe`.
 - [x] 3. Sección «Primer pago»
   > `lint` con 0 errores y 7 avisos; `build` de 496,16 kB más 6,04 kB de «Nuevo cliente», que llega en su propio archivo porque con la sección el paquete inicial pasaba los 500 kB (501,02 kB). Con clics: la sección abre marcada con $25.000 y «Sugerido: una mensualidad por cada moto mensual.»; con dos motos mensuales, $50.000; con una por días, $25.000; con las dos por días, desaparece. Desmarcada, sin campos. Con el monto vacío, «Escriba el monto.» bajo el campo, «Revise el campo marcado.» y la página no cambia. Con $25.000 por Nequi, abre el detalle con el primer mes «Pagado» y saldo $0.
-- [ ] 4. Detalle con el aviso
-- [ ] 5. Capturas y recorrido
-- [ ] 6. CA1 a CA11 y documentos
+- [x] 4. Detalle con el aviso
+  > Tras el alta, la navegación pasa el aviso una sola vez al detalle. El detalle lo muestra al recibir la cuenta, por lo que la primera mensualidad ya llega como «Pagado». `clean verify` dio 249 pruebas, `lint` 0 errores y 7 avisos existentes, y `build` 496,34 kB iniciales.
+- [x] 5. Capturas y recorrido
+  > Con `scripts/entorno-prueba.sh` y datos ficticios: sin fecha de inicio, la sección no aparece para ADMIN ni OPERATOR, en oscuro y claro, móvil y escritorio; con fecha, tarifa y «Marta», aparece marcada con $25.000 y sus campos para los dos roles, sin desborde a 360 px. El recorrido anotado en el paso 3 cubre el alta por Nequi y llega al detalle con el primer mes «Pagado» y saldo $0.
+- [x] 6. CA1 a CA11 y documentos
+  > CA1 a CA5: spec de 886 palabras con las citas y D64 aprobado. CA6 a CA8: `PagoInicialApiTest` (5), incluido CD-18, todo o nada, ambos roles y lectura del inicio; la suite suma 249 pruebas. CA9: paso 5. CA10: `clean verify`, `lint` sin errores y sus 7 avisos existentes, y `build` de 496,34 kB; búsquedas en `backend/` y `frontend/` sin huellas nuevas de RNF-28 ni datos reales. CA11: `API.md` y `EXPLICACION_SISTEMA.md` v0.16 (888 palabras) al día.

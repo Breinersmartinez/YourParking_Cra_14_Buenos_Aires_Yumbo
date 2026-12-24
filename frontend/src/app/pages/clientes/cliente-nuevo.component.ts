@@ -147,7 +147,9 @@ export class ClienteNuevoComponent implements OnInit, DoCheck {
     this.api.crearCliente(alta).subscribe({
       next: (creado) => {
         if (pagaAhora) recordarQuienRecibio(this.pago);
-        this.router.navigate(['/admin/clientes', creado.id]);
+        // A8, D64(3): el detalle confirma con un aviso breve y muestra el primer mes pagado.
+        const aviso = pagaAhora ? 'Cliente y pago registrados' : 'Cliente registrado';
+        this.router.navigate(['/admin/clientes', creado.id], { state: { aviso } });
       },
       error: (err: HttpErrorResponse) => {
         this.campos = camposDe(err);

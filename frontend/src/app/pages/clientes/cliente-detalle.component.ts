@@ -1,7 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import type { CargoAnulado, CargoDeCuenta, Cliente, ClienteDatos, Cuenta, Moto, PagoAnulado, PagoDeCuenta, Plan, Precio, PreciosPropios, TipoPlan } from '../../core/models';
 import { ApiService } from '../../core/services/api.service';
@@ -180,7 +180,6 @@ interface Anulado {
           <app-anular [idCliente]="cliente.id" [que]="queSeAnula" [abierta]="anulando" (cerrar)="anulando = false"
             (anulado)="anuladoListo($event)"></app-anular>
         }
-        <app-aviso-breve></app-aviso-breve>
 
         <div class="mt-7 flex flex-wrap items-center justify-between gap-3">
           <h2 class="text-lg font-semibold text-white">Motos</h2>
@@ -409,6 +408,7 @@ interface Anulado {
           </section>
         }
       }
+      <app-aviso-breve></app-aviso-breve>
     </div>
   `,
 })
@@ -425,7 +425,7 @@ export class ClienteDetalleComponent implements OnInit {
   anulando = false;
   queSeAnula: QueSeAnula | null = null;
   anulados: Anulado[] = [];
-  @ViewChild(AvisoBreveComponent) private avisoDelPago!: AvisoBreveComponent;
+  @ViewChild(AvisoBreveComponent, { static: true }) private avisoDelPago!: AvisoBreveComponent;
 
   datos: ClienteDatos = { alias: '', telefono: '', nota: '' };
   moto: MotoForm = motoEnBlanco();
@@ -444,12 +444,15 @@ export class ClienteDetalleComponent implements OnInit {
   readonly telefono = formatTelefono;
 
   private readonly id: number;
+  private avisoAlEntrar: string | null;
 
   @ViewChild('mensajes', { static: true }) mensajes!: ElementRef<HTMLElement>;
 
-  constructor(private api: ApiService, auth: AuthService, route: ActivatedRoute) {
+  constructor(private api: ApiService, auth: AuthService, route: ActivatedRoute, router: Router) {
     this.esAdmin = auth.isAdmin();
     this.id = Number(route.snapshot.paramMap.get('id'));
+    // D64(3): el alta llega aquí con su aviso; al recargar la página ya no viene.
+    this.avisoAlEntrar = router.getCurrentNavigation()?.extras.state?.['aviso'] ?? null;
   }
 
   ngOnInit(): void {
@@ -720,7 +723,11 @@ export class ClienteDetalleComponent implements OnInit {
   // Leer la cuenta genera los cargos que se omitieron hasta hoy (RF-05); el saldo lo calcula la API (RN-06).
   private cargarCuenta(): void {
     this.api.getCuenta(this.id).subscribe({
-      next: (cuenta) => this.verCuenta(cuenta),
+      next: (cuenta) => {
+        this.verCuenta(cuenta);
+        if (this.avisoAlEntrar) this.avisoDelPago.mostrar(this.avisoAlEntrar);
+        this.avisoAlEntrar = null;
+      },
       error: (err: HttpErrorResponse) => (this.aviso = mensajeDe(err, 'No se pudo cargar la cuenta.')),
     });
   }
