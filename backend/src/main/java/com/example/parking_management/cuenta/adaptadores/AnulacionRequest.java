@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 // El motivo de una anulación (RN-10): obligatorio y hasta 200 letras. Los mensajes son los aprobados para la ventana.
+// Si existe, si es de ese cliente y si ya estaba anulado lo decide el caso de uso (LibroDeCuenta).
 @Getter
 @Setter
 @NoArgsConstructor

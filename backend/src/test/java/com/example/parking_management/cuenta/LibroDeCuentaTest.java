@@ -16,6 +16,7 @@ import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
 import com.example.parking_management.cuenta.dominio.TipoDeCargo;
+import com.example.parking_management.exception.ConflictoException;
 import com.example.parking_management.exception.NoEncontradoException;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +40,7 @@ class LibroDeCuentaTest {
         Optional<LocalDate> inicio = Optional.of(LocalDate.parse("2026-09-01"));
         final List<Cargo> guardados = new ArrayList<>();
         List<CargoNuevo> competencia = List.of();
+        boolean otroAnula;
         int intentosDeGuardar;
 
         @Override
@@ -89,9 +91,12 @@ class LibroDeCuentaTest {
             almacenar(nuevos);
         }
 
+        // Con «otroAnula», otra petición anuló el cargo entre la lectura y este UPDATE, que ya no encuentra la fila sin
+        // anular (RNF-25). Sin él, anular se prueba por la API (AnulacionesApiTest).
         @Override
         public boolean anular(Long id, String motivo) {
-            throw new UnsupportedOperationException();
+            if (!otroAnula) throw new UnsupportedOperationException();
+            return false;
         }
 
         private void almacenar(List<CargoNuevo> nuevos) {
@@ -183,6 +188,19 @@ class LibroDeCuentaTest {
         assertThat(primera.saldo()).isEqualByComparingTo("75000");
         assertThat(segunda.cargos()).hasSize(3);
         assertThat(cargos.intentosDeGuardar).isEqualTo(1);
+    }
+
+    // RNF-25, caso borde de la spec 04-anulaciones: si otro anuló la mensualidad después de leerla, el UPDATE no toca
+    // nada y la respuesta es 409, no un segundo éxito.
+    @Test
+    void siOtroAnulaEntreLaLecturaYLaEscrituraDa409() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj);
+        Long idCargo = libro.cuentaDe(1L).cargos().get(0).cargo().id();
+        cargos.otroAnula = true;
+
+        assertThatThrownBy(() -> libro.anularMensualidad(1L, idCargo, "Se anotó dos veces"))
+                .isInstanceOf(ConflictoException.class).hasMessage("Ya está anulado.");
     }
 
     // RNF-25: otra apertura guardó los mismos cargos entre la lectura y el guardado; se relee y no se duplica.

@@ -69,6 +69,20 @@ class CargosTablaTest {
         return c;
     }
 
+    // RNF-25: anular solo toca la fila sin anular; de dos anulaciones a la vez, la segunda no cambia nada y el caso de
+    // uso responde 409.
+    @Test
+    void anularDosVecesSoloEscribeLaPrimera() {
+        Long idCargo = cargos.saveAndFlush(cargo(motoConPlanMensual("2026-09-09"), "2026-09-09", "25000")).getId();
+        LocalDateTime el = LocalDateTime.parse("2026-11-20T10:00:00");
+
+        assertThat(cargos.anular(idCargo, el, "usuario1@ejemplo.test", "Primera")).isEqualTo(1);
+        assertThat(cargos.anular(idCargo, el.plusMinutes(1), "usuario2@ejemplo.test", "Segunda")).isZero();
+        assertThat(jdbc.queryForMap("SELECT ANULADO_POR, MOTIVO_ANULACION FROM parqueadero.CARGO WHERE ID_CARGO = ?",
+                idCargo))
+                .containsEntry("ANULADO_POR", "usuario1@ejemplo.test").containsEntry("MOTIVO_ANULACION", "Primera");
+    }
+
     @Test
     void unCargoSeGuardaYSeLeeConSuFechaYSuValor() {
         Long idMoto = motoConPlanMensual("2026-09-09");
