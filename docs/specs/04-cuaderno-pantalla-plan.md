@@ -26,7 +26,7 @@ Ninguna dependencia nueva, ningún borrado y nada en `.github/workflows/`. El í
 
 ## Supuestos que este plan da por ciertos
 
-- La pantalla usa `GET /api/cuaderno` y `GET /api/pagos/recaudado` de BSM-32 con la misma forma; solo cambia qué clientes salen (D63(11)) y el umbral es nuevo.
+- La pantalla usa `GET /api/cuaderno` y `GET /api/pagos/recaudado` de BSM-32; cambia qué clientes salen (D63(11)) y el umbral es nuevo. En el paso 2 se vio que «De baja» y «Vence el 28» pedían dos datos más, `fechaBaja` y `vence`, que la spec de BSM-32 deja sumar (4.4).
 - La ventana del pago es `app-registrar-pago` de BSM-30, sin cambios; el aviso es `app-aviso-breve` y el resaltado de la fila, CSS que `prefers-reduced-motion` apaga (RNF-22).
 - El umbral se lee y se guarda en `LibroDeCuenta` con los repositorios de la cuenta, como la fecha de inicio.
 - Datos ficticios: «Marta», «Julián», «Hermanos Ruiz», «Familia Mora», «Luz Dary».
@@ -68,8 +68,11 @@ El paso 2. La cuadrícula con la columna del nombre fija y muchos meses es lo qu
 
 - [x] 1. Línea base, D63(11) y rutas del umbral
   > Línea base: 241 pruebas, `lint` con 0 errores y 7 avisos, `build` de 489,99 kB; sus 130 `[WARNING]` fueron de JaCoCo, porque se editaron fuentes mientras corría. Tras el paso: 243 pruebas, 0 `[WARNING]`, jar de 65.569.403 bytes; `CuadernoTest` (17) prueba D63(11) y `CuadernoApiTest` (8), el umbral con los dos roles, 0, 31, nulo y vacío; la barrida suma las dos rutas.
-- [ ] 2. Página del cuaderno
-- [ ] 3. Pagar desde la fila
+- [x] 2. Página del cuaderno
+  > 244 pruebas, 0 `[WARNING]`, jar de 65.570.959 bytes; `lint` con 0 errores y 7 avisos; `build` de 493,79 kB más 14,00 kB del cuaderno, que llega en su propio archivo porque con él el paquete inicial pasaba los 500 kB del presupuesto (506,05 kB). La API suma `fechaBaja` en la fila y `vence` en la celda, calculado en `Cuaderno` con los ciclos del generador (`CuadernoTest`, 18). Con `entorno-prueba.sh` y ocho clientes ficticios, la página muestra lo que da la API, sin desborde a 360 px ni en escritorio.
+  > OJO: en la cuadrícula, «Vence» va solo en el mes en curso (D63(9)); la primera versión lo mostraba también en enero.
+- [x] 3. Pagar desde la fila (en el mismo commit del paso 2: el pago vive en el mismo componente)
+  > Recorrido con clics como `ADMIN` y como `OPERATOR`: la ventana trae lo que debe ($10.000, $25.000, $50.000); al guardar, la fila resalta, sale «Pago registrado», el mes pasa a «Pagó», «Deben» baja y lo recibido de quien lo recibió sube, sin recargar. El nombre abre el detalle; a 360 px, las flechas llegan de noviembre a enero y la última se apaga.
 - [ ] 4. Tarjeta «Atraso» en Configuración
 - [ ] 5. Capturas y recorrido
 - [ ] 6. CA1 a CA11 y documentos

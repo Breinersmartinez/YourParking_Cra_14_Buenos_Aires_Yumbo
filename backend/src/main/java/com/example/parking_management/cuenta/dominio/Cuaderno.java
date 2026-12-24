@@ -6,6 +6,7 @@ import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -17,7 +18,8 @@ import java.util.stream.Stream;
 
 // RF-09, D62: la cuadrícula del cuaderno digital, una fila por cliente y una celda por mes (RN-11). Lo cubierto sale de
 // EstadoDeCuenta; lo que sobra se reparte sobre los ciclos que aún no tienen cargo para marcar los meses ADELANTADO
-// (D62(2), CD-14). El atraso es una etiqueta sin recargo (RF-38). No genera ni guarda cargos.
+// (D62(2), CD-14). El atraso es una etiqueta sin recargo (RF-38). En un mes sin mensualidades, desde el en curso, dice
+// cuándo vence la siguiente (D63(8), D63(9)). No genera ni guarda cargos.
 public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
 
     // D58(7), D62(7): el mes en curso y los cinco anteriores.
@@ -27,12 +29,18 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
     private static final Collator ALFABETICO = Collator.getInstance(Locale.forLanguageTag("es-CO"));
 
     // diasDeAtraso y atraso son de la mensualidad sin pagar más antigua de cualquier moto, aunque quede fuera de los
-    // meses (D62(8)); sin deuda, atraso es nulo. Las celdas solo están en los meses que tienen algo.
-    public record Fila(Long idCliente, String alias, List<Integer> diasDePago, BigDecimal saldo, long diasDeAtraso,
-                       Atraso atraso, Map<YearMonth, Celda> celdas) {
+    // meses (D62(8)); sin deuda, atraso es nulo. Las celdas solo están en los meses que tienen algo; vencen, solo en
+    // los meses sin celda cuyo día de pago aún no llega. Baja es la del cliente, o nula.
+    public record Fila(Long idCliente, String alias, LocalDate baja, List<Integer> diasDePago, BigDecimal saldo,
+                       long diasDeAtraso, Atraso atraso, Map<YearMonth, Celda> celdas,
+                       Map<YearMonth, LocalDate> vencen) {
 
         public Optional<Celda> celda(YearMonth mes) {
             return Optional.ofNullable(celdas.get(mes));
+        }
+
+        public Optional<LocalDate> vence(YearMonth mes) {
+            return Optional.ofNullable(vencen.get(mes));
         }
     }
 
@@ -42,13 +50,36 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
 
     public static Cuaderno de(List<ClienteDelCuaderno> clientes, SeriePrecios mensualidad,
             Optional<LocalDate> cuentaDesde, LocalDate hoy, int umbral) {
-        List<Fila> filas = clientes.stream()
-                .flatMap(c -> filaSiVa(c, mensualidad, cuentaDesde, hoy, umbral).stream())
+        Map<ClienteDelCuaderno, Fila> sinVencimientos = new LinkedHashMap<>();
+        clientes.forEach(c -> filaSiVa(c, mensualidad, cuentaDesde, hoy, umbral)
+                .ifPresent(f -> sinVencimientos.put(c, f)));
+        List<YearMonth> meses = meses(List.copyOf(sinVencimientos.values()), cuentaDesde, hoy);
+        List<Fila> filas = sinVencimientos.entrySet().stream()
+                .map(e -> conVencimientos(e.getKey(), e.getValue(), meses, cuentaDesde, hoy))
                 .sorted(Comparator.comparing((Fila f) -> f.diasDePago().isEmpty() ? 32 : f.diasDePago().get(0))
                         .thenComparing(Fila::alias, ALFABETICO)
                         .thenComparing(Fila::idCliente))
                 .toList();
-        return new Cuaderno(meses(filas, cuentaDesde, hoy), filas);
+        return new Cuaderno(meses, filas);
+    }
+
+    // D63(8), D63(9): en un mes sin celda, desde el en curso, el ciclo más temprano que aún no llega, el mismo que
+    // generará GeneradorDeCargos; sin él, el mes queda sin mensualidad.
+    private static Fila conVencimientos(ClienteDelCuaderno cliente, Fila fila, List<YearMonth> meses,
+            Optional<LocalDate> cuentaDesde, LocalDate hoy) {
+        if (cuentaDesde.isEmpty()) {
+            return fila;
+        }
+        Map<Long, Set<LocalDate>> conCargo = fechasConCargo(cliente);
+        Map<YearMonth, LocalDate> vencen = new TreeMap<>();
+        meses.stream().filter(mes -> !mes.isBefore(YearMonth.from(hoy)) && fila.celda(mes).isEmpty())
+                .forEach(mes -> cliente.motos().stream()
+                        .flatMap(m -> ciclosSinCargo(m, mes, cuentaDesde.get(), hoy,
+                                conCargo.getOrDefault(m.idMoto(), Set.of())).stream())
+                        .min(Comparator.naturalOrder())
+                        .ifPresent(ciclo -> vencen.put(mes, ciclo)));
+        return new Fila(fila.idCliente(), fila.alias(), fila.baja(), fila.diasDePago(), fila.saldo(),
+                fila.diasDeAtraso(), fila.atraso(), fila.celdas(), vencen);
     }
 
     // RN-15, D62(3), D63(11): sale quien tiene, en una moto activa, un plan mensual que rige hoy o empieza después, y
@@ -95,8 +126,8 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
         }
         Optional<Long> dias = cuenta.cargos().stream().filter(c -> c.estado() != EstadoDelMes.PAGADO)
                 .map(EstadoDeCuenta.CargoCubierto::diasDeAtraso).max(Comparator.naturalOrder());
-        return new Fila(cliente.idCliente(), cliente.alias(), diasDePago(cliente, hoy), cuenta.saldo(),
-                dias.orElse(0L), dias.map(d -> Atraso.de(d, umbral)).orElse(null), celdas);
+        return new Fila(cliente.idCliente(), cliente.alias(), cliente.baja(), diasDePago(cliente, hoy), cuenta.saldo(),
+                dias.orElse(0L), dias.map(d -> Atraso.de(d, umbral)).orElse(null), celdas, Map.of());
     }
 
     // D62(1): PAGADO si todas las mensualidades del mes están cubiertas, DEBE si ninguna tiene nada cubierto y
@@ -120,8 +151,7 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
     // alcanza sigue a favor. Un mes que ya tiene cargos no cambia de estado, pero también consume lo que sobra.
     private static List<YearMonth> adelantados(ClienteDelCuaderno cliente, BigDecimal sobra, SeriePrecios mensualidad,
             LocalDate cuentaDesde, LocalDate hoy) {
-        Map<Long, Set<LocalDate>> fechasConCargo = cliente.cargos().stream()
-                .collect(Collectors.groupingBy(Cargo::idMoto, Collectors.mapping(Cargo::fecha, Collectors.toSet())));
+        Map<Long, Set<LocalDate>> fechasConCargo = fechasConCargo(cliente);
         Set<YearMonth> conCargo = cliente.cargos().stream().filter(c -> !c.anulado())
                 .map(c -> YearMonth.from(c.fecha())).collect(Collectors.toSet());
         List<YearMonth> adelantados = new ArrayList<>();
@@ -149,6 +179,11 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
                 adelantados.add(mes);
             }
         }
+    }
+
+    private static Map<Long, Set<LocalDate>> fechasConCargo(ClienteDelCuaderno cliente) {
+        return cliente.cargos().stream()
+                .collect(Collectors.groupingBy(Cargo::idMoto, Collectors.mapping(Cargo::fecha, Collectors.toSet())));
     }
 
     // Los mismos ciclos que generará GeneradorDeCargos: del plan mensual que rige ese día, desde la fecha de inicio y

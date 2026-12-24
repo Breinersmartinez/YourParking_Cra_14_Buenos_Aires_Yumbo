@@ -156,12 +156,14 @@ class CuadernoApiTest {
     }
 
     // CD-14, D62(2), D62(4), D62(7): lo pagado de más saca diciembre ADELANTADO y suma ese mes al cuaderno; la fila
-    // del día 15 va después y sus meses sin mensualidad quedan vacíos.
+    // del día 15 va después y sus meses sin mensualidad quedan vacíos. D63(8), D63(9): un mes sin mensualidad cuyo día
+    // de pago aún no llega dice cuándo vence; antes del primer día de pago, no.
     @Test
     void loPagadoDeMasSaleAdelantado() throws Exception {
         usarDesdeSeptiembre();
         long mora = clienteMensual("Familia Mora", "2026-11-15");
         long ruiz = clienteMensual("Hermanos Ruiz", "2026-09-09");
+        long luz = clienteMensual("Luz Dary", "2026-09-28");
         pagar(ruiz, 100000, "2026-11-20", marta);
 
         enviar(get("/api/cuaderno"), operador)
@@ -171,13 +173,21 @@ class CuadernoApiTest {
                 .andExpect(jsonPath("$.filas[0].saldo").value(-25000))
                 .andExpect(jsonPath("$.filas[0].atraso").value(nullValue()))
                 .andExpect(jsonPath("$.filas[0].celdas[2].estado").value("PAGADO"))
+                .andExpect(jsonPath("$.filas[0].fechaBaja").value(nullValue()))
                 .andExpect(jsonPath("$.filas[0].celdas[3].estado").value("ADELANTADO"))
+                .andExpect(jsonPath("$.filas[0].celdas[3].vence").value(nullValue()))
                 .andExpect(jsonPath("$.filas[1].idCliente").value(mora))
                 .andExpect(jsonPath("$.filas[1].celdas[0].estado").value(nullValue()))
+                .andExpect(jsonPath("$.filas[1].celdas[0].vence").value(nullValue()))
                 .andExpect(jsonPath("$.filas[1].celdas[2].estado").value("DEBE"))
                 .andExpect(jsonPath("$.filas[1].celdas[2].diasDeAtraso").value(5))
                 .andExpect(jsonPath("$.filas[1].celdas[2].atraso").value("POR_COBRAR"))
-                .andExpect(jsonPath("$.filas[1].celdas[3].estado").value(nullValue()));
+                .andExpect(jsonPath("$.filas[1].celdas[3].estado").value(nullValue()))
+                .andExpect(jsonPath("$.filas[1].celdas[3].vence").value("2026-12-15"))
+                .andExpect(jsonPath("$.filas[2].idCliente").value(luz))
+                .andExpect(jsonPath("$.filas[2].celdas[1].estado").value("DEBE"))
+                .andExpect(jsonPath("$.filas[2].celdas[2].estado").value(nullValue()))
+                .andExpect(jsonPath("$.filas[2].celdas[2].vence").value("2026-11-28"));
     }
 
     // D58(8), CD-29: sin la fecha de inicio no se genera nada y no hay meses.

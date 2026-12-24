@@ -10,7 +10,9 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.groups.Tuple.tuple;
@@ -291,6 +293,46 @@ class CuadernoTest {
         assertThat(cuaderno.filas()).extracting(Cuaderno.Fila::alias).containsExactly("Luz Dary", "Abril", "Zoila");
         assertThat(cuaderno.filas()).extracting(Cuaderno.Fila::saldo).extracting(BigDecimal::intValue)
                 .containsExactly(0, -25000, 25000);
+    }
+
+    // D63(8), D63(9): un mes sin mensualidad, desde el en curso, dice cuándo vence la siguiente; con el día 31, el
+    // último del mes; un plan que empieza el mes siguiente no vence este; después de la baja no vence nada. Don Efraín
+    // pagó diciembre por adelantado, así que diciembre sale en el cuaderno.
+    @Test
+    void elMesSinMensualidadDiceCuandoVence() {
+        MotoACobrar deBaja = new MotoACobrar(5L, null, "Moto gris", List.of(new PlanDeMoto(dia("2026-09-28"), true)),
+                dia("2026-11-15"));
+        List<ClienteDelCuaderno> clientes = List.of(
+                cliente(1, "Don Efraín", List.of(mensual(1, "2026-09-01")),
+                        List.of(cargo(1, "2026-09-01"), cargo(1, "2026-10-01"), cargo(1, "2026-11-01")),
+                        List.of(pago(100000))),
+                cliente(2, "Luz Dary", List.of(mensual(2, "2026-09-28")),
+                        List.of(cargo(2, "2026-09-28"), cargo(2, "2026-10-28")), List.of(pago(50000))),
+                cliente(3, "Abril", List.of(mensual(3, "2026-08-31")),
+                        List.of(cargo(3, "2026-08-31"), cargo(3, "2026-09-30"), cargo(3, "2026-10-31")),
+                        List.of(pago(75000))),
+                cliente(4, "Óscar", List.of(mensual(4, "2026-12-28")), List.of(), List.of()),
+                new ClienteDelCuaderno(5L, "Zoila", dia("2026-11-15"), List.of(deBaja),
+                        List.of(cargo(5, "2026-09-28"), cargo(5, "2026-10-28")), List.of(pago(25000))));
+
+        Cuaderno cuaderno = Cuaderno.de(clientes, mensualidad(), DESDE, dia("2026-11-20"), UMBRAL);
+
+        assertThat(cuaderno.meses()).endsWith(YearMonth.parse("2026-11"), YearMonth.parse("2026-12"));
+        Map<String, Cuaderno.Fila> filas = cuaderno.filas().stream()
+                .collect(Collectors.toMap(Cuaderno.Fila::alias, f -> f));
+        YearMonth octubre = YearMonth.parse("2026-10");
+        YearMonth noviembre = YearMonth.parse("2026-11");
+        YearMonth diciembre = YearMonth.parse("2026-12");
+        assertThat(filas.get("Don Efraín").vence(diciembre)).isEmpty();
+        assertThat(filas.get("Luz Dary").vence(octubre)).isEmpty();
+        assertThat(filas.get("Luz Dary").vence(noviembre)).contains(dia("2026-11-28"));
+        assertThat(filas.get("Luz Dary").vence(diciembre)).contains(dia("2026-12-28"));
+        assertThat(filas.get("Abril").vence(noviembre)).contains(dia("2026-11-30"));
+        assertThat(filas.get("Óscar").vence(noviembre)).isEmpty();
+        assertThat(filas.get("Óscar").vence(diciembre)).contains(dia("2026-12-28"));
+        assertThat(filas.get("Zoila").baja()).isEqualTo(dia("2026-11-15"));
+        assertThat(filas.get("Zoila").vence(noviembre)).isEmpty();
+        assertThat(filas.get("Luz Dary").baja()).isNull();
     }
 
     // D62(4): a igual día de pago, el alias en orden alfabético del español, con la tilde junto a su letra.
