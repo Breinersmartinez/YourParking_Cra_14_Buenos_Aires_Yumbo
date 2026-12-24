@@ -2424,6 +2424,10 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-37 · Cierre de BSM-32
+
+El PR #155 se fusionó en `develop` (`5a4a9b4`, sobre `a1f7e42`) antes de que llegaran las correcciones de la primera validación. Esta rama sale de `5a4a9b4` y trae con cherry-pick `2c2bbb8` (las reservas) y `0062b10` (las notas de la segunda validación), como hizo BSM-36 con BSM-28. Su contenido es igual al de `0062b10`, que pasó `clean verify` con 241 pruebas y 0 `[WARNING]` y que la segunda validación dio por «sirve». Lo hecho está en la sección de BSM-32, párrafo «Validación».
+
 ### BSM-32 · Cuaderno digital, API (I4, quinta parte)
 
 Spec en `specs/04-cuaderno-api.md` y plan en `specs/04-cuaderno-api-plan.md`, sobre `1ee6bdd`, en la rama `feat/BSM_32_CUADERNO_API`. Sin boceto: la pieza no tiene pantalla, y el del cuaderno va antes de la spec de BSM-33 (D58(14)).
