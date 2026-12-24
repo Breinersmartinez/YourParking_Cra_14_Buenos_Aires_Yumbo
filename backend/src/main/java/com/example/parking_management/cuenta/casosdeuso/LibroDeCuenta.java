@@ -15,6 +15,7 @@ import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
 import com.example.parking_management.cuenta.dominio.SeriePrecios;
 import com.example.parking_management.cuenta.dominio.TipoDeCargo;
+import com.example.parking_management.exception.ConflictoException;
 import com.example.parking_management.exception.NoEncontradoException;
 import org.springframework.stereotype.Service;
 
@@ -29,13 +30,14 @@ import java.util.stream.Collectors;
 
 // Cuenta de un cliente: antes de leerla genera los cargos que se omitieron hasta hoy, sin depender de que el servidor
 // haya estado despierto (RF-05, RN-14, CD-22), y calcula qué cubren los pagos y el saldo (RN-06, RN-07). Registra
-// pagos y lee y pone la fecha de inicio (D58(8)). No sabe de HTTP ni de permisos; anular llega en BSM-31.
+// y anula pagos y mensualidades (RN-10) y lee y pone la fecha de inicio (D58(8)). No sabe de HTTP ni de permisos.
 @Service
 public class LibroDeCuenta {
 
-    // Los cargos y los pagos válidos; los anulados se muestran en BSM-31.
+    // Lo válido y, aparte, lo anulado con quién, cuándo y por qué (RF-07, RF-25, D61(4)).
     public record Cuenta(Optional<LocalDate> cuentaDesde, List<MotoACobrar> motos,
-                         List<EstadoDeCuenta.CargoCubierto> cargos, List<Pago> pagos, BigDecimal saldo) {
+                         List<EstadoDeCuenta.CargoCubierto> cargos, List<Pago> pagos, BigDecimal saldo,
+                         List<Cargo> cargosAnulados, List<Pago> pagosAnulados) {
     }
 
     private final RepositorioDeCargos cargos;
@@ -65,9 +67,12 @@ public class LibroDeCuenta {
             generarLosOmitidos(idCliente);
         }
         List<Pago> delCliente = pagos.pagosDelCliente(idCliente);
-        EstadoDeCuenta estado = EstadoDeCuenta.de(cargos.cargosDelCliente(idCliente), delCliente, LocalDate.now(reloj));
+        List<Cargo> cargosDelCliente = cargos.cargosDelCliente(idCliente);
+        EstadoDeCuenta estado = EstadoDeCuenta.de(cargosDelCliente, delCliente, LocalDate.now(reloj));
         return new Cuenta(cargos.cuentaDesde(), cargos.motosDelCliente(idCliente), estado.cargos(),
-                delCliente.stream().filter(p -> !p.anulado()).toList(), estado.saldo());
+                delCliente.stream().filter(p -> !p.anulado()).toList(), estado.saldo(),
+                cargosDelCliente.stream().filter(Cargo::anulado).toList(),
+                delCliente.stream().filter(Pago::anulado).toList());
     }
 
     // D58(10): fecha de hoy o pasada, en Bogotá; quien recibió y el canal, activos (D59). Un cliente de baja también
@@ -90,6 +95,33 @@ public class LibroDeCuenta {
         }
         pagos.guardar(pago);
         return cuentaDe(pago.idCliente());
+    }
+
+    // RF-08, D58(1): lo pagado pasa a la siguiente o queda a favor, y la fecha no se vuelve a cobrar (D61(1)). Se anula
+    // también en un cliente o una moto de baja (D61(5)). Si es de otro cliente, no existe para este.
+    public Cuenta anularMensualidad(Long idCliente, Long idCargo, String motivo) {
+        if (!cargos.existeElCliente(idCliente)) {
+            throw new NoEncontradoException("No existe ese cliente.");
+        }
+        Cargo cargo = cargos.cargosDelCliente(idCliente).stream().filter(c -> c.id().equals(idCargo)).findFirst()
+                .orElseThrow(() -> new NoEncontradoException("No existe esa mensualidad."));
+        if (cargo.anulado() || !cargos.anular(idCargo, motivo)) {
+            throw new ConflictoException("Ya está anulado.");
+        }
+        return cuentaDe(idCliente);
+    }
+
+    // RF-08, CD-08: las mensualidades que cubría vuelven a deber.
+    public Cuenta anularPago(Long idCliente, Long idPago, String motivo) {
+        if (!cargos.existeElCliente(idCliente)) {
+            throw new NoEncontradoException("No existe ese cliente.");
+        }
+        Pago pago = pagos.pagosDelCliente(idCliente).stream().filter(p -> p.id().equals(idPago)).findFirst()
+                .orElseThrow(() -> new NoEncontradoException("No existe ese pago."));
+        if (pago.anulado() || !pagos.anular(idPago, motivo)) {
+            throw new ConflictoException("Ya está anulado.");
+        }
+        return cuentaDe(idCliente);
     }
 
     public Optional<LocalDate> fechaDeInicio() {

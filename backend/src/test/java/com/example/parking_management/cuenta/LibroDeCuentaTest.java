@@ -1,6 +1,7 @@
 package com.example.parking_management.cuenta;
 
 import com.example.parking_management.cuenta.casosdeuso.LibroDeCuenta;
+import com.example.parking_management.cuenta.dominio.Anulacion;
 import com.example.parking_management.cuenta.dominio.Cargo;
 import com.example.parking_management.cuenta.dominio.CargoNuevo;
 import com.example.parking_management.cuenta.dominio.CargoRepetidoException;
@@ -15,11 +16,13 @@ import com.example.parking_management.cuenta.dominio.RepositorioDeCargos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
 import com.example.parking_management.cuenta.dominio.RepositorioDePrecios;
 import com.example.parking_management.cuenta.dominio.TipoDeCargo;
+import com.example.parking_management.exception.ConflictoException;
 import com.example.parking_management.exception.NoEncontradoException;
 import org.junit.jupiter.api.Test;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -37,6 +40,7 @@ class LibroDeCuentaTest {
         Optional<LocalDate> inicio = Optional.of(LocalDate.parse("2026-09-01"));
         final List<Cargo> guardados = new ArrayList<>();
         List<CargoNuevo> competencia = List.of();
+        boolean otroAnula;
         int intentosDeGuardar;
 
         @Override
@@ -87,13 +91,22 @@ class LibroDeCuentaTest {
             almacenar(nuevos);
         }
 
+        // Con «otroAnula», otra petición anuló el cargo entre la lectura y este UPDATE, que ya no encuentra la fila sin
+        // anular (RNF-25). Sin él, anular se prueba por la API (AnulacionesApiTest).
+        @Override
+        public boolean anular(Long id, String motivo) {
+            if (!otroAnula) throw new UnsupportedOperationException();
+            return false;
+        }
+
         private void almacenar(List<CargoNuevo> nuevos) {
             nuevos.forEach(n -> guardados.add(new Cargo((long) guardados.size() + 1, n.idMoto(),
-                    TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), false)));
+                    TipoDeCargo.MENSUALIDAD, n.fecha(), n.valor(), null)));
         }
     }
 
-    // Sin pagos: estas pruebas miran la generación de cargos; los pagos se prueban por la API (PagosApiTest).
+    // Sin pagos: estas pruebas miran la generación de cargos; los pagos y las anulaciones se prueban por la API
+    // (PagosApiTest, AnulacionesApiTest).
     private static RepositorioDePagos sinPagos() {
         return new RepositorioDePagos() {
             @Override
@@ -113,6 +126,11 @@ class LibroDeCuentaTest {
 
             @Override
             public void guardar(PagoNuevo pago) {
+                throw new UnsupportedOperationException();
+            }
+
+            @Override
+            public boolean anular(Long id, String motivo) {
                 throw new UnsupportedOperationException();
             }
         };
@@ -172,6 +190,19 @@ class LibroDeCuentaTest {
         assertThat(cargos.intentosDeGuardar).isEqualTo(1);
     }
 
+    // RNF-25, caso borde de la spec 04-anulaciones: si otro anuló la mensualidad después de leerla, el UPDATE no toca
+    // nada y la respuesta es 409, no un segundo éxito.
+    @Test
+    void siOtroAnulaEntreLaLecturaYLaEscrituraDa409() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj);
+        Long idCargo = libro.cuentaDe(1L).cargos().get(0).cargo().id();
+        cargos.otroAnula = true;
+
+        assertThatThrownBy(() -> libro.anularMensualidad(1L, idCargo, "Se anotó dos veces"))
+                .isInstanceOf(ConflictoException.class).hasMessage("Ya está anulado.");
+    }
+
     // RNF-25: otra apertura guardó los mismos cargos entre la lectura y el guardado; se relee y no se duplica.
     @Test
     void siOtraPeticionSeAdelantaRelee() {
@@ -199,6 +230,33 @@ class LibroDeCuentaTest {
         assertThat(cuenta.cuentaDesde()).isEmpty();
         assertThat(cuenta.cargos()).isEmpty();
         assertThat(cuenta.saldo()).isEqualByComparingTo("0");
+    }
+
+    private static Cargo mensualidad(Long id, String fecha, Anulacion anulacion) {
+        return new Cargo(id, 7L, TipoDeCargo.MENSUALIDAD, LocalDate.parse(fecha), BigDecimal.valueOf(25000), anulacion);
+    }
+
+    // CD-32, D58(1), D61(1): la mensualidad del 9-nov está anulada; abrir la cuenta el 12-nov y otra vez el 10-dic no
+    // la vuelve a anotar y el saldo no la cuenta.
+    @Test
+    void cd32UnaMensualidadAnuladaNoSeVuelveAAnotar() {
+        CargosEnMemoria cargos = new CargosEnMemoria();
+        Anulacion anulacion = new Anulacion("Marta Ospina", LocalDateTime.parse("2026-11-10T09:15:00"),
+                "Se cobró dos veces");
+        cargos.guardados.add(mensualidad(1L, "2026-09-09", null));
+        cargos.guardados.add(mensualidad(2L, "2026-10-09", null));
+        cargos.guardados.add(mensualidad(3L, "2026-11-09", anulacion));
+        LibroDeCuenta libro = new LibroDeCuenta(cargos, veinticincoMil(), sinPagos(), reloj);
+
+        LibroDeCuenta.Cuenta el12 = libro.cuentaDe(1L);
+        reloj.fijar("2026-12-10T10:00:00");
+        LibroDeCuenta.Cuenta el10 = libro.cuentaDe(1L);
+
+        assertThat(cargos.intentosDeGuardar).isEqualTo(1);
+        assertThat(el12.saldo()).isEqualByComparingTo("50000");
+        assertThat(el10.cargos()).extracting(c -> c.cargo().fecha().toString())
+                .containsExactlyInAnyOrder("2026-09-09", "2026-10-09", "2026-12-09");
+        assertThat(el10.saldo()).isEqualByComparingTo("75000");
     }
 
     @Test

@@ -45,6 +45,12 @@ export class ApiService {
 
   getCuenta(idCliente: number): Observable<Cuenta> { return this.http.get<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/cuenta`); }
   registrarPago(idCliente: number, pago: PagoNuevo): Observable<Cuenta> { return this.http.post<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/pagos`, pago); }
+  anularMensualidad(idCliente: number, idCargo: number, motivo: string): Observable<Cuenta> {
+    return this.http.post<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/cargos/${idCargo}/anulacion`, { motivo });
+  }
+  anularPago(idCliente: number, idPago: number, motivo: string): Observable<Cuenta> {
+    return this.http.post<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/pagos/${idPago}/anulacion`, { motivo });
+  }
 
   // ---- Precio propio de una moto (RF-17) ----
   getPreciosPropios(idMoto: number): Observable<PreciosPropios> { return this.http.get<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios`); }

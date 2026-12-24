@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 // Cuenta del cliente con el módulo CARGOS, el pago con PAGOS y la fecha de inicio con CONFIGURACION (D58(9),
-// D58(11)). La fecha no sale en la ruta pública del negocio (CS-11); la cuenta la trae también porque el OPERATOR no
-// tiene CONFIGURACION y debe ver el aviso.
+// D58(11)); anular pide ELIMINAR en CARGOS o en PAGOS (RN-10). La fecha no sale en la ruta pública del negocio
+// (CS-11); la cuenta la trae también porque el OPERATOR no tiene CONFIGURACION y debe ver el aviso.
 @RestController
 public class CuentaController {
 
@@ -37,6 +37,20 @@ public class CuentaController {
                                                         @Valid @RequestBody PagoRequest request) {
         LibroDeCuenta.Cuenta cuenta = libro.registrarPago(request.paraCliente(id));
         return ResponseEntity.status(HttpStatus.CREATED).body(CuentaResponse.de(cuenta));
+    }
+
+    @PostMapping("/api/clientes/{id}/cargos/{idCargo}/anulacion")
+    @PreAuthorize("@permisos.puede(authentication, 'CARGOS', 'ELIMINAR')")
+    public ResponseEntity<CuentaResponse> anularMensualidad(@PathVariable Long id, @PathVariable Long idCargo,
+                                                            @Valid @RequestBody AnulacionRequest request) {
+        return ResponseEntity.ok(CuentaResponse.de(libro.anularMensualidad(id, idCargo, request.getMotivo())));
+    }
+
+    @PostMapping("/api/clientes/{id}/pagos/{idPago}/anulacion")
+    @PreAuthorize("@permisos.puede(authentication, 'PAGOS', 'ELIMINAR')")
+    public ResponseEntity<CuentaResponse> anularPago(@PathVariable Long id, @PathVariable Long idPago,
+                                                     @Valid @RequestBody AnulacionRequest request) {
+        return ResponseEntity.ok(CuentaResponse.de(libro.anularPago(id, idPago, request.getMotivo())));
     }
 
     @GetMapping("/api/negocio/cuenta-desde")

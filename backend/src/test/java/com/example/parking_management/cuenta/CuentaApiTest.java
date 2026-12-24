@@ -272,7 +272,29 @@ class CuentaApiTest {
                 .isEqualTo(1);
     }
 
-    // CD-31: un precio programado y un plan futuro, sin cargos, se corrigen o se anulan como hasta ahora.
+    // CD-31, spec 04-anulaciones 4.2: con las tres mensualidades anuladas ya no hay cargos sin anular, y el precio y el
+    // plan se corrigen.
+    @Test
+    void conLasMensualidadesAnuladasElPrecioYElPlanSeCorrigen() throws Exception {
+        long cliente = clienteMensualDelDia9();
+        long moto = idMotoDe(cliente);
+        long delAlta = idPlanVigente(cliente);
+        enviar(put("/api/negocio/cuenta-desde"), admin, INICIO).andExpect(status().isOk());
+        String cuenta = enviar(get("/api/clientes/{id}/cuenta", cliente), admin).andReturn().getResponse()
+                .getContentAsString();
+        for (var cargo : json.readTree(cuenta).get("cargos")) {
+            enviar(post("/api/clientes/{id}/cargos/{idCargo}/anulacion", cliente, cargo.get("id").asLong()), admin,
+                    "{\"motivo\":\"Se anotó con el día equivocado\"}").andExpect(status().isOk());
+        }
+
+        long precio = jdbc.queryForObject("SELECT ID_PRECIO FROM parqueadero.PRECIO WHERE CONCEPTO = 'MENSUALIDAD'",
+                Long.class);
+        enviar(post("/api/precios/{id}/correccion", precio), admin, "{\"valor\":30000}").andExpect(status().isOk());
+        enviar(post("/api/motos/{id}/planes/{idPlan}/correccion", moto, delAlta), admin, plan("MENSUAL", "2026-01-10"))
+                .andExpect(status().isOk());
+    }
+
+    // CD-31: un precio programado y un plan futuro, sin cargos, se corrigen o se anulan.
     @Test
     void sinCargosElPlanFuturoYElPrecioProgramadoSeSiguenTocando() throws Exception {
         long cliente = clienteMensualDelDia9();

@@ -13,7 +13,7 @@ import java.time.LocalDateTime;
 
 // Fila de CARGO: lo que se cobra a una moto por el ciclo de una fecha, con el valor de ese día (RF-05, RN-09). La
 // base impide repetir (moto, tipo, fecha) aunque el primero esté anulado. Se anula con fecha, usuario y motivo, sin
-// borrar (RN-10); quién anula y cuándo llega en BSM-31.
+// borrar (RN-10): el usuario es su correo, que la cuenta muestra como nombre (D61(2)).
 @Entity
 @Getter
 @Setter

@@ -1,5 +1,6 @@
 package com.example.parking_management.cuenta.adaptadores;
 
+import com.example.parking_management.cuenta.dominio.Anulacion;
 import com.example.parking_management.cuenta.dominio.Pago;
 import com.example.parking_management.cuenta.dominio.PagoNuevo;
 import com.example.parking_management.cuenta.dominio.RepositorioDePagos;
@@ -7,27 +8,40 @@ import com.example.parking_management.model.canal.CanalTransferencia;
 import com.example.parking_management.model.receptor.Receptor;
 import com.example.parking_management.repository.CanalTransferenciaRepository;
 import com.example.parking_management.repository.ReceptorRepository;
+import org.springframework.data.domain.AuditorAware;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 
 // Guarda y lee pagos en PAGO. La persona y el canal se leen por su nombre de hoy, porque el pago apunta a la fila y no
-// copia el nombre (D59(3)); las dos listas son cortas y se leen enteras.
+// copia el nombre (D59(3)); las dos listas son cortas y se leen enteras. Quien registró y quien anuló van por su
+// nombre (D61(2)).
 @Component
 class RepositorioDePagosJpa implements RepositorioDePagos {
 
     private final PagoJpaRepository pagos;
     private final ReceptorRepository receptores;
     private final CanalTransferenciaRepository canales;
+    private final NombresDeUsuarios nombres;
+    private final AuditorAware<String> auditor;
+    private final Clock reloj;
 
-    RepositorioDePagosJpa(PagoJpaRepository pagos, ReceptorRepository receptores, CanalTransferenciaRepository canales) {
+    RepositorioDePagosJpa(PagoJpaRepository pagos, ReceptorRepository receptores, CanalTransferenciaRepository canales,
+                          NombresDeUsuarios nombres, AuditorAware<String> auditor, Clock reloj) {
         this.pagos = pagos;
         this.receptores = receptores;
         this.canales = canales;
+        this.nombres = nombres;
+        this.auditor = auditor;
+        this.reloj = reloj;
     }
 
     @Override
@@ -37,10 +51,15 @@ class RepositorioDePagosJpa implements RepositorioDePagos {
                 .collect(Collectors.toMap(Receptor::getId, Receptor::getNombre));
         Map<Long, String> nombresDeCanal = canales.findAll().stream()
                 .collect(Collectors.toMap(CanalTransferencia::getId, CanalTransferencia::getNombre));
+        UnaryOperator<String> nombre = nombres.porCorreo();
         return pagos.findByIdClienteOrderByFechaDescIdDesc(idCliente).stream()
                 .map(p -> new Pago(p.getId(), p.getFecha(), p.getMonto(), p.getMetodo(),
-                        p.getIdCanal() == null ? null : nombresDeCanal.get(p.getIdCanal()), personas.get(p.getIdReceptor()),
-                        p.getNota(), p.getFechaAnulacion() != null))
+                        p.getIdCanal() == null ? null : nombresDeCanal.get(p.getIdCanal()),
+                        personas.get(p.getIdReceptor()), p.getNota(), nombre.apply(p.getCreatedBy()),
+                        new Timestamp(p.getCreationDate().getTime()).toLocalDateTime(),
+                        p.getFechaAnulacion() == null ? null
+                                : new Anulacion(nombre.apply(p.getAnuladoPor()), p.getFechaAnulacion(),
+                                p.getMotivoAnulacion())))
                 .toList();
     }
 
@@ -54,6 +73,12 @@ class RepositorioDePagosJpa implements RepositorioDePagos {
     @Transactional(readOnly = true)
     public Optional<Boolean> canalActivo(Long idCanal) {
         return canales.findById(idCanal).map(CanalTransferencia::isActivo);
+    }
+
+    @Override
+    @Transactional
+    public boolean anular(Long idPago, String motivo) {
+        return pagos.anular(idPago, LocalDateTime.now(reloj), auditor.getCurrentAuditor().orElseThrow(), motivo) == 1;
     }
 
     @Override

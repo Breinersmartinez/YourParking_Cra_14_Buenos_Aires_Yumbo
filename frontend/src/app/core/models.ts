@@ -123,12 +123,14 @@ export interface AuthResponse {
 }
 
 // RF-05, RN-06: la cuenta de un cliente. Sin «Usar la app desde el» (D58(16)) no hay cargos y la tarjeta avisa. Un
-// saldo negativo es lo que queda a favor (RN-07).
+// saldo negativo es lo que queda a favor (RN-07). Lo anulado viene aparte y no suma (RN-10).
 export interface Cuenta {
   cuentaDesde: string | null;
   saldo: number;
   cargos: CargoDeCuenta[];
   pagos: PagoDeCuenta[];
+  cargosAnulados: CargoAnulado[];
+  pagosAnulados: PagoAnulado[];
 }
 
 // RN-11: lo calcula la API; PARCIAL y DEBE traen lo que falta y los días de atraso.
@@ -148,7 +150,8 @@ export interface CargoDeCuenta {
 
 export type MetodoDePago = 'EFECTIVO' | 'TRANSFERENCIA';
 
-// El canal es nulo en efectivo o si no se eligió (RF-28).
+// El canal es nulo en efectivo o si no se eligió (RF-28). Quien registró es el usuario de la app, no quien recibió
+// (RF-25); la fecha y hora llegan en hora de Bogotá, como «2026-12-22T15:40:00».
 export interface PagoDeCuenta {
   id: number;
   fecha: string;
@@ -157,7 +160,20 @@ export interface PagoDeCuenta {
   canal: string | null;
   recibio: string;
   nota: string | null;
+  registradoPor: string;
+  registradoEl: string;
 }
+
+// Quién anuló, cuándo (hora de Bogotá) y por qué (RN-10, D61(2)).
+export interface Anulacion {
+  anuladoPor: string;
+  anuladoEl: string;
+  motivo: string;
+}
+
+export type CargoAnulado = Omit<CargoDeCuenta, 'estado' | 'falta' | 'diasDeAtraso'> & Anulacion;
+
+export type PagoAnulado = PagoDeCuenta & Anulacion;
 
 export interface PagoNuevo {
   monto: number | null;

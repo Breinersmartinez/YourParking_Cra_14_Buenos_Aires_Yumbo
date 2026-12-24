@@ -19,6 +19,13 @@ export function fechaCorta(iso: string): string {
   return `${dia} ${MESES[mes - 1]} ${anio}`;
 }
 
+// RF-25, D61(3): la hora llega ya en Bogotá («2026-12-22T15:40:00») y se lee como «22 dic 2026, 3:40 p. m.».
+export function fechaYHora(iso: string): string {
+  const [fecha, hora] = iso.split('T');
+  const [h, m] = hora.split(':').map(Number);
+  return `${fechaCorta(fecha)}, ${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'a. m.' : 'p. m.'}`;
+}
+
 // D55: el primer plan de una moto no empieza antes. Es solo la ayuda del calendario; la API es quien rechaza la fecha.
 export const PRIMERA_ENTRADA = '2025-01-01';
 

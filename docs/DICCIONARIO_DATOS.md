@@ -26,14 +26,14 @@ Las tablas que existen hoy en la base, tal como las crean las migraciones de Fly
 
 ## Columnas de auditoría
 
-Todas las tablas heredan de `Auditable` y llevan estas cuatro columnas. Guardan quién creó la fila, quién hizo el último cambio y cuándo; no son un historial.
+Todas las tablas heredan de `Auditable` y llevan estas cuatro columnas. Guardan quién creó la fila, quién hizo el último cambio y cuándo; no son un historial. Desde BSM-31 las fechas van en hora de Bogotá; las filas escritas antes guardan la hora del servidor, que en Heroku es UTC.
 
 | Columna | Tipo | Qué guarda |
 | ------- | ---- | ---------- |
 | `CREADO_POR` | varchar(255) | Correo de quien creó la fila. |
-| `FECHA_CREACION` | timestamp(6) | Cuándo se creó. |
+| `FECHA_CREACION` | timestamp(6) | Cuándo se creó, en hora de Bogotá aunque el servidor esté en UTC (RF-25, D61(3)). |
 | `ULTIMA_MODIFICACION_POR` | varchar(255) | Correo de quien hizo el último cambio. |
-| `ULTIMA_MODIFICACION_DATE` | timestamp(6) | Cuándo se hizo. |
+| `ULTIMA_MODIFICACION_DATE` | timestamp(6) | Cuándo se hizo, también en hora de Bogotá. |
 
 Las tablas siguientes no las repiten.
 
@@ -141,8 +141,8 @@ PK: `ID_CARGO`, generada por la base. Una fila por moto, tipo y fecha de ciclo (
 | `TIPO` | varchar(20) | No | `MENSUALIDAD` o `DIA`, con `CHECK`. Hoy solo se escribe `MENSUALIDAD`; `DIA` llega en I7. |
 | `FECHA` | date | No | El día del ciclo que se cobra. |
 | `VALOR` | numeric(9,0) | No | Pesos enteros, de 1 a 1.000.000; un `CHECK` lo exige. |
-| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló (BSM-31). |
-| `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. |
+| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló, en hora de Bogotá (D61(3)). Se escribe con una sola sentencia que solo toca la fila sin anular (RNF-25). |
+| `ANULADO_POR` | varchar(255) | Sí | Correo de quien lo anuló; la cuenta lo muestra con su nombre (D61(2)). |
 | `MOTIVO_ANULACION` | varchar(200) | Sí | Por qué. Un `CHECK` exige fecha, usuario y motivo, o ninguno (RN-10). |
 
 ## `RECEPTOR`
@@ -179,8 +179,8 @@ PK: `ID_PAGO`, generada por la base. Lo que pagó un cliente; qué cargos cubre 
 | `ID_CANAL` | bigint | Sí | **FK** a `CANAL_TRANSFERENCIA.ID_CANAL`. Opcional y solo en transferencia; un `CHECK` lo exige. |
 | `ID_RECEPTOR` | bigint | No | **FK** a `RECEPTOR.ID_RECEPTOR`: quien recibió el dinero. |
 | `NOTA` | varchar(200) | Sí | Nota o referencia de la transferencia (RF-28). |
-| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló (BSM-31). |
-| `ANULADO_POR` | varchar(255) | Sí | Quién lo anuló. |
+| `FECHA_ANULACION` | timestamp(6) | Sí | Cuándo se anuló, en hora de Bogotá (D61(3)). Se escribe con una sola sentencia que solo toca la fila sin anular (RNF-25). |
+| `ANULADO_POR` | varchar(255) | Sí | Correo de quien lo anuló; la cuenta lo muestra con su nombre (D61(2)). |
 | `MOTIVO_ANULACION` | varchar(200) | Sí | Por qué. Un `CHECK` exige fecha, usuario y motivo, o ninguno (RN-10). |
 
 ## Relaciones
