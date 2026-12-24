@@ -2424,6 +2424,16 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-31 · Anulaciones y estado de cuenta (I4, cuarta parte)
+
+Spec en `specs/04-anulaciones.md`, plan en `specs/04-anulaciones-plan.md` y boceto en `docs/mockups/BSM-31/`, sobre `e487fd0`, en la rama `feat/BSM_31_ANULACIONES`.
+
+**Punto de control 1 (2026-12-23).** El dueño respondió las cinco dudas con la opción recomendada, y quedan en el análisis v0.51 como D61: una mensualidad anulada deja su fecha sin cobrar, también si se anuló para corregir un plan o un precio (1); quien registró y quien anuló se muestran por su nombre (2), con fecha y hora de Bogotá (3); lo anulado va en una sección «Anulado» al final de la cuenta (4); se anula también en un cliente o una moto de baja (5). Aprobó que no hay migración ni módulo nuevo, el cambio de `JpaAuditingConfig` al reloj de Bogotá, el boceto y los textos sin cambios. La spec pasa a v0.2 (895 palabras) y el plan a v0.2.
+- Sobre la duda 1, anotado a pedido del dueño: la opción b (volver a cobrar la fecha anulada al corregir, con un índice único solo para lo no anulado) no pedía dos releases, porque `V6` aún no está en `main`; el dueño eligió la a igual, por sencillez. Si el caso aparece en el uso real, se propone como mejora en I10.
+- Para el cierre de I4, el recordatorio de producción va en este orden: cargar y revisar las tarifas, registrar los clientes y revisar sus planes, y solo al final poner «Usar la app desde el».
+- Hallazgo de la spec: la auditoría de JPA ponía `FECHA_CREACION` con la hora del servidor (UTC en Heroku), mientras las anulaciones usan el reloj de Bogotá; quién registró un pago y cuándo (RF-25) habría salido cinco horas corrido.
+- Decidido por la IA sin preguntar, dicho en el punto de control y sin objeción: las rutas van bajo el cliente (`/api/clientes/{id}/cargos/{idCargo}/anulacion` y `/pagos/{idPago}/anulacion`) y responden la cuenta; `cuenta` trae lo anulado en listas aparte para que el frontend anterior no lo muestre como vigente; si el correo del usuario ya no existe se muestra el correo.
+
 ### BSM-30 · Pagos (I4, tercera parte)
 
 Spec en `specs/04-pagos.md`, plan en `specs/04-pagos-plan.md` y boceto en `docs/mockups/BSM-30/`, sobre `d84c986`, en la rama `feat/BSM_30_PAGOS`.
