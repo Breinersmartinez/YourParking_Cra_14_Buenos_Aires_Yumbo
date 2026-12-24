@@ -256,13 +256,29 @@ class CuadernoTest {
                 new ClienteDelCuaderno(3L, "Hermanos Ruiz", dia("2026-10-31"), List.of(deBaja),
                         List.of(cargo(5, "2026-10-15")), List.of()),
                 new ClienteDelCuaderno(4L, "Abril", dia("2026-10-31"), List.of(deBaja),
-                        List.of(cargo(5, "2026-10-15")), List.of(pago(25000))));
+                        List.of(cargo(5, "2026-10-15")), List.of(pago(25000))),
+                new ClienteDelCuaderno(5L, "Ana", dia("2026-10-31"), List.of(deBaja),
+                        List.of(cargo(5, "2026-10-15")), List.of(pago(50000))));
 
         Cuaderno cuaderno = Cuaderno.de(clientes, mensualidad(), DESDE, dia("2026-11-20"), UMBRAL);
 
         assertThat(cuaderno.filas()).extracting(Cuaderno.Fila::alias)
-                .containsExactly("Familia Mora", "Hermanos Ruiz");
-        assertThat(cuaderno.filas().get(1).diasDePago()).containsExactly(15);
+                .containsExactly("Familia Mora", "Ana", "Hermanos Ruiz");
+        assertThat(cuaderno.filas().get(1).saldo()).isEqualByComparingTo("-25000");
+        assertThat(cuaderno.filas().get(2).diasDePago()).containsExactly(15);
+    }
+
+    // D62(4): a igual día de pago, el alias en orden alfabético del español, con la tilde junto a su letra.
+    @Test
+    void aIgualDiaElAliasVaEnOrdenAlfabetico() {
+        List<ClienteDelCuaderno> clientes = List.of(
+                cliente(1, "Zoila", List.of(mensual(3, "2026-11-09")), List.of(), List.of()),
+                cliente(2, "Ángela", List.of(mensual(4, "2026-11-09")), List.of(), List.of()),
+                cliente(3, "abril", List.of(mensual(5, "2026-11-09")), List.of(), List.of()));
+
+        Cuaderno cuaderno = Cuaderno.de(clientes, mensualidad(), DESDE, dia("2026-11-20"), UMBRAL);
+
+        assertThat(cuaderno.filas()).extracting(Cuaderno.Fila::alias).containsExactly("abril", "Ángela", "Zoila");
     }
 
     // D58(7), D58(8), D62(7): el mes en curso y los cinco anteriores, ninguno antes de «Usar la app desde el».

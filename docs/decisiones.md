@@ -2424,6 +2424,10 @@ Spec en `specs/03-precios-tarifas.md` v0.1, sobre `eb6b869`, en la rama `feat/BS
 
 ## I4
 
+### BSM-37 · Cierre de BSM-32
+
+El PR #155 se fusionó en `develop` (`5a4a9b4`, sobre `a1f7e42`) antes de que llegaran las correcciones de la primera validación. Esta rama sale de `5a4a9b4` y trae con cherry-pick `2c2bbb8` (las reservas) y `0062b10` (las notas de la segunda validación), como hizo BSM-36 con BSM-28. Su contenido es igual al de `0062b10`, que pasó `clean verify` con 241 pruebas y 0 `[WARNING]` y que la segunda validación dio por «sirve». Lo hecho está en la sección de BSM-32, párrafo «Validación».
+
 ### BSM-32 · Cuaderno digital, API (I4, quinta parte)
 
 Spec en `specs/04-cuaderno-api.md` y plan en `specs/04-cuaderno-api-plan.md`, sobre `1ee6bdd`, en la rama `feat/BSM_32_CUADERNO_API`. Sin boceto: la pieza no tiene pantalla, y el del cuaderno va antes de la spec de BSM-33 (D58(14)).
@@ -2437,6 +2441,8 @@ Spec en `specs/04-cuaderno-api.md` y plan en `specs/04-cuaderno-api-plan.md`, so
 - Paso 2: 239 pruebas. Abrir el cuaderno lee clientes, motos con sus planes, cargos, pagos, personas, canales y usuarios en consultas fijas, y genera lo omitido de todos con la misma lectura; los planes vienen en la misma consulta de las motos (`join fetch`), porque leerlos aparte era una consulta por moto. El repositorio de cargos entrega los clientes sin pagos y el caso de uso les pone los suyos, para que cada adaptador siga leyendo solo su tabla. Decidido por la IA sin preguntar: un mes sin mensualidades va en la respuesta como celda con `estado` nulo, para que cada fila tenga una celda por mes en el mismo orden que `meses`; `GET /api/pagos/recaudado` va en `CuentaController`, junto al pago; el mes se valida con un patrón que exige el formato `2026-11` y un año desde 2025, con un solo mensaje para los dos casos.
 - Paso 3: en PostgreSQL 18, V9 sobre una base con datos de develop y develop otra vez sobre V9, sin errores; el umbral se queda en 5 aunque develop guarde la Configuración, porque su entidad no conoce la columna y no la escribe. Sin hallazgos nuevos.
 - Paso 4: sin hallazgos en las búsquedas de RNF-28 (la palabra `Manager` solo aparece en `EntityManagerFactory`, de JPA) ni de datos reales. Para quedar en 899 palabras, `EXPLICACION_SISTEMA.md` suma «los datos del cuaderno» y quita «sin alterar el pasado», que ya dice la frase anterior.
+
+**Validación (2026-12-24).** Una sesión nueva con `valida-resultado` dio «sirve con reservas». Se corrigió en la rama: lo recaudado se prueba también con el `ADMIN`, como pide CA7, y el encabezado de `RecaudadoResponse` dice qué no hace. De sus notas se tomaron dos, que no pedían cambio: el orden por alias y por nombre usa el alfabeto del español (`Collator`), porque con `CASE_INSENSITIVE_ORDER` «Ángela» iba después de «Zoila»; y una prueba cubre al cliente de baja con saldo a favor (D62(3) dice «distinto de cero»). Queda para el dueño: la spec dice «un mes futuro» sale `ADELANTADO`, y el código también marca así el mes en curso que aún no tiene mensualidad (paso 1). Otras notas sin cambio: un cliente activo cuyo único plan mensual está en una moto de baja sale al final y sin día de pago; con «Usar la app desde el» en un mes futuro, `meses` sale vacío. Con las correcciones, 241 pruebas (16 de `CuadernoTest` y 3 de `RecaudadoTest`), 0 `[WARNING]`. La segunda validación dio «sirve»; de sus notas se tomaron los encabezados de `PagoRecibido`, `CuadernoResponse` y `RecaudadoRequest`, que ahora dicen qué no hacen. Queda para la spec de BSM-33, como pregunta al dueño: un cliente que pasó de mensual a por días sigue en el cuaderno, al final y sin día de pago, porque D62(3) dice «algún plan mensual» sin aclarar si cuenta uno pasado.
 
 ### BSM-31 · Anulaciones y estado de cuenta (I4, cuarta parte)
 
