@@ -12,7 +12,7 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-// Cada celda de la tabla de permisos: ADMIN puede todo y el OPERATOR solo lo de D48(1), D50(5) y D53(2).
+// Cada celda de la tabla de permisos: ADMIN puede todo y el OPERATOR solo lo de D48(1), D50(5), D53(2) y D58(9).
 class PermisosTest {
 
     private final Permisos permisos = new Permisos();
@@ -23,7 +23,11 @@ class PermisosTest {
             Modulo.MOTOS, EnumSet.of(Accion.VER, Accion.CREAR, Accion.ACTUALIZAR),
             Modulo.PLANES, EnumSet.of(Accion.VER),
             Modulo.CONFIGURACION, EnumSet.noneOf(Accion.class),
-            Modulo.CLIENTES, EnumSet.of(Accion.VER, Accion.CREAR, Accion.ACTUALIZAR)
+            Modulo.CLIENTES, EnumSet.of(Accion.VER, Accion.CREAR, Accion.ACTUALIZAR),
+            Modulo.CARGOS, EnumSet.of(Accion.VER),
+            Modulo.RECEPTORES, EnumSet.of(Accion.VER),
+            Modulo.METODOS_PAGO, EnumSet.of(Accion.VER),
+            Modulo.PAGOS, EnumSet.of(Accion.VER, Accion.CREAR)
     );
 
     private Authentication con(String rol) {

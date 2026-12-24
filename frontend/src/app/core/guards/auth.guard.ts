@@ -11,3 +11,6 @@ export const authGuard: CanActivateFn = () => {
   }
   return true;
 };
+
+// D59(4): el OPERATOR que abre Configuración por la dirección vuelve a /admin. La protección está en la API.
+export const adminGuard: CanActivateFn = () => inject(AuthService).isAdmin() || inject(Router).createUrlTree(['/admin']);

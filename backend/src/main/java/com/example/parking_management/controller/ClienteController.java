@@ -42,10 +42,11 @@ public class ClienteController {
     }
 
     // El alta crea el cliente y sus motos, así que pide los dos permisos; el plan inicial va con la moto y no pide
-    // PLANES (D53(2)).
+    // PLANES (D53(2)). Con el primer pago pide también crear pagos (D58(3), D58(9)).
     @PostMapping
     @PreAuthorize("@permisos.puede(authentication, 'CLIENTES', 'CREAR')"
-            + " and @permisos.puede(authentication, 'MOTOS', 'CREAR')")
+            + " and @permisos.puede(authentication, 'MOTOS', 'CREAR')"
+            + " and (#request.pagoInicial == null or @permisos.puede(authentication, 'PAGOS', 'CREAR'))")
     public ResponseEntity<ClienteResponse> crear(@Valid @RequestBody AltaClienteRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(clienteService.crear(request));
     }

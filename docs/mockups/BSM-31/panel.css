@@ -1,0 +1,51 @@
+/* Panel privado: radios de las pantallas privadas (8 y 12 px, BSM-19) sobre las variables del boceto de I2 */
+.btn,.input{border-radius:8px}
+.card{border-radius:12px}
+aside{position:fixed;inset:0 auto 0 0;width:256px;border-right:1px solid rgb(var(--border));background:rgb(var(--surface));display:none;flex-direction:column}
+@media(min-width:1024px){aside{display:flex}.main{padding-left:256px}.menu{display:none!important}}
+.side-top{height:64px;display:flex;align-items:center;gap:10px;padding:0 20px;border-bottom:1px solid rgb(var(--border));font-weight:700;font-size:18px}
+nav{padding:16px;display:grid;gap:4px}
+nav a{display:flex;align-items:center;min-height:44px;padding:0 12px;border-radius:8px;text-decoration:none;font-size:15px;color:rgb(var(--muted))}
+nav a.on{background:rgb(var(--btn));color:#fff}
+.topbar{position:sticky;top:0;z-index:2;height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid rgb(var(--border));background:rgb(var(--surface))}
+.content{padding:24px 16px;max-width:1040px}
+@media(min-width:640px){.content{padding:32px}}
+h1{font-size:24px;letter-spacing:-.02em;line-height:1.2}
+h2{font-size:17px;letter-spacing:-.01em}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px}
+.field-error{font-size:13px;color:rgb(var(--danger));margin-top:6px}
+.input.bad{border-color:rgb(var(--danger))}
+.placa::placeholder{font-weight:400;letter-spacing:0}
+.placa{font-variant-numeric:tabular-nums;letter-spacing:.04em;font-weight:600}
+.sin-placa{color:rgb(var(--muted));font-weight:400;letter-spacing:0}
+.chip{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:0 10px;border-radius:999px;border:1px solid rgb(var(--border));background:rgb(var(--surface-2));font-size:13px;white-space:nowrap}
+.chip .dot{width:6px;height:6px;border-radius:50%;background:rgb(var(--brand))}
+.chip.dias .dot{background:rgb(var(--muted))}
+.seg{display:inline-flex;border:1px solid rgb(var(--border));border-radius:8px;overflow:hidden}
+.seg label{display:flex;align-items:center;min-height:44px;padding:0 16px;font-size:15px;cursor:pointer}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label.on{background:rgb(var(--btn));color:#fff}
+.tabs{display:flex;gap:4px;border-bottom:1px solid rgb(var(--border))}
+.tabs a{display:flex;align-items:center;min-height:44px;padding:0 14px;text-decoration:none;color:rgb(var(--muted));border-bottom:2px solid transparent;margin-bottom:-1px;font-size:15px}
+.tabs a.on{color:rgb(var(--text));border-bottom-color:rgb(var(--brand))}
+.nota{color:rgb(var(--muted));font-size:14px}
+.back{display:inline-flex;align-items:center;gap:6px;min-height:44px;text-decoration:none;color:rgb(var(--muted));font-size:15px}
+.grid2{display:grid;gap:16px}
+@media(min-width:640px){.grid2{grid-template-columns:1fr 1fr}}
+.foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;border-top:1px solid rgb(var(--border));padding-top:16px}
+.confirm{border-radius:8px;padding:14px;background:rgb(var(--danger-bg)/.25);border:1px solid rgb(var(--danger)/.35);font-size:14px}
+.btn-danger{background:rgb(var(--danger));color:rgb(var(--bg))}
+:root[data-theme=light] .btn-danger{color:#fff}
+/* BSM-28: tarjeta Cuenta y campo de la fecha de inicio */
+.aviso{border-radius:8px;padding:12px 14px;background:rgb(var(--brand)/.10);border:1px solid rgb(var(--brand)/.4);font-size:14px}
+.aviso a{color:rgb(var(--brand));font-weight:500}
+.cuenta{margin-top:28px;padding:20px;display:grid;gap:14px}
+.cuenta-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.saldo{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.saldo small{font-size:14px;font-weight:400;color:rgb(var(--muted));margin-right:6px}
+.cargos{list-style:none;padding:0;display:grid}
+.cargos li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid rgb(var(--border))}
+.cargos .f{font-size:15px;font-weight:500}
+.cargos .v{font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.cargos .m{grid-column:1/-1;font-size:14px;color:rgb(var(--muted));overflow-wrap:anywhere}
+.moneda-fija{font-variant-numeric:tabular-nums}

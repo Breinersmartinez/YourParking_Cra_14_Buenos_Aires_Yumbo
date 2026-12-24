@@ -7,5 +7,9 @@ public enum Modulo {
     MOTOS,
     PLANES,
     CONFIGURACION,
-    CLIENTES
+    CLIENTES,
+    CARGOS,
+    RECEPTORES,
+    METODOS_PAGO,
+    PAGOS
 }

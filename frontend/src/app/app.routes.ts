@@ -2,9 +2,8 @@ import { Routes } from '@angular/router';
 import { LandingComponent } from './landing/landing.component';
 import { LoginComponent } from './auth/login/login.component';
 import { AdminLayoutComponent } from './layouts/admin-layout.component';
-import { authGuard } from './core/guards/auth.guard';
+import { adminGuard, authGuard } from './core/guards/auth.guard';
 import { ClienteDetalleComponent } from './pages/clientes/cliente-detalle.component';
-import { ClienteNuevoComponent } from './pages/clientes/cliente-nuevo.component';
 import { ClientesComponent } from './pages/clientes/clientes.component';
 import { UsersComponent } from './pages/users/users.component';
 import { TarifasComponent } from './pages/tarifas/tarifas.component';
@@ -18,14 +17,20 @@ export const routes: Routes = [
     component: AdminLayoutComponent,
     canActivate: [authGuard],
     children: [
-      // D44(6): hasta el cuaderno digital de I4, /admin abre la página de clientes.
-      { path: '', redirectTo: 'clientes', pathMatch: 'full' },
+      // D58(7): /admin abre el cuaderno digital, como el cuaderno de papel que reemplaza. Llega en su propio archivo
+      // para que el paquete inicial no pase de los 500 kB del presupuesto.
+      { path: '', redirectTo: 'cuaderno', pathMatch: 'full' },
+      { path: 'cuaderno', loadComponent: () => import('./pages/cuaderno/cuaderno.component').then((m) => m.CuadernoComponent) },
       { path: 'clientes', component: ClientesComponent },
-      { path: 'clientes/nuevo', component: ClienteNuevoComponent },
+      // Por el mismo presupuesto, «Nuevo cliente» también llega aparte desde que trae el primer pago (BSM-34).
+      {
+        path: 'clientes/nuevo',
+        loadComponent: () => import('./pages/clientes/cliente-nuevo.component').then((m) => m.ClienteNuevoComponent),
+      },
       { path: 'clientes/:id', component: ClienteDetalleComponent },
       { path: 'usuarios', component: UsersComponent },
       { path: 'tarifas', component: TarifasComponent },
-      { path: 'configuracion', component: ConfiguracionComponent },
+      { path: 'configuracion', component: ConfiguracionComponent, canActivate: [adminGuard] },
     ],
   },
   { path: '**', redirectTo: '' },

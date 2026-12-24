@@ -214,7 +214,7 @@
   }
 }
 
-/* Animaciones de la landing y el login (RNF-22, Anexo C): solo transform y opacity, en CSS.
+/* Animaciones de la landing, el login y el pago (RNF-22, Anexo C): solo transform y opacity, en CSS.
    El bloque de prefers-reduced-motion de la capa base las apaga todas. */
 @layer components {
   /* A1: el bloque espera en pausa y corre una vez cuando entra en la vista (directiva appAparece). */
@@ -250,6 +250,51 @@
     transform-origin: center;
     animation: sombra 500ms theme('transitionTimingFunction.out') both;
   }
+  /* A7: la ventana del pago entra desde abajo en el celular y con fundido en escritorio, en 200 ms; sale en 150 ms. */
+  .ventana-entra {
+    animation: desde-abajo 200ms theme('transitionTimingFunction.out') both;
+  }
+  .ventana-sale {
+    animation: hacia-abajo 150ms ease-in both;
+  }
+  @media (min-width: 640px) {
+    .ventana-entra {
+      animation-name: funde;
+    }
+    .ventana-sale {
+      animation-name: se-va;
+    }
+  }
+  .velo-entra {
+    animation: funde 200ms ease-out both;
+  }
+  .velo-sale {
+    animation: se-va 150ms ease-in both;
+  }
+  /* A6: la fila del cuaderno que cambió con un pago resalta su fondo y lo suelta, una vez en 800 ms. Se anima la
+     opacidad de una capa encima de cada celda, no el fondo; la celda fija del nombre ya es su propio contenedor. */
+  .resalta > td,
+  li.resalta {
+    position: relative;
+  }
+  .resalta > td::after,
+  .resalta > th::after,
+  li.resalta::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: rgb(var(--success-500) / 0.18);
+    opacity: 0;
+    animation: resalta 800ms theme('transitionTimingFunction.out') both;
+  }
+  /* A8: el aviso «Pago registrado» entra en 200 ms y se va solo a los 4 s, con el mismo fundido. */
+  .aviso-entra {
+    animation: funde 200ms ease-out both;
+  }
+  .aviso-sale {
+    animation: se-va 200ms ease-in both;
+  }
 }
 
 @keyframes aparece {
@@ -259,6 +304,22 @@
 @keyframes funde {
   from { opacity: 0; }
   to { opacity: 1; }
+}
+@keyframes se-va {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes desde-abajo {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+@keyframes hacia-abajo {
+  from { transform: none; }
+  to { transform: translateY(100%); }
+}
+@keyframes resalta {
+  0%, 25% { opacity: 1; }
+  to { opacity: 0; }
 }
 @keyframes sube {
   from { opacity: 0; transform: translateY(8px); }
