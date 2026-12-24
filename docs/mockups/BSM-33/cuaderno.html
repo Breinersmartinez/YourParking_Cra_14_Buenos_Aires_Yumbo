@@ -92,7 +92,7 @@ let filas=[
  {alias:'Abril',dias:[5],saldo:0,atraso:null,c:[P,P,P,P,P,P,_]},
  {alias:'Ángela',dias:[9],saldo:50000,atraso:[42,'atrasado'],c:[P,P,P,P,D,D,_]},
  {alias:'Hermanos Ruiz',dias:[9,20],saldo:25000,atraso:[0,'por-cobrar'],c:[P,P,P,P,P,F(25000),_]},
- {alias:'Julián',dias:[12],saldo:25000,atraso:[8,'atrasado'],c:[_,_,_,P,P,D,_]},
+ {alias:'Óscar',dias:[12],saldo:25000,atraso:[8,'atrasado'],c:[_,_,_,P,P,D,_]},
  {alias:'Familia Mora',dias:[15],saldo:10000,atraso:[5,'por-cobrar'],c:[P,P,P,P,P,F(10000),_]},
  {alias:'Luz Dary',dias:[28],saldo:0,atraso:null,c:[_,_,_,P,P,_,_]},
 ];
@@ -114,6 +114,8 @@ function celda(v){
  if(Array.isArray(v))return['parcial','Falta '+peso(v[1])];
  return['vacio',''];
 }
+// El día de pago de ese mes aún no llega: el mes en curso después de hoy, o un mes siguiente. De baja no vence nada.
+const venceEn=(f,mes)=>f.baja||mes<HOY?null:f.dias.find(d=>mes>HOY||d>20)??null;
 const atrasoTexto=a=>!a?'':(a[1]==='atrasado'?'Atrasado':'Por cobrar')+' · '+(a[0]===0?'hoy':a[0]===1?'1 día':a[0]+' días');
 const saldoTexto=s=>s>0?`<span>${peso(s)}</span>`:s<0?`<span class="afavor">A favor ${peso(-s)}</span>`:'<span class="muted">$0</span>';
 const pagar=(f,i)=>`<button class="btn btn-outline btn-pagar" onclick="abrir(${i})">Pagar</button>`;
@@ -144,7 +146,8 @@ function cuadricula(){
 function celular(){
  const mes=qp.get('mes')||HOY, j=meses.indexOf(mes);
  const items=filas.map((f,i)=>{const[k,t]=celda(f.c[j]);
-  const linea=[t?`<span class="${k}">${t}</span>`:'<span class="muted">Sin mensualidad este mes</span>'];
+  const vence=t?null:venceEn(f,mes);
+  const linea=[t?`<span class="${k}">${t}</span>`:vence?`<span>Vence el ${vence}</span>`:'<span class="muted">Sin mensualidad este mes</span>'];
   const otra=[diasTexto(f.dias)];
   if(f.saldo>0)otra.push('debe '+peso(f.saldo)); else if(f.saldo<0)otra.push('a favor '+peso(-f.saldo));
   return `<li class="${f.resalta?'resalta':''}"><a class="a" href="#">${f.alias}${f.baja?' <span class="baja">De baja</span>':''}</a>
