@@ -219,6 +219,11 @@ export interface Cuaderno {
   filas: FilaDelCuaderno[];
 }
 
+// RF-38, D62(5): los días entre «Por cobrar» y «Atrasado», de 1 a 30.
+export interface UmbralDeAtraso {
+  umbral: number;
+}
+
 // Lo recibido en el mes por quien recibió el dinero (RF-27, CD-23).
 export interface Recaudado {
   mes: string;

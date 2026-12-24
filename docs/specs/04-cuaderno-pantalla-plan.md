@@ -69,10 +69,11 @@ El paso 2. La cuadrícula con la columna del nombre fija y muchos meses es lo qu
 - [x] 1. Línea base, D63(11) y rutas del umbral
   > Línea base: 241 pruebas, `lint` con 0 errores y 7 avisos, `build` de 489,99 kB; sus 130 `[WARNING]` fueron de JaCoCo, porque se editaron fuentes mientras corría. Tras el paso: 243 pruebas, 0 `[WARNING]`, jar de 65.569.403 bytes; `CuadernoTest` (17) prueba D63(11) y `CuadernoApiTest` (8), el umbral con los dos roles, 0, 31, nulo y vacío; la barrida suma las dos rutas.
 - [x] 2. Página del cuaderno
-  > 244 pruebas, 0 `[WARNING]`, jar de 65.570.959 bytes; `lint` con 0 errores y 7 avisos; `build` de 493,79 kB más 14,00 kB del cuaderno, que llega en su propio archivo porque con él el paquete inicial pasaba los 500 kB del presupuesto (506,05 kB). La API suma `fechaBaja` en la fila y `vence` en la celda, calculado en `Cuaderno` con los ciclos del generador (`CuadernoTest`, 18). Con `entorno-prueba.sh` y ocho clientes ficticios, la página muestra lo que da la API, sin desborde a 360 px ni en escritorio.
+  > 244 pruebas, 0 `[WARNING]`, jar de 65.570.959 bytes; `lint` con 0 errores y 7 avisos; `build` de 493,79 kB más 14,05 kB del cuaderno, que llega en su propio archivo porque con él el paquete inicial pasaba los 500 kB del presupuesto (506,05 kB). La API suma `fechaBaja` en la fila y `vence` en la celda, calculado en `Cuaderno` con los ciclos del generador (`CuadernoTest`, 18). Con `entorno-prueba.sh` y ocho clientes ficticios, la página muestra lo que da la API, sin desborde a 360 px ni en escritorio.
   > OJO: en la cuadrícula, «Vence» va solo en el mes en curso (D63(9)); la primera versión lo mostraba también en enero.
 - [x] 3. Pagar desde la fila (en el mismo commit del paso 2: el pago vive en el mismo componente)
   > Recorrido con clics como `ADMIN` y como `OPERATOR`: la ventana trae lo que debe ($10.000, $25.000, $50.000); al guardar, la fila resalta, sale «Pago registrado», el mes pasa a «Pagó», «Deben» baja y lo recibido de quien lo recibió sube, sin recargar. El nombre abre el detalle; a 360 px, las flechas llegan de noviembre a enero y la última se apaga.
-- [ ] 4. Tarjeta «Atraso» en Configuración
+- [x] 4. Tarjeta «Atraso» en Configuración
+  > 244 pruebas, 0 `[WARNING]`, el jar igual (65.570.959 bytes); `lint` con 0 errores y 7 avisos; `build` de 496,61 kB, sin aviso. Recorrido con clics como `ADMIN`: carga 5; con 8, «Guardado.», la ayuda dice «Hasta 8 días… desde el día 9» y el cuaderno, «Atrasado: más de 8 días»; con 31 y con «cinco», «Escriba un número de días de 1 a 30.» bajo el campo, sin desborde a 360 px. Quedó otra vez en 5.
 - [ ] 5. Capturas y recorrido
 - [ ] 6. CA1 a CA11 y documentos

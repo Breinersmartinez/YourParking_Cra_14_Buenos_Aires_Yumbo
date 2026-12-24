@@ -108,6 +108,37 @@ import type { Negocio } from '../../core/models';
           </div>
         </form>
 
+        <form class="card mt-5 space-y-5 p-5" (ngSubmit)="guardarUmbral()" novalidate aria-label="Atraso">
+          <h2 class="text-lg font-semibold text-white">Atraso</h2>
+          <div aria-live="polite">
+            @if (errorUmbral) {
+              <div class="rounded-md border-l-4 border-danger-500 bg-danger-500/10 p-4">
+                <p class="text-sm text-danger-500">{{ errorUmbral }}</p>
+              </div>
+            }
+            @if (umbralGuardado) {
+              <div class="rounded-md border-l-4 border-success-500 bg-success-500/10 p-4">
+                <p class="text-sm text-success-500">Guardado.</p>
+              </div>
+            }
+          </div>
+
+          <div class="max-w-[240px]">
+            <label for="umbral" class="label">Días antes de «Atrasado»</label>
+            <input id="umbral" name="umbral" class="input min-h-11" inputmode="numeric" autocomplete="off" [(ngModel)]="umbral"
+              [attr.aria-invalid]="!!camposUmbral['umbral']" aria-describedby="umbral-error umbral-ayuda" />
+            @if (camposUmbral['umbral']) {
+              <p id="umbral-error" class="mt-1 text-xs text-danger-500">{{ camposUmbral['umbral'] }}</p>
+            }
+          </div>
+          <!-- RF-38, D63(7): solo cambia la etiqueta del cuaderno; ningún cobro cambia. -->
+          <p id="umbral-ayuda" class="text-xs text-neutral-400">Hasta {{ diasDeLaAyuda() }} {{ diasDeLaAyuda() === 1 ? 'día' : 'días' }} después del día de pago, el cuaderno dice «Por cobrar»; desde el día {{ diasDeLaAyuda() + 1 }}, «Atrasado». Solo cambia lo que se ve: no cobra nada de más.</p>
+
+          <div class="flex justify-end border-t border-neutral-800 pt-4">
+            <button type="submit" class="btn-primary" [disabled]="guardandoUmbral">Guardar días</button>
+          </div>
+        </form>
+
         <app-lista-del-pago lista="receptores" titulo="Quién recibe el dinero"
           ayuda="Personas de la familia que reciben pagos. No necesitan entrar a la app."
           etiquetaAgregar="Agregar persona" desactivado="Ya no recibe pagos" vacio="Todavía no hay nadie en la lista."></app-lista-del-pago>
@@ -133,6 +164,14 @@ export class ConfiguracionComponent implements OnInit {
   guardandoInicio = false;
   readonly primeraEntrada = PRIMERA_ENTRADA;
 
+  // Lo que escribe el ADMIN y lo último guardado, que da el número de la ayuda mientras lo escrito no sea válido.
+  umbral = '';
+  private umbralActual = 5;
+  camposUmbral: Record<string, string> = {};
+  errorUmbral = '';
+  umbralGuardado = false;
+  guardandoUmbral = false;
+
   constructor(private api: ApiService) {}
 
   ngOnInit(): void {
@@ -150,6 +189,44 @@ export class ConfiguracionComponent implements OnInit {
       next: (r) => (this.inicio = r.cuentaDesde ?? ''),
       error: (err: HttpErrorResponse) => (this.errorInicio = this.mensajeDeError(err)),
     });
+    this.api.getUmbralDeAtraso().subscribe({
+      next: (r) => this.verUmbral(r.umbral),
+      error: (err: HttpErrorResponse) => (this.errorUmbral = this.mensajeDeError(err)),
+    });
+  }
+
+  diasDeLaAyuda(): number {
+    const escrito = Number(this.umbral);
+    return Number.isInteger(escrito) && escrito >= 1 && escrito <= 30 ? escrito : this.umbralActual;
+  }
+
+  // D62(5): de 1 a 30 lo decide la API; un texto que no es número viaja vacío y la API dice el mismo mensaje.
+  guardarUmbral(): void {
+    this.guardandoUmbral = true;
+    this.umbralGuardado = false;
+    this.errorUmbral = '';
+    this.camposUmbral = {};
+    const escrito = this.umbral.trim();
+    this.api.ponerUmbralDeAtraso(/^\d+$/.test(escrito) ? Number(escrito) : null).subscribe({
+      next: (r) => {
+        this.verUmbral(r.umbral);
+        this.umbralGuardado = true;
+        this.guardandoUmbral = false;
+      },
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 400 && err.error?.campos) {
+          this.camposUmbral = camposDe(err);
+        } else {
+          this.errorUmbral = this.mensajeDeError(err);
+        }
+        this.guardandoUmbral = false;
+      },
+    });
+  }
+
+  private verUmbral(dias: number): void {
+    this.umbral = String(dias);
+    this.umbralActual = dias;
   }
 
   guardarInicio(): void {
