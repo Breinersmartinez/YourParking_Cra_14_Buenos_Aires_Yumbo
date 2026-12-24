@@ -1,0 +1,57 @@
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400..700&display=swap');
+:root{
+  color-scheme:dark;
+  --bg:12 10 9; --surface:23 20 18; --surface-2:28 25 23; --border:41 39 38;
+  --text:245 245 244; --muted:168 162 158;
+  --brand:251 146 60;          /* texto y acentos naranja */
+  --btn:194 65 12; --btn-hover:154 52 18; --btn-fg:255 255 255;
+  --mark-y:168 162 158; --mark-p:249 115 22; --mark-pin:250 204 21;
+  --danger:248 113 113; --danger-bg:127 29 29;
+  --success:74 222 128;
+  --ease-out:cubic-bezier(0.23,1,0.32,1);
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:250 250 249; --surface:255 255 255; --surface-2:245 245 244; --border:214 211 209;
+  --text:28 25 23; --muted:87 83 78;
+  --brand:194 65 12;
+  --btn:194 65 12; --btn-hover:154 52 18; --btn-fg:255 255 255;
+  --mark-y:87 83 78; --mark-p:234 88 12; --mark-pin:202 138 4;
+  --danger:185 28 28; --danger-bg:254 226 226;
+  --success:21 128 61;
+}
+*{box-sizing:border-box;margin:0}
+html{font-family:Outfit,system-ui,sans-serif;background:rgb(var(--bg));color:rgb(var(--text));-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+a{color:inherit}
+.wrap{width:100%;max-width:1080px;margin:0 auto;padding:0 20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:10px;font:500 15px/1 Outfit,sans-serif;text-decoration:none;border:1px solid transparent;cursor:pointer;transition:transform 100ms var(--ease-out)}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:rgb(var(--btn));color:rgb(var(--btn-fg))}
+.btn-outline{border-color:rgb(var(--border));color:rgb(var(--text));background:transparent}
+.btn-ghost{background:transparent;color:rgb(var(--text))}
+.icon-btn{width:44px;padding:0}
+.muted{color:rgb(var(--muted))}
+.brand{color:rgb(var(--brand))}
+.card{background:rgb(var(--surface));border:1px solid rgb(var(--border));border-radius:14px}
+.input{width:100%;min-height:44px;border-radius:10px;border:1px solid rgb(var(--border));background:rgb(var(--bg));color:rgb(var(--text));padding:0 12px;font:15px Outfit,sans-serif}
+.label{display:block;font-size:14px;font-weight:500;margin-bottom:6px}
+.help{font-size:13px;color:rgb(var(--muted));margin-top:6px}
+.error{border-radius:10px;padding:12px 14px;background:rgb(var(--danger-bg)/.35);color:rgb(var(--danger));font-size:14px;border:1px solid rgb(var(--danger)/.4)}
+.ok{border-radius:10px;padding:12px 14px;background:rgb(var(--success)/.12);color:rgb(var(--success));font-size:14px;border:1px solid rgb(var(--success)/.35)}
+/* logo */
+.mark .y{stroke:rgb(var(--mark-y))} .mark .p{stroke:rgb(var(--mark-p))} .mark .pin{fill:rgb(var(--mark-pin))} .mark .hole{fill:rgb(var(--bg))} .mark .shadow{fill:rgb(var(--mark-p)/.35)}
+.mark .pin-g{transform-box:fill-box;transform-origin:50% 100%}
+.drop .pin-g{animation:pin-drop 500ms var(--ease-out) both}
+.drop .shadow{transform-box:fill-box;transform-origin:center;animation:pin-shadow 500ms var(--ease-out) both}
+@keyframes pin-drop{from{transform:translateY(-14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pin-shadow{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+.enter{animation:enter 500ms var(--ease-out) both}
+.enter-card{animation:enter-8 300ms var(--ease-out) both}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes enter-8{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.skeleton{border-radius:8px;background:rgb(var(--surface-2));height:1em}
+.spinner{width:16px;height:16px;border-radius:50%;border:2px solid rgb(255 255 255/.35);border-top-color:#fff;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.paused *, .paused{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

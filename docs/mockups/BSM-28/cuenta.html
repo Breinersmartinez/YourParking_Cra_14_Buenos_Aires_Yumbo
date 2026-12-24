@@ -1,0 +1,57 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto · tarjeta Cuenta (BSM-28)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panel.css">
+<style>
+.content{max-width:860px}
+.datos{margin-top:16px;padding:20px;display:grid;gap:14px}
+dl{display:grid;gap:12px}
+@media(min-width:640px){dl{grid-template-columns:repeat(2,1fr)}}
+dt{font-size:13px;color:rgb(var(--muted))}dd{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}
+.moto{padding:18px 20px;display:grid;gap:10px}
+.moto-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.moto-top .t{min-width:0;overflow-wrap:anywhere}
+.hist{font-size:14px;color:rgb(var(--muted))}
+h1{overflow-wrap:anywhere}
+</style></head><body data-nav="clientes">
+<div class="main"><main class="content">
+ <a class="back" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>Clientes</a>
+ <div class="head" style="margin-top:4px"><h1 id="alias">Hermanos Ruiz</h1><button class="btn btn-outline">Editar datos</button></div>
+ <section class="card datos" aria-label="Datos del cliente"><dl><div><dt>Teléfono</dt><dd class="muted">Sin teléfono</dd></div><div><dt>Nota</dt><dd id="nota">Pagan en efectivo</dd></div></dl></section>
+
+ <section class="card cuenta" id="cuenta" aria-label="Cuenta del cliente"></section>
+
+ <div class="head" style="margin-top:28px"><h2 style="font-size:19px">Motos</h2><button class="btn btn-outline">Agregar moto</button></div>
+ <div style="display:grid;gap:12px;margin-top:12px">
+  <article class="card moto"><div class="moto-top"><div class="t"><span class="placa" style="font-size:17px">ABC12D</span> <span class="muted">· AKT negra</span></div><span class="chip"><span class="dot"></span>Mensual · paga el 9</span></div><div class="hist">Mensual desde el 9 sep 2026.</div></article>
+  <article class="card moto"><div class="moto-top"><div class="t"><span class="placa sin-placa" style="font-size:17px">Sin placa</span> <span class="muted" id="desc2">· Pulsar blanca del hijo</span></div><span class="chip"><span class="dot"></span>Mensual · paga el 20</span></div><div class="hist">Mensual desde el 20 sep 2026.</div></article>
+ </div>
+</main></div>
+<script src="shell.js"></script><script src="logo.js"></script>
+<script>
+const qp=new URLSearchParams(location.search), estado=qp.get('estado')||'con', op=qp.get('rol')==='operador';
+const peso=n=>'$'+n.toLocaleString('es-CO');
+const M1='ABC12D · AKT negra', M2='Sin placa · Pulsar blanca del hijo';
+let filas=[['9 nov 2026',M1],['20 oct 2026',M2],['9 oct 2026',M1],['20 sep 2026',M2],['9 sep 2026',M1]];
+if(estado==='largo'){
+  document.getElementById('alias').textContent='Hermanos Ruiz Gómez de la Esquina y Compañía Hermanos Ruiz Gómez de la Esq';
+  document.getElementById('nota').textContent='Pagan en efectivo y a veces por transferencia, según quién pase por el patio, casi siempre el hijo mayor';
+  document.getElementById('desc2').textContent='· '+'Pulsar blanca del hijo con la defensa rota y la calcomanía'.padEnd(80,'.').slice(0,80);
+  const M3='Sin placa · Pulsar blanca del hijo con la defensa rota y la calcomanía......................';
+  filas=[];for(let i=0;i<14;i++){const m=11-i%12, y=2026-(i>=11?1:0);filas.push([`9 ${['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][m]} ${y}`,i%2?M3:M1]);}
+}
+const el=document.getElementById('cuenta');
+const sinFecha=estado==='sinfecha';
+const vacio=estado==='vacio';
+const cargos=(sinFecha||vacio)?[]:filas;
+const total=cargos.length*25000;
+let h=`<div class="cuenta-top"><h2 style="font-size:19px">Cuenta</h2>`;
+h+= total>0 ? `<div class="saldo"><small>Debe</small>${peso(total)}</div>` : `<div class="saldo"><small>Saldo</small>$0</div>`;
+h+='</div>';
+if(sinFecha){
+  h+=`<p class="aviso" role="status">Falta la fecha de inicio en la app. Sin ella no se anotan mensualidades.<br>${op?'Pídale al administrador que la ponga.':'<a href="config.html">Ponerla en Configuración</a>'}</p>`;
+}else if(vacio){
+  h+=`<p class="nota">Todavía no hay mensualidades anotadas.</p>`;
+}else{
+  h+='<ul class="cargos">'+cargos.map(([f,m])=>`<li><span class="f">${f}</span><span class="v">$25.000</span><span class="m">${m}</span></li>`).join('')+'</ul>';
+}
+el.innerHTML=h;
+</script></body></html>

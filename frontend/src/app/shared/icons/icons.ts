@@ -10,6 +10,15 @@ export class MenuIconComponent {
 }
 
 @Component({
+  selector: 'app-icon-cuaderno',
+  standalone: true,
+  template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h11a1 1 0 011 1v16a1 1 0 01-1 1H6a2 2 0 01-2-2V5a2 2 0 012-2z"/><path d="M8 3v18M11 8h4M11 12h4"/></svg>`,
+})
+export class CuadernoIconComponent {
+  @Input() size = 'h-5 w-5';
+}
+
+@Component({
   selector: 'app-icon-clientes',
   standalone: true,
   template: `<svg [attr.class]="size" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14l1-7H4l1 7z"/><path d="M4 10l-1 4M21 10l1 4"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>`,

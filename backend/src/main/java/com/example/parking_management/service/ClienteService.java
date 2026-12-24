@@ -1,5 +1,7 @@
 package com.example.parking_management.service;
 
+import com.example.parking_management.cuenta.casosdeuso.LibroDeCuenta;
+import com.example.parking_management.cuenta.dominio.PagoNoPermitidoException;
 import com.example.parking_management.dto.clienteDTO.AltaClienteRequest;
 import com.example.parking_management.dto.clienteDTO.ClienteRequest;
 import com.example.parking_management.dto.clienteDTO.ClienteResponse;
@@ -23,11 +25,14 @@ public class ClienteService {
 
     private final ClienteRepository clienteRepository;
     private final MotoService motoService;
+    private final LibroDeCuenta libro;
     private final Clock clock;
 
-    public ClienteService(ClienteRepository clienteRepository, MotoService motoService, Clock clock) {
+    public ClienteService(ClienteRepository clienteRepository, MotoService motoService, LibroDeCuenta libro,
+                          Clock clock) {
         this.clienteRepository = clienteRepository;
         this.motoService = motoService;
+        this.libro = libro;
         this.clock = clock;
     }
 
@@ -42,7 +47,8 @@ public class ClienteService {
         return aRespuesta(buscar(id));
     }
 
-    // RN-01: el cliente entra con sus motos y el plan inicial de cada una, todo o nada.
+    // RN-01: el cliente entra con sus motos y el plan inicial de cada una, todo o nada. D58(3): el primer pago, si
+    // viene, va en la misma transacción, con las reglas de cualquier pago; si no pasa, el cliente tampoco queda.
     @Transactional
     public ClienteResponse crear(AltaClienteRequest request) {
         Cliente cliente = new Cliente();
@@ -56,7 +62,20 @@ public class ClienteService {
             }
             motoService.nueva(cliente, moto, campo);
         }
-        return aRespuesta(clienteRepository.save(cliente));
+        Cliente guardado = clienteRepository.save(cliente);
+        if (request.getPagoInicial() != null) {
+            registrarPagoInicial(guardado.getId(), request);
+        }
+        return aRespuesta(guardado);
+    }
+
+    // El error va junto a su casilla de «Primer pago» (spec 04-pago-inicial, 4.3).
+    private void registrarPagoInicial(Long idCliente, AltaClienteRequest request) {
+        try {
+            libro.registrarPago(request.getPagoInicial().paraCliente(idCliente));
+        } catch (PagoNoPermitidoException e) {
+            throw new ConflictoException(e.getMessage(), "pagoInicial." + e.getCampo());
+        }
     }
 
     @Transactional

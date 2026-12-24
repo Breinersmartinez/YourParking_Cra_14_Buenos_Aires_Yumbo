@@ -1,0 +1,107 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boceto · anular y estado de cuenta (BSM-31)</title><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="panel.css">
+<style>
+.content{max-width:860px}
+.datos{margin-top:16px;padding:20px}
+dl{display:grid;gap:12px}
+@media(min-width:640px){dl{grid-template-columns:repeat(2,1fr)}}
+dt{font-size:13px;color:rgb(var(--muted))}dd{margin:2px 0 0;font-size:15px;overflow-wrap:anywhere}
+h1{overflow-wrap:anywhere}
+.sub{font-size:15px;font-weight:600;margin-top:6px}
+.cargos .e{font-size:14px;font-weight:500;align-self:center}
+.e.pagado{color:rgb(var(--success))}
+.e.parcial{color:rgb(var(--mark-pin))}
+:root[data-theme=light] .e.parcial{color:rgb(161 98 7)}
+.e.debe{color:rgb(var(--danger))}
+.pagos,.anulados{list-style:none;padding:0;display:grid}
+.pagos li,.anulados li{display:grid;grid-template-columns:1fr auto;gap:2px 12px;padding:12px 0;border-top:1px solid rgb(var(--border))}
+.pagos .f,.anulados .f{font-size:15px;font-weight:500}
+.pagos .v,.anulados .v{font-size:15px;font-variant-numeric:tabular-nums;text-align:right}
+.pagos .m,.anulados .m{grid-column:1/-1;font-size:14px;color:rgb(var(--muted));overflow-wrap:anywhere}
+.pagos .quien{grid-column:1;font-size:13px;color:rgb(var(--muted));overflow-wrap:anywhere;align-self:center}
+.quitar{justify-self:end;min-height:44px;padding:0 10px;font-size:14px;color:rgb(var(--muted))}
+.anulados li{opacity:.75}
+.anulados .v{text-decoration:line-through}
+/* A7: como la ventana del pago; 200 ms al entrar, 150 ms al salir */
+.velo{position:fixed;inset:0;z-index:10;background:rgb(0 0 0/.6);animation:fundido 200ms var(--ease-out) both}
+.ventana{position:fixed;z-index:11;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:rgb(var(--surface));border:1px solid rgb(var(--border));border-radius:16px 16px 0 0;padding:20px 16px 16px;display:grid;gap:16px;animation:desde-abajo 200ms var(--ease-out) both}
+@media(min-width:640px){.ventana{left:50%;right:auto;bottom:auto;top:50%;width:min(480px,calc(100vw - 32px));transform:translate(-50%,-50%);border-radius:12px;padding:20px;animation:fundido 200ms var(--ease-out) both}}
+@keyframes desde-abajo{from{transform:translateY(100%)}to{transform:none}}
+@keyframes fundido{from{opacity:0}to{opacity:1}}
+.ventana-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.ventana-top p{font-size:14px;color:rgb(var(--muted));margin-top:2px;overflow-wrap:anywhere}
+.que-pasa{font-size:14px;color:rgb(var(--muted))}
+.error-arriba{border-radius:8px;padding:12px 14px;background:rgb(var(--danger)/.10);border:1px solid rgb(var(--danger)/.45);color:rgb(var(--danger));font-size:14px}
+textarea.input{min-height:88px;padding-top:10px;resize:vertical;overflow-wrap:anywhere}
+.aviso-pago{position:fixed;z-index:12;left:50%;bottom:24px;transform:translateX(-50%);padding:12px 18px;border-radius:8px;background:rgb(var(--surface-2));border:1px solid rgb(var(--success)/.5);color:rgb(var(--success));font-weight:500;box-shadow:0 8px 24px rgb(0 0 0/.35);animation:fundido 200ms var(--ease-out) both;white-space:nowrap}
+</style></head><body data-nav="clientes">
+<div class="main"><main class="content">
+ <a class="back" href="#"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg>Clientes</a>
+ <div class="head" style="margin-top:4px"><h1 id="alias">Hermanos Ruiz</h1><button class="btn btn-outline">Editar datos</button></div>
+ <section class="card datos" aria-label="Datos del cliente"><dl><div><dt>Teléfono</dt><dd class="muted">Sin teléfono</dd></div><div><dt>Nota</dt><dd>Pagan en efectivo</dd></div></dl></section>
+ <section class="card cuenta" id="cuenta" aria-label="Cuenta del cliente"></section>
+ <div class="head" style="margin-top:28px"><h2 style="font-size:19px">Motos</h2><button class="btn btn-outline">Agregar moto</button></div>
+</main></div>
+<div id="capa"></div>
+<script src="shell.js"></script><script src="logo.js"></script>
+<script>
+// Hoy es el 20 nov 2026. Dos motos: ABC12D paga el 9 y la que no tiene placa paga el 20; mensualidad $25.000.
+// Estados con ?estado=: cuenta, mensualidad, pago, error400, error409, pago-anulado, mensualidad-anulada y largo.
+const qp=new URLSearchParams(location.search), estado=qp.get('estado')||'cuenta', op=qp.get('rol')==='operador', largo=estado==='largo';
+if(qp.has('quieto'))document.head.insertAdjacentHTML('beforeend','<style>*{animation:none!important}</style>');
+const peso=n=>'$'+n.toLocaleString('es-CO');
+const M1='<span class="placa">ABC12D</span> · AKT negra', M2='<span class="placa sin-placa">Sin placa</span> · Pulsar blanca del hijo';
+const admin=largo?'María Fernanda de los Ángeles Restrepo O':'Marta Ospina', delOperador='Julián Cardona';
+const motivoLargo='El cliente avisó que la moto de su hijo estuvo en el taller todo el mes y no se guardó aquí; lo hablamos en familia y se decidió no cobrarle ese mes, pero sí el siguiente cuando vuelva a entrar.';
+// [fecha, moto, estado, días, falta]
+let cargos=[['20 nov 2026',M2,'debe',0],['9 nov 2026',M1,'debe',11],['20 oct 2026',M2,'parcial',31,5000],['9 oct 2026',M1,'pagado'],['20 sep 2026',M2,'pagado'],['9 sep 2026',M1,'pagado']];
+// [fecha, monto, cómo, nota, registró]
+let pagos=[['15 oct 2026',45000,'Transferencia · Nequi · recibió Julián','',`Registró ${delOperador} · 15 oct 2026, 7:52 p. m.`],
+           ['12 sep 2026',50000,'Efectivo · recibió Marta','',`Registró ${admin} · 12 sep 2026, 10:05 a. m.`]];
+let anulados=[], saldo=55000, aviso='';
+if(estado==='pago-anulado'){
+  pagos=pagos.slice(1);
+  cargos=[['20 nov 2026',M2,'debe',0],['9 nov 2026',M1,'debe',11],['20 oct 2026',M2,'debe',31],['9 oct 2026',M1,'debe',42],['20 sep 2026',M2,'pagado'],['9 sep 2026',M1,'pagado']];
+  anulados=[['Pago · 15 oct 2026',45000,'Transferencia · Nequi · recibió Julián',`Anuló ${admin} · 20 nov 2026, 9:15 a. m.`,'Motivo: Se anotó dos veces']];
+  saldo=100000; aviso='Pago anulado';
+}
+if(estado==='mensualidad-anulada'||largo){
+  cargos=cargos.filter(c=>c[0]!=='9 nov 2026');
+  anulados=[['Mensualidad · 9 nov 2026',25000,M1,`Anuló ${admin} · 20 nov 2026, 9:15 a. m.`,'Motivo: '+(largo?motivoLargo:'La moto estuvo en el taller todo el mes')]];
+  saldo=30000; if(!largo)aviso='Mensualidad anulada';
+}
+if(qp.has('sinaviso'))aviso='';
+const dias=n=>n===0?'hoy es el día de pago':n===1?'1 día de atraso':n+' días de atraso';
+const estadoDe=c=>c[2]==='pagado'?'Pagado':c[2]==='parcial'?`Faltan ${peso(c[4])} · ${dias(c[3])}`:`Debe · ${dias(c[3])}`;
+const quitar=op?'':'<button class="btn btn-ghost quitar">Anular</button>';
+let h=`<div class="cuenta-top"><h2 style="font-size:19px">Cuenta</h2>`;
+h+=saldo>0?`<div class="saldo"><small>Debe</small>${peso(saldo)}</div>`:saldo<0?`<div class="saldo"><small>A favor</small>${peso(-saldo)}</div>`:`<div class="saldo"><small>Saldo</small>$0</div>`;
+h+=`</div><div><button class="btn btn-primary">Registrar pago</button></div>`;
+h+='<ul class="cargos">'+cargos.map(c=>`<li><span class="f">${c[0]}</span><span class="v">$25.000</span><span class="m">${c[1]}</span><span class="e ${c[2]}">${estadoDe(c)}</span>${quitar}</li>`).join('')+'</ul>';
+h+='<h3 class="sub">Pagos</h3>';
+h+='<ul class="pagos">'+pagos.map(p=>`<li><span class="f">${p[0]}</span><span class="v">${peso(p[1])}</span><span class="m">${p[2]}</span>${p[3]?`<span class="m">${p[3]}</span>`:''}<span class="quien">${p[4]}</span>${quitar}</li>`).join('')+'</ul>';
+if(anulados.length){
+  h+='<h3 class="sub">Anulado</h3>';
+  h+='<ul class="anulados">'+anulados.map(a=>`<li><span class="f">${a[0]}</span><span class="v">${peso(a[1])}</span><span class="m">${a[2]}</span><span class="m">${a[3]}</span><span class="m">${a[4]}</span></li>`).join('')+'</ul>';
+}
+document.getElementById('cuenta').innerHTML=h;
+
+const ventanaDe={mensualidad:'mensualidad',error400:'mensualidad',largo:'mensualidad',pago:'pago',error409:'pago'}[estado];
+if(ventanaDe&&!op&&!qp.has('sinventana')){
+  const esPago=ventanaDe==='pago', e400=estado==='error400', e409=estado==='error409';
+  const titulo=esPago?'Anular pago':'Anular mensualidad';
+  const que=esPago?'15 oct 2026 · $45.000 · Transferencia':'9 nov 2026 · $25.000 · ABC12D';
+  const pasa=esPago?'Las mensualidades que cubría vuelven a quedar por pagar.':'Esta mensualidad deja de cobrarse y no se vuelve a anotar. Si tenía algo pagado, pasa a la siguiente o queda a favor.';
+  let v=`<div class="ventana-top"><div><h2 style="font-size:19px">${titulo}</h2><p>${que}</p></div>
+   <button class="btn btn-ghost icon-btn" aria-label="Cerrar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`;
+  if(e409)v+='<p class="error-arriba" role="alert">Ya está anulado.</p>';
+  v+=`<p class="que-pasa">${pasa}</p>`;
+  v+=`<div><label class="label" for="motivo">Motivo</label><textarea class="input ${e400?'bad':''}" id="motivo" maxlength="200">${e400?'':largo?motivoLargo:esPago?'Se anotó dos veces':'La moto estuvo en el taller todo el mes'}</textarea>${e400?'<p class="field-error">Escriba el motivo.</p>':''}</div>`;
+  v+=`<div class="foot"><button class="btn btn-ghost">Cancelar</button><button class="btn btn-danger">${titulo}</button></div>`;
+  document.documentElement.style.cssText='height:100vh;overflow:hidden';document.body.style.cssText='height:100vh;overflow:hidden;min-height:0';
+  document.getElementById('capa').innerHTML=`<div class="velo"></div><div class="ventana" role="dialog" aria-modal="true" aria-label="${titulo}">${v}</div>`;
+}
+// La captura después de anular muestra solo la pantalla visible, donde queda el aviso.
+if(aviso&&qp.has('quieto')){document.documentElement.style.cssText='height:100vh;overflow:hidden';document.body.style.cssText='height:100vh;overflow:hidden;min-height:0'}
+if(aviso)document.getElementById('capa').innerHTML=`<div class="aviso-pago" role="status">${aviso}</div>`;
+</script></body></html>

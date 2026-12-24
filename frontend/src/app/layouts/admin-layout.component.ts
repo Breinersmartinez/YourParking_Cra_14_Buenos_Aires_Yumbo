@@ -3,8 +3,8 @@ import { Component } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/services/auth.service';
 import {
-  MenuIconComponent, ClientesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
-  ConfiguracionIconComponent,
+  MenuIconComponent, CuadernoIconComponent, ClientesIconComponent, UsersIconComponent, RatesIconComponent,
+  LogoutIconComponent, ConfiguracionIconComponent,
 } from '../shared/icons/icons';
 
 import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
@@ -13,8 +13,8 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
   selector: 'app-admin-layout',
   standalone: true,
   imports: [RouterOutlet, RouterLink, NgTemplateOutlet,
-    MenuIconComponent, ClientesIconComponent, UsersIconComponent, RatesIconComponent, LogoutIconComponent,
-    ConfiguracionIconComponent, ThemeToggleComponent],
+    MenuIconComponent, CuadernoIconComponent, ClientesIconComponent, UsersIconComponent, RatesIconComponent,
+    LogoutIconComponent, ConfiguracionIconComponent, ThemeToggleComponent],
   template: `
     <div class="min-h-screen bg-ink-950">
       <!-- Sidebar desktop -->
@@ -68,6 +68,7 @@ import { ThemeToggleComponent } from '../shared/ui/theme-toggle.component';
         <div>
           <p class="mb-2 px-3 text-xs font-medium text-neutral-500">Gestión</p>
           <ul class="space-y-1">
+            <li><a routerLink="/admin/cuaderno" [class]="navClass('/admin/cuaderno')" (click)="open = false"><span class="shrink-0"><app-icon-cuaderno></app-icon-cuaderno></span>Cuaderno</a></li>
             <li><a routerLink="/admin/clientes" [class]="navClass('/admin/clientes')" (click)="open = false"><span class="shrink-0"><app-icon-clientes></app-icon-clientes></span>Clientes</a></li>
             <li><a routerLink="/admin/tarifas" [class]="navClass('/admin/tarifas')" (click)="open = false"><span class="shrink-0"><app-icon-rates></app-icon-rates></span>Tarifas</a></li>
             <li><a routerLink="/admin/usuarios" [class]="navClass('/admin/usuarios')" (click)="open = false"><span class="shrink-0"><app-icon-users></app-icon-users></span>Usuarios</a></li>

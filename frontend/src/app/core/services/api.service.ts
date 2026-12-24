@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import type {
-  AuthResponse, Cliente, ClienteDatos, Moto, MotoDatos, MotoNueva, Negocio, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, RegisterRequest, TarifaPublica, User,
+  AuthResponse, Cliente, ClienteDatos, Cuaderno, Cuenta, CuentaDesde, ListaDelPago, Moto, MotoDatos, MotoNueva, Negocio, OpcionDelPago, PagoNuevo, PlanDatos, PrecioNuevo, PrecioPropioNuevo, PreciosDeConcepto, PreciosPropios, Recaudado, RegisterRequest, TarifaPublica, UmbralDeAtraso, User,
 } from '../models';
 import { environment } from '../../../environments/environment';
 
@@ -33,7 +33,7 @@ export class ApiService {
   // ---- Clientes, motos y planes ----
   getClientes(): Observable<Cliente[]> { return this.http.get<Cliente[]>(`${BASE_URL}/api/clientes`); }
   getCliente(id: number): Observable<Cliente> { return this.http.get<Cliente>(`${BASE_URL}/api/clientes/${id}`); }
-  crearCliente(data: ClienteDatos & { motos: MotoNueva[] }): Observable<Cliente> { return this.http.post<Cliente>(`${BASE_URL}/api/clientes`, data); }
+  crearCliente(data: ClienteDatos & { motos: MotoNueva[]; pagoInicial: PagoNuevo | null }): Observable<Cliente> { return this.http.post<Cliente>(`${BASE_URL}/api/clientes`, data); }
   actualizarCliente(id: number, data: ClienteDatos): Observable<Cliente> { return this.http.put<Cliente>(`${BASE_URL}/api/clientes/${id}`, data); }
   darDeBajaCliente(id: number): Observable<Cliente> { return this.http.post<Cliente>(`${BASE_URL}/api/clientes/${id}/baja`, {}); }
   agregarMoto(idCliente: number, data: MotoNueva): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/clientes/${idCliente}/motos`, data); }
@@ -42,6 +42,17 @@ export class ApiService {
   anularCambioDePlan(idMoto: number, idPlan: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/anulacion`, {}); }
   corregirPlan(idMoto: number, idPlan: number, data: PlanDatos): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${idMoto}/planes/${idPlan}/correccion`, data); }
   darDeBajaMoto(id: number): Observable<Moto> { return this.http.post<Moto>(`${BASE_URL}/api/motos/${id}/baja`, {}); }
+
+  getCuenta(idCliente: number): Observable<Cuenta> { return this.http.get<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/cuenta`); }
+  registrarPago(idCliente: number, pago: PagoNuevo): Observable<Cuenta> { return this.http.post<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/pagos`, pago); }
+  anularMensualidad(idCliente: number, idCargo: number, motivo: string): Observable<Cuenta> {
+    return this.http.post<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/cargos/${idCargo}/anulacion`, { motivo });
+  }
+  getCuaderno(): Observable<Cuaderno> { return this.http.get<Cuaderno>(`${BASE_URL}/api/cuaderno`); }
+  getRecaudado(): Observable<Recaudado> { return this.http.get<Recaudado>(`${BASE_URL}/api/pagos/recaudado`); }
+  anularPago(idCliente: number, idPago: number, motivo: string): Observable<Cuenta> {
+    return this.http.post<Cuenta>(`${BASE_URL}/api/clientes/${idCliente}/pagos/${idPago}/anulacion`, { motivo });
+  }
 
   // ---- Precio propio de una moto (RF-17) ----
   getPreciosPropios(idMoto: number): Observable<PreciosPropios> { return this.http.get<PreciosPropios>(`${BASE_URL}/api/motos/${idMoto}/precios`); }
@@ -59,4 +70,15 @@ export class ApiService {
   // ---- Configuración del negocio ----
   getNegocio(): Observable<Negocio> { return this.http.get<Negocio>(`${BASE_URL}/api/public/negocio`); }
   updateNegocio(data: Negocio): Observable<Negocio> { return this.http.put<Negocio>(`${BASE_URL}/api/negocio`, data); }
+  getCuentaDesde(): Observable<CuentaDesde> { return this.http.get<CuentaDesde>(`${BASE_URL}/api/negocio/cuenta-desde`); }
+  ponerCuentaDesde(cuentaDesde: string): Observable<CuentaDesde> { return this.http.put<CuentaDesde>(`${BASE_URL}/api/negocio/cuenta-desde`, { cuentaDesde }); }
+  getUmbralDeAtraso(): Observable<UmbralDeAtraso> { return this.http.get<UmbralDeAtraso>(`${BASE_URL}/api/negocio/umbral-atraso`); }
+  ponerUmbralDeAtraso(umbral: number | null): Observable<UmbralDeAtraso> { return this.http.put<UmbralDeAtraso>(`${BASE_URL}/api/negocio/umbral-atraso`, { umbral }); }
+
+  getOpciones(lista: ListaDelPago): Observable<OpcionDelPago[]> { return this.http.get<OpcionDelPago[]>(`${BASE_URL}/api/${lista}`); }
+  agregarOpcion(lista: ListaDelPago, nombre: string): Observable<OpcionDelPago> { return this.http.post<OpcionDelPago>(`${BASE_URL}/api/${lista}`, { nombre }); }
+  renombrarOpcion(lista: ListaDelPago, id: number, nombre: string): Observable<OpcionDelPago> { return this.http.put<OpcionDelPago>(`${BASE_URL}/api/${lista}/${id}`, { nombre }); }
+  activarOpcion(lista: ListaDelPago, id: number, activa: boolean): Observable<OpcionDelPago> {
+    return this.http.post<OpcionDelPago>(`${BASE_URL}/api/${lista}/${id}/${activa ? 'activacion' : 'desactivacion'}`, {});
+  }
 }
