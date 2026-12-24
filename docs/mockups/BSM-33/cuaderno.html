@@ -116,6 +116,14 @@ function celda(v){
 }
 // El día de pago de ese mes aún no llega: el mes en curso después de hoy, o un mes siguiente. De baja no vence nada.
 const venceEn=(f,mes)=>f.baja||mes<HOY?null:f.dias.find(d=>mes>HOY||d>20)??null;
+// Atraso de un mes, como la celda de la API: desde la mensualidad sin cubrir más antigua de ese mes. Lo pagado
+// cubre primero la más antigua, así que en una parcial queda sin cubrir la del último día de pago.
+const diasHasta=(mes,d)=>Math.round((Date.UTC(2026,10,20)-Date.UTC(+mes.slice(0,4),+mes.slice(5)-1,d))/864e5);
+function atrasoDelMes(f,v,mes){
+ if(v!==D&&!Array.isArray(v))return null;
+ const n=diasHasta(mes,v===D?f.dias[0]:f.dias.at(-1));
+ return[n,n>5?'atrasado':'por-cobrar'];
+}
 const atrasoTexto=a=>!a?'':(a[1]==='atrasado'?'Atrasado':'Por cobrar')+' · '+(a[0]===0?'hoy':a[0]===1?'1 día':a[0]+' días');
 const saldoTexto=s=>s>0?`<span>${peso(s)}</span>`:s<0?`<span class="afavor">A favor ${peso(-s)}</span>`:'<span class="muted">$0</span>';
 const pagar=(f,i)=>`<button class="btn btn-outline btn-pagar" onclick="abrir(${i})">Pagar</button>`;
@@ -147,12 +155,13 @@ function celular(){
  const mes=qp.get('mes')||HOY, j=meses.indexOf(mes);
  const items=filas.map((f,i)=>{const[k,t]=celda(f.c[j]);
   const vence=t?null:venceEn(f,mes);
-  const linea=[t?`<span class="${k}">${t}</span>`:vence?`<span>Vence el ${vence}</span>`:'<span class="muted">Sin mensualidad este mes</span>'];
+  const linea=t?`<span class="${k}">${t}</span>`:vence?`<span>Vence el ${vence}</span>`:'<span class="muted">Sin mensualidad este mes</span>';
+  const at=atrasoDelMes(f,f.c[j],mes);
   const otra=[diasTexto(f.dias)];
   if(f.saldo>0)otra.push('debe '+peso(f.saldo)); else if(f.saldo<0)otra.push('a favor '+peso(-f.saldo));
   return `<li class="${f.resalta?'resalta':''}"><a class="a" href="#">${f.alias}${f.baja?' <span class="baja">De baja</span>':''}</a>
    <span class="acc">${pagar(f,i)}</span>
-   <span class="e">${linea}${f.atraso?` <span class="${f.atraso[1]}" style="font-weight:400;font-size:14px">· ${atrasoTexto(f.atraso)}</span>`:''}</span>
+   <span class="e">${linea}${at?` <span class="${at[1]}" style="font-weight:400;font-size:14px">· ${atrasoTexto(at)}</span>`:''}</span>
    <span class="m">${otra.join(' · ')}</span></li>`}).join('');
  return `<div class="solo-celular"><div class="mesnav"><button class="btn btn-ghost icon-btn" aria-label="Mes anterior" ${j===0?'disabled':''}><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>
   <strong>${LARGOS[mes]}</strong>
