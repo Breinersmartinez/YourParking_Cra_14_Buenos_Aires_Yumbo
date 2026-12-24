@@ -63,8 +63,13 @@ public final class GeneradorDeCargos {
         while (!ciclo.isAfter(hasta)) {
             ciclos.add(ciclo);
             mes = mes.plusMonths(1);
-            ciclo = mes.atDay(Math.min(desde.getDayOfMonth(), mes.lengthOfMonth()));
+            ciclo = cicloEn(desde, mes);
         }
         return ciclos;
+    }
+
+    // El ciclo de ese mes para un plan que empezó en DESDE; el cuaderno lo usa para proyectar los meses adelantados.
+    static LocalDate cicloEn(LocalDate desde, YearMonth mes) {
+        return mes.atDay(Math.min(desde.getDayOfMonth(), mes.lengthOfMonth()));
     }
 }

@@ -2432,6 +2432,9 @@ Spec en `specs/04-cuaderno-api.md` y plan en `specs/04-cuaderno-api-plan.md`, so
 - Al escribir el caso de (8), el ejemplo pasó de «la del 20 pagada y la del 9 no» a «la del 9 cubierta y la del 20 no»: lo pagado cubre primero la mensualidad más antigua (D58(2)), así que en un mismo mes la del 9 se cubre antes. Con ese orden el caso separa las dos reglas: la fila se ordena por el 9 y el atraso cuenta desde el 20.
 - Decidido por la IA sin preguntar, dicho en el punto de control y sin objeción: las rutas `GET /api/cuaderno` y `GET /api/pagos/recaudado`; sin mes, lo recaudado es el del mes en curso; el mes adelantado se cubre con el precio que regirá ese día; una deuda de más de seis meses suma en la fila con sus días; el diccionario recibe en este PR la nota de BSM-31 sobre las columnas de última modificación.
 
+**Ejecución del plan (2026-12-24).**
+- Paso 1: línea base de 214 pruebas y jar de 65.549.712 bytes; 231 tras el paso. Decidido por la IA sin preguntar: un mes en curso que aún no tiene mensualidad (la moto paga el 28 y hoy es 20) también sale `ADELANTADO` si lo pagado de más alcanza para él, porque es un ciclo que aún no tiene cargo, como los meses siguientes; un mes que ya tiene mensualidades conserva su estado, pero el ciclo de otra moto que cae después de hoy en ese mes también consume lo que sobra, para que el orden de cobertura sea el mismo que tendrá cuando se genere. El día de pago de cada moto es el del plan mensual que rige hoy, o el del primero si todavía no rige ninguno; las motos de baja no cuentan, salvo si todo el cliente está de baja.
+
 ### BSM-31 · Anulaciones y estado de cuenta (I4, cuarta parte)
 
 Spec en `specs/04-anulaciones.md`, plan en `specs/04-anulaciones-plan.md` y boceto en `docs/mockups/BSM-31/`, sobre `e487fd0`, en la rama `feat/BSM_31_ANULACIONES`.

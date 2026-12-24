@@ -67,3 +67,7 @@ El paso 1. Si `ADELANTADO` no sigue el mismo orden y el mismo precio que tendrá
 - `API.md`, `DICCIONARIO_DATOS.md`, `EXPLICACION_SISTEMA.md` y `decisiones.md` al día, y el PR hacia `develop`.
 
 ## Pasos hechos
+
+- [x] 1. Línea base y dominio del cuaderno y de lo recaudado
+  > Línea base: 214 pruebas, 0 `[WARNING]`, jar de 65.549.712 bytes, `lint` con 0 errores y 7 avisos, `build` de 489,99 kB. Tras el paso: 231 pruebas (15 de `CuadernoTest`, 2 de `RecaudadoTest`), 0 `[WARNING]`; ArchUnit en verde.
+  > `GeneradorDeCargos.cicloEn` da el ciclo de un mes; el cuaderno lo usa para proyectar los adelantados con los mismos días que generará el generador.
