@@ -87,8 +87,9 @@ class CuadernoApiTest {
         jdbc.update("DELETE FROM parqueadero.MOTO");
         jdbc.update("DELETE FROM parqueadero.CLIENTE");
         jdbc.update("DELETE FROM parqueadero.RECEPTOR");
-        jdbc.update("UPDATE parqueadero.NEGOCIO SET CUENTA_DESDE = NULL, CREADO_POR = NULL, FECHA_CREACION = NULL,"
-                + " ULTIMA_MODIFICACION_POR = NULL, ULTIMA_MODIFICACION_DATE = NULL WHERE ID = 1");
+        jdbc.update("UPDATE parqueadero.NEGOCIO SET CUENTA_DESDE = NULL, UMBRAL_ATRASO = 5, CREADO_POR = NULL,"
+                + " FECHA_CREACION = NULL, ULTIMA_MODIFICACION_POR = NULL, ULTIMA_MODIFICACION_DATE = NULL"
+                + " WHERE ID = 1");
     }
 
     private ResultActions enviar(MockHttpServletRequestBuilder peticion, String token, String cuerpo) throws Exception {
@@ -285,6 +286,33 @@ class CuadernoApiTest {
         enviar(get("/api/pagos/recaudado?mes=2026-10"), operador)
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.total").value(30000));
+    }
+
+    // D63(7), D62(5): el ADMIN cambia el umbral y el cuaderno lo usa al abrirse; va de 1 a 30 y el OPERATOR no lo ve ni
+    // lo cambia (D50(5)). Familia Mora paga el 12: el 20-nov lleva 8 días, ATRASADO con 5 y POR_COBRAR con 8.
+    @Test
+    void elAdminCambiaElUmbralYElCuadernoLoUsa() throws Exception {
+        usarDesdeSeptiembre();
+        clienteMensual("Familia Mora", "2026-11-12");
+        enviar(get("/api/negocio/umbral-atraso"), admin).andExpect(status().isOk())
+                .andExpect(jsonPath("$.umbral").value(5));
+        enviar(get("/api/cuaderno"), admin).andExpect(jsonPath("$.filas[0].atraso").value("ATRASADO"));
+
+        enviar(put("/api/negocio/umbral-atraso"), admin, "{\"umbral\":8}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.umbral").value(8));
+        enviar(get("/api/cuaderno"), operador)
+                .andExpect(jsonPath("$.umbral").value(8))
+                .andExpect(jsonPath("$.filas[0].diasDeAtraso").value(8))
+                .andExpect(jsonPath("$.filas[0].atraso").value("POR_COBRAR"));
+
+        for (String cuerpo : List.of("{\"umbral\":0}", "{\"umbral\":31}", "{\"umbral\":null}", "{}")) {
+            enviar(put("/api/negocio/umbral-atraso"), admin, cuerpo)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.campos.umbral").value("Escriba un número de días de 1 a 30."));
+        }
+        enviar(get("/api/negocio/umbral-atraso"), operador).andExpect(status().isForbidden());
+        enviar(put("/api/negocio/umbral-atraso"), operador, "{\"umbral\":3}").andExpect(status().isForbidden());
+        enviar(get("/api/negocio/umbral-atraso"), admin).andExpect(jsonPath("$.umbral").value(8));
     }
 
     // D55: el mes va como 2026-11 y no antes de enero de 2025.

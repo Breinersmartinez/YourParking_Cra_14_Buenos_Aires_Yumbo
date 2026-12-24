@@ -46,6 +46,7 @@ class LibroDeCuentaTest {
         List<CargoNuevo> competencia = List.of();
         boolean otroAnula;
         int intentosDeGuardar;
+        int umbral = 5;
 
         @Override
         public boolean existeElCliente(Long idCliente) {
@@ -75,7 +76,12 @@ class LibroDeCuentaTest {
 
         @Override
         public int umbralDeAtraso() {
-            return 5;
+            return umbral;
+        }
+
+        @Override
+        public void ponerUmbralDeAtraso(int dias) {
+            umbral = dias;
         }
 
         @Override

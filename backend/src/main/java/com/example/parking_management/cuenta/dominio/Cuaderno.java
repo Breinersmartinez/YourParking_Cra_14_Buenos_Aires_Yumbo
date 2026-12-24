@@ -51,19 +51,21 @@ public record Cuaderno(List<YearMonth> meses, List<Fila> filas) {
         return new Cuaderno(meses(filas, cuentaDesde, hoy), filas);
     }
 
-    // RN-15, D62(3): salen los activos con algún plan mensual y los de baja mientras su saldo no sea cero.
+    // RN-15, D62(3), D63(11): sale quien tiene, en una moto activa, un plan mensual que rige hoy o empieza después, y
+    // cualquiera con saldo distinto de cero: quien pasó a por días o se dio de baja, mientras deba o tenga a favor.
     private static Optional<Fila> filaSiVa(ClienteDelCuaderno cliente, SeriePrecios mensualidad,
             Optional<LocalDate> cuentaDesde, LocalDate hoy, int umbral) {
-        boolean conPlanMensual = cliente.motos().stream().flatMap(m -> m.planes().stream())
-                .anyMatch(PlanDeMoto::mensual);
-        if (cliente.baja() == null && !conPlanMensual) {
-            return Optional.empty();
-        }
         Fila fila = fila(cliente, mensualidad, cuentaDesde, hoy, umbral);
-        if (cliente.baja() != null && fila.saldo().signum() == 0) {
-            return Optional.empty();
-        }
-        return Optional.of(fila);
+        boolean pagaMensualidad = cliente.motos().stream()
+                .filter(m -> m.baja() == null || m.baja().isAfter(hoy))
+                .anyMatch(m -> mensualHoyODespues(m, hoy));
+        return pagaMensualidad || fila.saldo().signum() != 0 ? Optional.of(fila) : Optional.empty();
+    }
+
+    private static boolean mensualHoyODespues(MotoACobrar moto, LocalDate hoy) {
+        boolean rigeHoy = moto.planes().stream().filter(p -> !p.desde().isAfter(hoy))
+                .max(Comparator.comparing(PlanDeMoto::desde)).filter(PlanDeMoto::mensual).isPresent();
+        return rigeHoy || moto.planes().stream().anyMatch(p -> p.mensual() && p.desde().isAfter(hoy));
     }
 
     // Sin fecha de inicio no hay cuenta (D58(8)); después del mes en curso, hasta el último ADELANTADO (D62(7)).

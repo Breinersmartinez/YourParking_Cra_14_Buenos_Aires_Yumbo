@@ -2436,6 +2436,9 @@ Rama `feat/BSM_33_CUADERNO_PANTALLA`, sobre `ff542bc`. Boceto en `docs/mockups/B
 
 **Revisión de quien cobra (2026-12-24), cumplimiento de D58(14).** Quien cobra en la familia revisó el boceto y dijo, según lo transmitió el dueño, que es como el cuaderno que manejan y que entendió fácil cómo funciona. Sin cambios. Con eso se cierra CA4. La spec y el plan pasan a v0.2 con D63(9) a D63(11): «Vence el 28» en la cuadrícula; la spec de BSM-32 pasa a v0.3 y dice «un mes cuyo día de pago aún no llega» donde decía «un mes futuro»; y la regla de qué clientes salen, que cambia `Cuaderno` en el paso 1.
 
+**Ejecución del plan (2026-12-24).**
+- Paso 1: línea base de 241 pruebas; esa medición dio 130 `[WARNING]` de JaCoCo («Execution data … does not match») porque se editaron fuentes mientras corrían las pruebas, y desde entonces no se tocan durante un `clean verify`. Tras el paso, 243 pruebas y 0 `[WARNING]`. D63(11) se mira en las motos sin baja a hoy (la fecha de baja de la moto ya trae la del cliente); el plan que rige hoy es el último con fecha hasta hoy, sin caer al primero como hace el día de pago. Decidido por la IA sin preguntar: el umbral se lee y se guarda en `LibroDeCuenta`, como la fecha de inicio, y el `400` usa un solo mensaje para vacío, 0 y 31.
+
 ### BSM-37 · Cierre de BSM-32
 
 El PR #155 se fusionó en `develop` (`5a4a9b4`, sobre `a1f7e42`) antes de que llegaran las correcciones de la primera validación. Esta rama sale de `5a4a9b4` y trae con cherry-pick `2c2bbb8` (las reservas) y `0062b10` (las notas de la segunda validación), como hizo BSM-36 con BSM-28. Su contenido es igual al de `0062b10`, que pasó `clean verify` con 241 pruebas y 0 `[WARNING]` y que la segunda validación dio por «sirve». Lo hecho está en la sección de BSM-32, párrafo «Validación».

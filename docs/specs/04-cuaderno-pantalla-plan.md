@@ -66,7 +66,8 @@ El paso 2. La cuadrícula con la columna del nombre fija y muchos meses es lo qu
 
 ## Pasos hechos
 
-- [ ] 1. Línea base y rutas del umbral
+- [x] 1. Línea base, D63(11) y rutas del umbral
+  > Línea base: 241 pruebas, `lint` con 0 errores y 7 avisos, `build` de 489,99 kB; sus 130 `[WARNING]` fueron de JaCoCo, porque se editaron fuentes mientras corría. Tras el paso: 243 pruebas, 0 `[WARNING]`, jar de 65.569.403 bytes; `CuadernoTest` (17) prueba D63(11) y `CuadernoApiTest` (8), el umbral con los dos roles, 0, 31, nulo y vacío; la barrida suma las dos rutas.
 - [ ] 2. Página del cuaderno
 - [ ] 3. Pagar desde la fila
 - [ ] 4. Tarjeta «Atraso» en Configuración

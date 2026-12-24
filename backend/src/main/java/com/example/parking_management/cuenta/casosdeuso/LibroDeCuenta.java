@@ -144,6 +144,16 @@ public class LibroDeCuenta {
         return fecha;
     }
 
+    public int umbralDeAtraso() {
+        return cargos.umbralDeAtraso();
+    }
+
+    // RF-38, D63(7): solo cambia la etiqueta POR_COBRAR o ATRASADO; ningún cargo cambia ni se cobra recargo.
+    public int ponerUmbralDeAtraso(int dias) {
+        cargos.ponerUmbralDeAtraso(dias);
+        return dias;
+    }
+
     // RF-09, D62: como la cuenta, pero de todos los clientes a la vez y con las mismas consultas para 3 o para 30
     // (RNF-24). Sin @Transactional por la misma razón que cuentaDe.
     public CuadernoDigital cuaderno() {

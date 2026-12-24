@@ -268,6 +268,31 @@ class CuadernoTest {
         assertThat(cuaderno.filas().get(2).diasDePago()).containsExactly(15);
     }
 
+    // D63(11): quien pasó de mensual a por días sale solo mientras deba o tenga a favor; una mensualidad que empieza
+    // después ya cuenta; una moto de baja no, aunque su cliente siga activo.
+    @Test
+    void quienDejaLaMensualidadSaleSoloConSaldo() {
+        List<PlanDeMoto> pasoAPorDias = List.of(new PlanDeMoto(dia("2026-08-12"), true),
+                new PlanDeMoto(dia("2026-10-01"), false));
+        List<ClienteDelCuaderno> clientes = List.of(
+                cliente(1, "Óscar", List.of(new MotoACobrar(6L, null, "Moto roja", pasoAPorDias, null)),
+                        List.of(cargo(6, "2026-08-12"), cargo(6, "2026-09-12")), List.of(pago(50000))),
+                cliente(2, "Zoila", List.of(new MotoACobrar(7L, null, "Moto azul", pasoAPorDias, null)),
+                        List.of(cargo(7, "2026-08-12"), cargo(7, "2026-09-12")), List.of(pago(25000))),
+                cliente(3, "Abril", List.of(new MotoACobrar(8L, null, "Moto gris", pasoAPorDias, null)),
+                        List.of(cargo(8, "2026-08-12"), cargo(8, "2026-09-12")), List.of(pago(75000))),
+                cliente(4, "Luz Dary", List.of(mensual(9, "2026-12-28")), List.of(), List.of()),
+                cliente(5, "Ana", List.of(new MotoACobrar(10L, null, "Moto negra",
+                                List.of(new PlanDeMoto(dia("2026-09-15"), true)), dia("2026-10-31"))),
+                        List.of(cargo(10, "2026-09-15"), cargo(10, "2026-10-15")), List.of(pago(50000))));
+
+        Cuaderno cuaderno = Cuaderno.de(clientes, mensualidad(), DESDE, dia("2026-11-20"), UMBRAL);
+
+        assertThat(cuaderno.filas()).extracting(Cuaderno.Fila::alias).containsExactly("Luz Dary", "Abril", "Zoila");
+        assertThat(cuaderno.filas()).extracting(Cuaderno.Fila::saldo).extracting(BigDecimal::intValue)
+                .containsExactly(0, -25000, 25000);
+    }
+
     // D62(4): a igual día de pago, el alias en orden alfabético del español, con la tilde junto a su letra.
     @Test
     void aIgualDiaElAliasVaEnOrdenAlfabetico() {
